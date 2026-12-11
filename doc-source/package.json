@@ -1,0 +1,11 @@
+{
+  "name": "momu-foods-docs",
+  "private": true,
+  "description": "Builds the Momu Foods design documents (Word files) in the folder above.",
+  "scripts": {
+    "build": "node docs.js && node techdocs.js && node db05.js"
+  },
+  "dependencies": {
+    "docx": "^9.0.0"
+  }
+}

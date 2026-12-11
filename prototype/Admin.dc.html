@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Momu Admin · Live orders</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1E6B45}a:hover{color:#14492F}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{padding:11px 12px;text-align:left;border-bottom:1px solid #EEF1EE;font-size:13px;white-space:nowrap}
+.t thead th{font-size:12px;color:#5B665F;font-weight:600;background:#F6F7F3}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:none}
+.nav{display:flex;align-items:center;min-height:40px;padding:0 12px;border-radius:8px;color:#D5E6DB;text-decoration:none;font-size:14px}
+.nav:hover{background:rgba(255,255,255,0.08);color:#FFFFFF}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 844px; background: #F6F7F3; font-family: Inter, sans-serif; color: #1C2420">
+  <nav aria-label="Admin menu" style="flex: 1 1 200px; max-width: 100%; background: #14492F; padding: 20px 12px; display: flex; flex-direction: column; gap: 4px; box-sizing: border-box">
+    <div style="font-family: 'Baloo 2', sans-serif; font-size: 22px; font-weight: 700; color: #FFFFFF; padding: 0 12px 12px">Momu <span style="color: #F5B800">Admin</span></div>
+    <a class="nav" href="#" style="background: rgba(255,255,255,0.14); color: #FFFFFF; font-weight: 600">Live orders</a>
+    <a class="nav" href="#">All orders</a>
+    <a class="nav" href="#">Shops</a>
+    <a class="nav" href="#">Riders</a>
+    <a class="nav" href="#">Students</a>
+    <a class="nav" href="#">Complaints</a>
+    <a class="nav" href="#">Money and payouts</a>
+    <a class="nav" href="#">Settings</a>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 24px 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+      <div style="display: flex; flex-direction: column">
+        <h1 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-size: 30px; line-height: 34px; font-weight: 700">Live orders</h1>
+        <div style="font-size: 13px; color: #5B665F">Achrol, Amity and NIMS · updates by itself · sample data</div>
+      </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap">
+        <label style="display: flex; align-items: center; gap: 8px; height: 40px; border: 1px solid #C9D3CC; border-radius: 10px; padding: 0 12px; background: #FFFFFF; font-size: 13px">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5B665F" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+          <input type="search" placeholder="Order, shop, rider or phone" aria-label="Search orders" style="border: none; outline: none; font: 13px Inter, sans-serif; width: 200px">
+        </label>
+        <button style="height: 40px; border-radius: 10px; border: none; background: #1E6B45; color: #FFFFFF; font: 600 13px Inter, sans-serif; padding: 0 16px; cursor: pointer">Pause new orders</button>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px">
+      <div style="background: #FFFFFF; border-radius: 14px; padding: 14px 16px"><div style="font-size: 12px; color: #5B665F">Live orders</div><div style="font-size: 28px; font-weight: 700">18</div></div>
+      <div style="background: #FFFFFF; border-radius: 14px; padding: 14px 16px"><div style="font-size: 12px; color: #5B665F">Waiting for shop</div><div style="font-size: 28px; font-weight: 700">3</div></div>
+      <div style="background: #FBE4E1; border-radius: 14px; padding: 14px 16px"><div style="font-size: 12px; color: #8A2A1C">Late (over 45 min)</div><div style="font-size: 28px; font-weight: 700; color: #8A2A1C">2</div></div>
+      <div style="background: #FFFFFF; border-radius: 14px; padding: 14px 16px"><div style="font-size: 12px; color: #5B665F">Riders online</div><div style="font-size: 28px; font-weight: 700">14 <span style="font-size: 15px; font-weight: 500; color: #5B665F">of 20</span></div></div>
+      <div style="background: #FFFFFF; border-radius: 14px; padding: 14px 16px"><div style="font-size: 12px; color: #5B665F">Cash with riders</div><div style="font-size: 28px; font-weight: 700">₹6,420</div></div>
+    </div>
+
+    <section aria-label="Needs action" style="display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-size: 15px; font-weight: 700">Needs action now</h2>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px">
+        <div style="background: #FFFFFF; border: 1px solid #F0C7C0; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+          <div style="font-size: 13px; line-height: 18px"><b>M-1038</b> · Momo Corner has not replied in 4 min.</div>
+          <button style="align-self: flex-start; height: 36px; border-radius: 8px; border: 1px solid #1E6B45; background: #FFFFFF; color: #1E6B45; font: 600 13px Inter, sans-serif; padding: 0 12px; cursor: pointer">Call shop</button>
+        </div>
+        <div style="background: #FFFFFF; border: 1px solid #F0C7C0; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+          <div style="font-size: 13px; line-height: 18px"><b>R-12</b> holds ₹2,150 cash, over the ₹2,000 limit. No new cash orders until settled.</div>
+          <button style="align-self: flex-start; height: 36px; border-radius: 8px; border: 1px solid #1E6B45; background: #FFFFFF; color: #1E6B45; font: 600 13px Inter, sans-serif; padding: 0 12px; cursor: pointer">Open rider</button>
+        </div>
+        <div style="background: #FFFFFF; border: 1px solid #F0C7C0; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+          <div style="font-size: 13px; line-height: 18px"><b>M-1029</b> · student says an item is missing. Photo and packing photo attached.</div>
+          <button style="align-self: flex-start; height: 36px; border-radius: 8px; border: 1px solid #1E6B45; background: #FFFFFF; color: #1E6B45; font: 600 13px Inter, sans-serif; padding: 0 12px; cursor: pointer">Review complaint</button>
+        </div>
+      </div>
+    </section>
+
+    <div style="background: #FFFFFF; border-radius: 14px; overflow-x: auto">
+      <table class="t" style="width: 100%; min-width: 820px">
+        <thead>
+          <tr>
+            <th scope="col" style="width: 9%">Order</th>
+            <th scope="col" style="width: 19%">Shop</th>
+            <th scope="col" style="width: 17%">Drop near</th>
+            <th scope="col" style="width: 19%">Status</th>
+            <th scope="col" style="width: 8%">Rider</th>
+            <th scope="col" style="width: 8%">Age</th>
+            <th scope="col" style="width: 11%; text-align: right">Bill</th>
+            <th scope="col" style="width: 9%">Pay</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row" style="font-weight: 600">M-1042</th><td>Annapurna Bhojnalaya</td><td>Amity Gate 2</td>
+            <td><span style="background: #FFF1C7; color: #5C4300; border-radius: 999px; padding: 3px 10px; font-weight: 600; font-size: 12px">New · waiting for shop</span></td>
+            <td>—</td><td>1 min</td><td style="text-align: right">₹307.75</td><td>Online</td>
+          </tr>
+          <tr>
+            <th scope="row" style="font-weight: 600">M-1041</th><td>Balaji Sweets</td><td>NIMS Gate 1</td>
+            <td><span style="background: #E3EDFB; color: #1E4E8C; border-radius: 999px; padding: 3px 10px; font-weight: 600; font-size: 12px">Preparing</span></td>
+            <td>R-04</td><td>9 min</td><td style="text-align: right">₹184.40</td><td>Cash</td>
+          </tr>
+          <tr>
+            <th scope="row" style="font-weight: 600">M-1040</th><td>Shree Chai Point</td><td>Achrol bus stand</td>
+            <td><span style="background: #DDF0EC; color: #145A4E; border-radius: 999px; padding: 3px 10px; font-weight: 600; font-size: 12px">Ready · rider at shop</span></td>
+            <td>R-07</td><td>14 min</td><td style="text-align: right">₹96.50</td><td>Online</td>
+          </tr>
+          <tr>
+            <th scope="row" style="font-weight: 600">M-1039</th><td>Royal Pizza</td><td>Amity Gate 2</td>
+            <td><span style="background: #E3EFE7; color: #14492F; border-radius: 999px; padding: 3px 10px; font-weight: 600; font-size: 12px">On the way</span></td>
+            <td>R-02</td><td>22 min</td><td style="text-align: right">₹412.30</td><td>Online</td>
+          </tr>
+          <tr>
+            <th scope="row" style="font-weight: 600">M-1038</th><td>Momo Corner</td><td>NIMS hospital road</td>
+            <td><span style="background: #FBE4E1; color: #8A2A1C; border-radius: 999px; padding: 3px 10px; font-weight: 600; font-size: 12px">No reply from shop</span></td>
+            <td>—</td><td>4 min</td><td style="text-align: right">₹158.00</td><td>Online</td>
+          </tr>
+          <tr>
+            <th scope="row" style="font-weight: 600">M-1037</th><td>Annapurna Bhojnalaya</td><td>Achrol market</td>
+            <td><span style="background: #FBE4E1; color: #8A2A1C; border-radius: 999px; padding: 3px 10px; font-weight: 600; font-size: 12px">On the way · late</span></td>
+            <td>R-12</td><td>48 min</td><td style="text-align: right">₹265.10</td><td>Cash</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Momu Partner · Add an item</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1E6B45}a:hover{color:#14492F}
+.lbl{font-size:13px;font-weight:600;color:#1C2420}
+.fld{height:48px;border:1px solid #C9D3CC;border-radius:12px;padding:0 12px;font:15px Inter,sans-serif;color:#1C2420;background:#fff;box-sizing:border-box;width:100%}
+.fld:focus{outline:2px solid #1E6B45;outline-offset:1px}
+</style>
+</helmet>
+<div style="width: 390px; height: 1180px; box-sizing: border-box; display: flex; flex-direction: column; background: #F6F7F3; font-family: Inter, sans-serif; color: #1C2420; overflow: hidden">
+  <div style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #FFFFFF; border-bottom: 1px solid #E3E8E4">
+    <a href="Shop-Menu.dc.html" aria-label="Back to menu" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #1C2420"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></a>
+    <h1 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-size: 22px; line-height: 26px; font-weight: 700">Add item <span lang="hi" style="font-size: 18px; font-weight: 600">· नया आइटम</span></h1>
+  </div>
+
+  <div style="flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; gap: 10px">
+      <button style="flex: 1; height: 120px; border: 2px dashed #9FB5A6; border-radius: 14px; background: #FFFFFF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: #1E6B45; font: 600 13px Inter, sans-serif; cursor: pointer"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>Take photo</button>
+      <button style="flex: 1; height: 120px; border: 2px dashed #9FB5A6; border-radius: 14px; background: #FFFFFF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: #1E6B45; font: 600 13px Inter, sans-serif; cursor: pointer"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 16l-5-5-9 9"></path></svg>From gallery</button>
+    </div>
+    <div style="font-size: 12px; color: #5B665F; margin-top: -6px">Photo is optional. It is made small by itself so it loads fast.</div>
+
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <label class="lbl" for="nm">Item name</label>
+      <input id="nm" class="fld" value="Paneer butter masala">
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <label class="lbl" for="cat">Category</label>
+      <select id="cat" class="fld"><option>Thali</option><option>Rolls</option><option selected>Sabzi and curry</option><option>Drinks</option></select>
+    </div>
+
+    <fieldset style="margin: 0; padding: 0; border: none; display: flex; flex-direction: column; gap: 6px">
+      <legend class="lbl" style="padding: 0; margin-bottom: 6px">Food type</legend>
+      <div style="display: flex; gap: 10px">
+        <button onClick="{{setVeg}}" aria-pressed="{{vegOn}}" style="flex: 1; height: 48px; border-radius: 12px; border: 2px solid {{vegRing}}; background: #FFFFFF; display: flex; align-items: center; justify-content: center; gap: 8px; font: 600 14px Inter, sans-serif; color: #1C2420; cursor: pointer"><span style="width: 12px; height: 12px; border: 1.5px solid #1E8A4C; border-radius: 3px; display: flex; align-items: center; justify-content: center"><span style="width: 6px; height: 6px; border-radius: 50%; background: #1E8A4C"></span></span>Veg</button>
+        <button onClick="{{setNon}}" aria-pressed="{{nonOn}}" style="flex: 1; height: 48px; border-radius: 12px; border: 2px solid {{nonRing}}; background: #FFFFFF; display: flex; align-items: center; justify-content: center; gap: 8px; font: 600 14px Inter, sans-serif; color: #1C2420; cursor: pointer"><span style="width: 12px; height: 12px; border: 1.5px solid #9A3412; border-radius: 3px; display: flex; align-items: center; justify-content: center"><span style="width: 6px; height: 6px; border-radius: 50%; background: #9A3412"></span></span>Non-veg</button>
+      </div>
+    </fieldset>
+
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <label class="lbl" for="pr">Price for students</label>
+      <div style="display: flex; align-items: center; gap: 8px; height: 48px; border: 1px solid #C9D3CC; border-radius: 12px; padding: 0 12px; background: #FFFFFF">
+        <span style="font-size: 16px; font-weight: 600; color: #5B665F">₹</span>
+        <input id="pr" inputmode="numeric" value="{{price}}" onInput="{{setPrice}}" style="flex: 1; border: none; outline: none; font: 600 16px Inter, sans-serif; background: transparent">
+      </div>
+      <div style="background: #E3EFE7; border-radius: 10px; padding: 8px 10px; font-size: 13px; line-height: 18px; color: #14492F">You get <b>₹{{youGet}}</b> per plate (₹{{price}} − 10% commission − 18% GST on it).</div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <label class="lbl" for="ds">Short description (optional)</label>
+      <textarea id="ds" rows="2" style="border: 1px solid #C9D3CC; border-radius: 12px; padding: 10px 12px; font: 14px Inter, sans-serif; resize: none">Soft paneer in a rich tomato gravy. Goes well with butter roti.</textarea>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px; background: #FFFFFF; border-radius: 14px; padding: 12px 14px">
+      <div style="display: flex; justify-content: space-between; align-items: center">
+        <div class="lbl">Options (optional)</div>
+        <button style="height: 36px; border: none; background: none; color: #1E6B45; font: 600 13px Inter, sans-serif; cursor: pointer; padding: 0">+ Add option group</button>
+      </div>
+      <div style="font-size: 12px; color: #5B665F">Example: Size, Extra cheese, Spice level</div>
+      <div style="border: 1px solid #E3E8E4; border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; font-size: 14px">
+        <div style="display: flex; justify-content: space-between; font-weight: 600"><span>Size · pick one</span><span style="font-size: 12px; color: #5B665F; font-weight: 500">Required</span></div>
+        <div style="display: flex; justify-content: space-between"><span>Half plate</span><span>₹90</span></div>
+        <div style="display: flex; justify-content: space-between"><span>Full plate</span><span>₹{{price}}</span></div>
+      </div>
+    </div>
+
+    <div style="display: flex; align-items: center; justify-content: space-between; background: #FFFFFF; border-radius: 14px; padding: 10px 14px">
+      <div style="display: flex; flex-direction: column">
+        <div class="lbl">In stock now</div>
+        <div style="font-size: 12px; color: #5B665F">Students can order it</div>
+      </div>
+      <button onClick="{{flip}}" aria-label="In stock now" aria-pressed="{{stockOn}}" style="width: 52px; height: 30px; border-radius: 999px; border: none; padding: 3px; cursor: pointer; display: flex; justify-content: {{just}}; background: {{track}}"><span style="width: 24px; height: 24px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.25)"></span></button>
+    </div>
+
+    <div style="font-size: 12px; line-height: 17px; color: #5B665F">A new price applies to new orders only. Removing an item hides it; past orders keep their copy.</div>
+  </div>
+
+  <div style="background: #FFFFFF; border-top: 1px solid #E3E8E4; padding: 12px 16px 16px">
+    <a href="Shop-Menu.dc.html" style="display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 12px; background: #1E6B45; color: #FFFFFF; text-decoration: none; font-weight: 700; font-size: 16px">Save item</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1180}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { price: '150', veg: true, stock: true };
+  }
+  renderVals() {
+    const s = this.state;
+    const p = parseFloat(s.price) || 0;
+    const get = p - p * 0.10 - p * 0.10 * 0.18;
+    return {
+      price: s.price,
+      youGet: get.toFixed(2),
+      setPrice: (e) => this.setState({ price: e.target.value.replace(/[^0-9.]/g, '') }),
+      vegOn: s.veg ? 'true' : 'false',
+      nonOn: s.veg ? 'false' : 'true',
+      vegRing: s.veg ? '#1E6B45' : '#E3E8E4',
+      nonRing: s.veg ? '#E3E8E4' : '#9A3412',
+      setVeg: () => this.setState({ veg: true }),
+      setNon: () => this.setState({ veg: false }),
+      stockOn: s.stock ? 'true' : 'false',
+      just: s.stock ? 'flex-end' : 'flex-start',
+      track: s.stock ? '#1E6B45' : '#B8C2BB',
+      flip: () => this.setState({ stock: !s.stock })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Momu Rider · First-time setup</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1E6B45}a:hover{color:#14492F}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; padding: 22px 16px 16px; background: #F6F7F3; font-family: Inter, sans-serif; color: #1C2420; overflow: hidden">
+  <h1 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-size: 26px; line-height: 30px; font-weight: 700">Get ready to ride</h1>
+
+  <div style="background: {{kycBg}}; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; color: {{kycFg}}">
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <div style="font-size: 15px; font-weight: 700">{{kycTitle}}</div>
+      <button onClick="{{flipKyc}}" style="height: 32px; border-radius: 8px; border: 1px solid currentColor; background: transparent; color: inherit; font: 600 11px Inter, sans-serif; padding: 0 8px; cursor: pointer">Switch (prototype)</button>
+    </div>
+    <div style="font-size: 13px; line-height: 18px">{{kycNote}}</div>
+    <div style="font-size: 12px; line-height: 17px; opacity: 0.9">Driving licence · Aadhaar · bike number · UPI ID · emergency contact</div>
+  </div>
+
+  <div style="font-size: 14px; line-height: 20px; color: #5B665F">Phone settings, so offers reach you even while the Zomato app is open:</div>
+
+  <div style="background: #FFFFFF; border-radius: 14px; padding: 0 14px">
+    <sc-for list="{{steps}}" as="s" hint-placeholder-count="5">
+      <div style="display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid #EEF1EE">
+        <div style="flex: none; width: 28px; height: 28px; border-radius: 50%; background: {{s.dotBg}}; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; border: 2px solid {{s.dotRing}}; box-sizing: border-box"><span style="color: {{s.dotText}}">{{s.mark}}</span></div>
+        <div style="flex: 1; display: flex; flex-direction: column; min-width: 0">
+          <div style="font-size: 14px; font-weight: 600">{{s.title}}</div>
+          <div style="font-size: 12px; line-height: 16px; color: #5B665F">{{s.help}}</div>
+        </div>
+        <button onClick="{{s.act}}" style="flex: none; min-width: 72px; height: 40px; border-radius: 10px; border: 1px solid {{s.btnRing}}; background: {{s.btnBg}}; color: {{s.btnFg}}; font: 600 13px Inter, sans-serif; cursor: pointer; padding: 0 10px">{{s.btn}}</button>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="font-size: 13px; line-height: 18px; color: #5B665F">Xiaomi, Realme, Vivo, Oppo or Samsung? <a href="#" style="font-weight: 600">See picture steps</a></div>
+  <div style="flex: 1"></div>
+  <a href="{{goHref}}" style="height: 56px; border-radius: 12px; background: {{goBg}}; color: {{goFg}}; font-weight: 700; font-size: 17px; display: flex; align-items: center; justify-content: center; text-decoration: none">{{goLabel}}</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { kyc: false, done: { loc: true, notif: true } };
+  }
+  renderVals() {
+    const list = [
+      { id: 'loc', title: 'Location: “Allow all the time”', help: 'Used only while Available or on an order', btn: 'Allow' },
+      { id: 'notif', title: 'Allow notifications', help: 'So order offers can reach you', btn: 'Allow' },
+      { id: 'battery', title: 'Turn off battery saving', help: 'For Momu Rider only', btn: 'Open' },
+      { id: 'auto', title: 'Allow auto-start', help: 'Starts again after a restart', btn: 'Open' },
+      { id: 'sound', title: 'Test the offer sound', help: 'Different from Zomato’s sound', btn: 'Play' }
+    ];
+    const s = this.state;
+    let n = 0;
+    const steps = list.map((x, i) => {
+      const ok = !!s.done[x.id];
+      if (ok) n += 1;
+      return {
+        title: x.title, help: x.help,
+        mark: ok ? '✓' : String(i + 1),
+        dotBg: ok ? '#1E6B45' : '#FFFFFF', dotRing: ok ? '#1E6B45' : '#C9D3CC', dotText: ok ? '#FFFFFF' : '#5B665F',
+        btn: ok ? 'Done' : x.btn,
+        btnBg: ok ? '#FFFFFF' : '#1E6B45', btnFg: ok ? '#1E6B45' : '#FFFFFF', btnRing: ok ? '#C9D3CC' : '#1E6B45',
+        act: () => this.setState({ done: { ...s.done, [x.id]: !ok } })
+      };
+    });
+    const ready = s.kyc && n === 5;
+    return {
+      steps,
+      kycBg: s.kyc ? '#E3EFE7' : '#FFF1C7',
+      kycFg: s.kyc ? '#14492F' : '#5C4300',
+      kycTitle: s.kyc ? 'Documents verified ✓' : 'Documents being checked',
+      kycNote: s.kyc ? 'Momu has checked your papers. You can go Available.' : 'Momu is checking your papers. You can look around, but you can’t go Available yet.',
+      flipKyc: () => this.setState({ kyc: !s.kyc }),
+      goHref: 'Rider-Home.dc.html',
+      goLabel: ready ? 'All set · go to home' : !s.kyc ? 'Go to home (Available stays locked)' : 'Finish the ' + (5 - n) + ' settings left',
+      goBg: ready ? '#1E6B45' : '#E3E8E4',
+      goFg: ready ? '#FFFFFF' : '#1C2420'
+    };
+  }
+}
+</script>
+</body>
+</html>

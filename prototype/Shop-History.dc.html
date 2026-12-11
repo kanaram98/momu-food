@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Momu Partner · Order history</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1E6B45}a:hover{color:#14492F}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #F6F7F3; font-family: Inter, sans-serif; color: #1C2420; overflow: hidden">
+  <div style="background: #FFFFFF; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid #E3E8E4">
+    <div style="display: flex; align-items: center; gap: 8px">
+      <a href="Shop-More.dc.html" aria-label="Back" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #1C2420"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></a>
+      <h1 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-size: 22px; line-height: 26px; font-weight: 700">Order history</h1>
+    </div>
+    <div style="display: flex; gap: 8px; padding: 0 4px">
+      <label style="flex: 1; display: flex; align-items: center; gap: 8px; height: 44px; border: 1px solid #C9D3CC; border-radius: 12px; padding: 0 12px">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B665F" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+        <input value="{{q}}" onInput="{{type}}" placeholder="Order number" aria-label="Search by order number" inputmode="numeric" style="flex: 1; min-width: 0; border: none; outline: none; font: 15px Inter, sans-serif; background: transparent">
+      </label>
+      <select aria-label="Date" style="height: 44px; border: 1px solid #C9D3CC; border-radius: 12px; padding: 0 10px; font: 600 14px Inter, sans-serif; background: #FFFFFF; color: #1C2420"><option>Last 7 days</option><option>Today</option><option>This month</option><option>Pick dates…</option></select>
+    </div>
+  </div>
+
+  <div style="flex: 1; overflow-y: auto; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px">
+    <sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <sc-if value="{{r.head}}" hint-placeholder-val="{{ false }}">
+          <h2 style="margin: 6px 0 0; font-size: 13px; font-weight: 700; color: #5B665F; letter-spacing: 0.04em">{{r.day}}</h2>
+        </sc-if>
+        <div style="background: #FFFFFF; border-radius: 12px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px">
+          <div style="display: flex; flex-direction: column; min-width: 0">
+            <div style="font-size: 15px; font-weight: 700">{{r.id}} <span style="font-weight: 500; color: #5B665F; font-size: 13px">· {{r.time}}</span></div>
+            <div style="font-size: 13px; color: #5B665F">{{r.items}}</div>
+          </div>
+          <div style="display: flex; flex-direction: column; align-items: flex-end; flex: none">
+            <div style="font-size: 15px; font-weight: 700">{{r.amt}}</div>
+            <div style="font-size: 12px; font-weight: 600; color: {{r.stColor}}">{{r.status}}</div>
+          </div>
+        </div>
+      </div>
+    </sc-for>
+    <sc-if value="{{none}}" hint-placeholder-val="{{ false }}">
+      <div style="text-align: center; color: #5B665F; font-size: 14px; padding: 40px 0">No order with that number.</div>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { q: '' };
+  }
+  renderVals() {
+    const green = '#1E6B45', grey = '#6B746E', red = '#8A2A1C';
+    const all = [
+      { day: 'TODAY · FRI 11 DEC', id: '#M-1038', time: '12:41 pm', items: '1 × Dal baati churma', amt: '₹133.48', status: 'Delivered', stColor: green },
+      { day: 'TODAY · FRI 11 DEC', id: '#M-1036', time: '12:20 pm', items: '2 × Cold coffee', amt: '₹115.84', status: 'Delivered', stColor: green },
+      { day: 'TODAY · FRI 11 DEC', id: '#M-1033', time: '11:52 am', items: '1 × Veg thali', amt: '₹0.00', status: 'Rejected · too busy', stColor: red },
+      { day: 'THU 10 DEC', id: '#M-1029', time: '1:05 pm', items: '1 × Paneer roll, 1 × Sweet lassi', amt: '₹107.02', status: 'Complaint open', stColor: '#8A5A00' },
+      { day: 'THU 10 DEC', id: '#M-1024', time: '9:14 pm', items: '3 × Veg thali', amt: '₹332.52', status: 'Delivered', stColor: green },
+      { day: 'THU 10 DEC', id: '#M-1019', time: '8:30 pm', items: '1 × Special thali', amt: '₹30.00', status: 'Cancelled · cancel fee to you', stColor: grey }
+    ];
+    const q = this.state.q.replace(/\D/g, '');
+    const list = all.filter((r) => !q || r.id.includes(q));
+    const rows = list.map((r, i) => ({ ...r, head: i === 0 || list[i - 1].day !== r.day }));
+    return {
+      q: this.state.q,
+      type: (e) => this.setState({ q: e.target.value }),
+      rows,
+      none: rows.length === 0
+    };
+  }
+}
+</script>
+</body>
+</html>

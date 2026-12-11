@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Momu Partner · Mark Ready with packing photo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#F5B800}a:hover{color:#FFD24D}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #0F1411; font-family: Inter, sans-serif; color: #FFFFFF; overflow: hidden">
+  <div style="display: flex; align-items: center; gap: 8px; padding: 10px 12px">
+    <a href="Shop-Order.dc.html" aria-label="Back to order" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #FFFFFF"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg></a>
+    <div style="display: flex; flex-direction: column">
+      <h1 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-size: 20px; line-height: 24px; font-weight: 700">Packing photo · #M-1043</h1>
+      <div style="font-size: 12px; color: #B9C7BE">{{hint}}</div>
+    </div>
+  </div>
+
+  <div style="flex: 1; margin: 0 16px; border-radius: 18px; background: {{viewBg}}; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden">
+    <div style="position: absolute; inset: 40px 36px; border: 2px dashed {{frameColor}}; border-radius: 14px"></div>
+    <svg width="200" height="240" viewBox="0 0 200 240" role="img" aria-label="Sealed food packet">
+      <path d="M30 70 L170 70 L182 228 L18 228 Z" fill="#C89B62"></path>
+      <path d="M30 70 L170 70 L166 40 L34 40 Z" fill="#B58550"></path>
+      <path d="M60 70 Q60 20 100 20 Q140 20 140 70" fill="none" stroke="#8C6234" stroke-width="8"></path>
+      <rect x="62" y="120" width="76" height="46" rx="6" fill="#F5B800"></rect>
+      <text x="100" y="140" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#1C2420">MOMU</text>
+      <text x="100" y="157" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#1C2420">SEALED</text>
+      <path d="M40 66 L160 66" stroke="#E8E0D2" stroke-width="6" stroke-dasharray="10 6"></path>
+    </svg>
+    <div style="position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-size: 13px; color: #E6EDE8">{{frameNote}}</div>
+  </div>
+
+  <sc-if value="{{isCamera}}" hint-placeholder-val="{{ true }}">
+    <div style="padding: 20px 16px 28px; display: flex; flex-direction: column; align-items: center; gap: 12px">
+      <button onClick="{{shoot}}" aria-label="Take photo" style="width: 76px; height: 76px; border-radius: 50%; border: 5px solid #FFFFFF; background: #F5B800; cursor: pointer"></button>
+      <div style="font-size: 12px; color: #B9C7BE; text-align: center">Camera only · gallery photos are not allowed</div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isCheck}}" hint-placeholder-val="{{ false }}">
+    <div style="padding: 20px 16px 28px; display: flex; gap: 10px">
+      <button onClick="{{retake}}" style="flex: 1; height: 56px; border-radius: 12px; border: 2px solid #FFFFFF; background: transparent; color: #FFFFFF; font: 700 16px Inter, sans-serif; cursor: pointer">Retake</button>
+      <button onClick="{{markReady}}" style="flex: 2; height: 56px; border-radius: 12px; border: none; background: #F5B800; color: #1C2420; font: 700 17px Inter, sans-serif; cursor: pointer">Mark Ready <span lang="hi" style="font-weight: 600">· तैयार</span></button>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isDone}}" hint-placeholder-val="{{ false }}">
+    <div style="padding: 16px 16px 28px; display: flex; flex-direction: column; gap: 10px">
+      <div style="background: #1E6B45; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 4px">
+        <div style="font-weight: 700; font-size: 16px">Ready · rider Sunil is told</div>
+        <div style="font-size: 13px; line-height: 18px; color: #CFE3D6">Photo saved as proof (about 150 KB). It finishes uploading in the background.</div>
+      </div>
+      <a href="Shop-Home.dc.html" style="height: 52px; border-radius: 12px; background: #FFFFFF; color: #14492F; font-weight: 700; font-size: 16px; display: flex; align-items: center; justify-content: center; text-decoration: none">Back to orders</a>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { step: 'camera' };
+  }
+  renderVals() {
+    const st = this.state.step;
+    return {
+      isCamera: st === 'camera',
+      isCheck: st === 'check',
+      isDone: st === 'done',
+      hint: st === 'camera' ? 'Show the sealed packet clearly' : st === 'check' ? 'Is the seal clear in the photo?' : 'Done',
+      viewBg: st === 'camera' ? '#27302B' : '#3A4540',
+      frameColor: st === 'camera' ? '#F5B800' : 'transparent',
+      frameNote: st === 'camera' ? 'Fit the whole packet inside the box' : 'Photo taken 1:05 pm',
+      shoot: () => this.setState({ step: 'check' }),
+      retake: () => this.setState({ step: 'camera' }),
+      markReady: () => this.setState({ step: 'done' })
+    };
+  }
+}
+</script>
+</body>
+</html>

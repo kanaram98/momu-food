@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Momu Partner · No rider found</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1E6B45}a:hover{color:#14492F}
+.code{width:56px;height:60px;border:1px solid #C9D3CC;border-radius:12px;text-align:center;font:700 26px Inter,sans-serif;box-sizing:border-box;background:#fff}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #F6F7F3; font-family: Inter, sans-serif; color: #1C2420; overflow: hidden">
+  <div style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #FFFFFF; border-bottom: 1px solid #E3E8E4">
+    <a href="Shop-Order.dc.html" aria-label="Back to order" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #1C2420"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></a>
+    <div style="display: flex; flex-direction: column">
+      <h1 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-size: 22px; line-height: 26px; font-weight: 700">{{title}}</h1>
+      <div style="font-size: 12px; color: #5B665F">#M-1041 · 3 × Veg roll · paid online</div>
+    </div>
+  </div>
+
+  <sc-if value="{{isAsk}}" hint-placeholder-val="{{ true }}">
+    <div style="flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+      <div style="background: #FFF6D9; color: #5C4300; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 4px">
+        <div style="font-size: 16px; font-weight: 700">No rider has taken this order for 5 minutes</div>
+        <div style="font-size: 13px; line-height: 18px">Momu is still searching, and the Momu team has been told.</div>
+      </div>
+      <div style="background: #FFFFFF; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
+        <div style="font-size: 15px; font-weight: 700">Can your own delivery person take it?</div>
+        <div style="font-size: 13px; line-height: 18px; color: #5B665F">Drop: lane behind Amity Gate 2, Achrol · 3.9 km</div>
+        <div style="font-size: 13px; line-height: 18px; color: #5B665F">The delivery pay (₹30) comes to your shop. [Proposal]</div>
+        <div style="font-size: 13px; line-height: 18px; color: #5B665F">Finish it the same way a rider does: the student’s 4-digit code, near their map pin.</div>
+      </div>
+      <div style="flex: 1"></div>
+      <button onClick="{{self}}" style="height: 56px; border-radius: 12px; border: none; background: #1E6B45; color: #FFFFFF; font: 700 17px Inter, sans-serif; cursor: pointer">We’ll deliver it ourselves</button>
+      <a href="Shop-Home.dc.html" style="height: 52px; border-radius: 12px; border: 1px solid #C9D3CC; background: #FFFFFF; color: #1C2420; font-weight: 600; font-size: 15px; display: flex; align-items: center; justify-content: center; text-decoration: none">Keep waiting for a rider</a>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isGo}}" hint-placeholder-val="{{ false }}">
+    <div style="flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+      <div style="background: #FFFFFF; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 4px">
+        <div style="font-size: 12px; font-weight: 600; color: #5B665F">DROP</div>
+        <div style="font-size: 16px; font-weight: 700">Lane behind Amity Gate 2, Achrol</div>
+        <div style="font-size: 13px; color: #5B665F">Student: Priya · meets you at the map pin</div>
+      </div>
+      <a href="https://www.google.com/maps/dir/?api=1&amp;destination=Amity+University+Jaipur" style="height: 52px; border-radius: 12px; border: 2px solid #1E6B45; color: #1E6B45; font-weight: 700; font-size: 16px; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8-8-2z"></path></svg>Navigate</a>
+      <div style="background: #FFFFFF; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+        <div style="font-size: 15px; font-weight: 700">Student’s 4-digit code</div>
+        <div style="display: flex; gap: 10px" role="group" aria-label="Delivery code">
+          <input class="code" aria-label="Digit 1" value="7">
+          <input class="code" aria-label="Digit 2" value="3">
+          <input class="code" aria-label="Digit 3" value="0">
+          <input class="code" aria-label="Digit 4" value="5">
+        </div>
+        <div style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #1E6B45"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>You are 120 m from the pin</div>
+      </div>
+      <div style="flex: 1"></div>
+      <button onClick="{{done}}" style="height: 56px; border-radius: 12px; border: none; background: #1E6B45; color: #FFFFFF; font: 700 17px Inter, sans-serif; cursor: pointer">Delivered</button>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isDone}}" hint-placeholder-val="{{ false }}">
+    <div style="flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+      <div style="background: #E3EFE7; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 4px">
+        <div style="font-size: 16px; font-weight: 700; color: #14492F">Delivered · thank you</div>
+        <div style="font-size: 13px; line-height: 18px">₹30 delivery pay added to your earnings for this order.</div>
+      </div>
+      <div style="flex: 1"></div>
+      <a href="Shop-Home.dc.html" style="height: 56px; border-radius: 12px; background: #1E6B45; color: #FFFFFF; font-weight: 700; font-size: 17px; display: flex; align-items: center; justify-content: center; text-decoration: none">Back to orders</a>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { step: 'ask' };
+  }
+  renderVals() {
+    const st = this.state.step;
+    return {
+      title: st === 'ask' ? 'No rider found yet' : st === 'go' ? 'You are delivering' : 'Delivered',
+      isAsk: st === 'ask',
+      isGo: st === 'go',
+      isDone: st === 'done',
+      self: () => this.setState({ step: 'go' }),
+      done: () => this.setState({ step: 'done' })
+    };
+  }
+}
+</script>
+</body>
+</html>

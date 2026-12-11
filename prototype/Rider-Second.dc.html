@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Momu Rider · Second order offer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1E6B45}a:hover{color:#14492F}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; padding: 16px; background: #F6F7F3; font-family: Inter, sans-serif; color: #1C2420; overflow: hidden">
+  <div style="background: #FFFFFF; border-radius: 14px; padding: 10px 14px; display: flex; align-items: center; gap: 10px; font-size: 13px">
+    <span style="width: 10px; height: 10px; border-radius: 50%; background: #1E6B45; flex: none"></span>
+    <span><b>Carrying #M-1045</b> · going to Amity Gate 2</span>
+  </div>
+
+  <sc-if value="{{isOffer}}" hint-placeholder-val="{{ true }}">
+    <div style="background: #14492F; color: #FFFFFF; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; align-items: center; justify-content: space-between">
+        <div style="display: flex; flex-direction: column">
+          <h1 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-size: 20px; line-height: 24px; font-weight: 700">Second order, same way</h1>
+          <div style="font-family: 'Baloo 2', sans-serif; font-size: 44px; line-height: 48px; font-weight: 700; color: #F5B800">+₹20</div>
+          <div style="font-size: 13px; color: #CFE3D6">extra for this trip</div>
+        </div>
+        <div style="width: 64px; height: 64px; border-radius: 50%; border: 5px solid #F5B800; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; box-sizing: border-box">{{left}}</div>
+      </div>
+      <div style="background: rgba(255,255,255,0.1); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; font-size: 14px">
+        <div style="display: flex; flex-direction: column"><span style="font-size: 12px; color: #CFE3D6; font-weight: 600">PICK UP · on your way, 300 m off the road</span><span style="font-weight: 600">Shree Chai Point · ready now</span></div>
+        <div style="display: flex; flex-direction: column"><span style="font-size: 12px; color: #CFE3D6; font-weight: 600">DROP · 120 m from your first drop</span><span style="font-weight: 600">Near Amity Gate 2</span></div>
+        <div style="font-size: 13px; color: #CFE3D6">Paid online · no cash to collect</div>
+      </div>
+    </div>
+    <div style="flex: 1"></div>
+    <div style="font-size: 13px; color: #5B665F; text-align: center">At most 2 Momu orders at once. [Proposal]</div>
+    <div style="display: flex; gap: 10px">
+      <button onClick="{{skip}}" style="flex: 1; height: 60px; border-radius: 14px; border: 2px solid #C9D3CC; background: #FFFFFF; color: #1C2420; font: 700 16px Inter, sans-serif; cursor: pointer">Skip</button>
+      <button onClick="{{accept}}" style="flex: 2; height: 60px; border-radius: 14px; border: none; background: #1E6B45; color: #FFFFFF; font: 700 18px Inter, sans-serif; cursor: pointer">Accept second order</button>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isBoth}}" hint-placeholder-val="{{ false }}">
+    <h1 style="margin: 4px 0 0; font-family: 'Baloo 2', sans-serif; font-size: 22px; line-height: 26px; font-weight: 700">Your 2 orders · in this order</h1>
+    <div style="background: #FFFFFF; border-radius: 14px; padding: 14px; display: flex; gap: 12px; border: 2px solid #1E6B45">
+      <div style="width: 32px; height: 32px; border-radius: 50%; background: #1E6B45; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; flex: none">1</div>
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <div style="font-size: 15px; font-weight: 700">Pick up #M-1047 · Shree Chai Point</div>
+        <div style="font-size: 13px; color: #5B665F">Next step · on your way · paid online</div>
+      </div>
+    </div>
+    <div style="background: #FFFFFF; border-radius: 14px; padding: 14px; display: flex; gap: 12px">
+      <div style="width: 32px; height: 32px; border-radius: 50%; background: #E3E8E4; display: flex; align-items: center; justify-content: center; font-weight: 700; flex: none">2</div>
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <div style="font-size: 15px; font-weight: 700">Deliver #M-1045 · Priya</div>
+        <div style="font-size: 13px; color: #5B665F">Lane behind Amity Gate 2 · collect ₹187</div>
+      </div>
+    </div>
+    <div style="background: #FFFFFF; border-radius: 14px; padding: 14px; display: flex; gap: 12px">
+      <div style="width: 32px; height: 32px; border-radius: 50%; background: #E3E8E4; display: flex; align-items: center; justify-content: center; font-weight: 700; flex: none">3</div>
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <div style="font-size: 15px; font-weight: 700">Deliver #M-1047 · Aman</div>
+        <div style="font-size: 13px; color: #5B665F">Near Amity Gate 2 · paid online</div>
+      </div>
+    </div>
+    <div style="background: #E3EFE7; color: #14492F; border-radius: 12px; padding: 12px; font-size: 14px; font-weight: 600">This trip pays ₹30 + ₹20 = ₹50</div>
+    <div style="flex: 1"></div>
+    <a href="Rider-ToShop.dc.html" style="height: 60px; border-radius: 14px; background: #1E6B45; color: #FFFFFF; font-weight: 700; font-size: 17px; display: flex; align-items: center; justify-content: center; text-decoration: none">Start: go to Shree Chai Point</a>
+  </sc-if>
+
+  <sc-if value="{{isSkipped}}" hint-placeholder-val="{{ false }}">
+    <div style="background: #FFFFFF; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
+      <div style="font-size: 16px; font-weight: 700">Skipped</div>
+      <div style="font-size: 14px; color: #5B665F">Carry on with #M-1045.</div>
+    </div>
+    <div style="flex: 1"></div>
+    <a href="Rider-ToStudent.dc.html" style="height: 60px; border-radius: 14px; background: #1E6B45; color: #FFFFFF; font-weight: 700; font-size: 17px; display: flex; align-items: center; justify-content: center; text-decoration: none">Back to my delivery</a>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { left: 30, step: 'offer' };
+  }
+  componentDidMount() {
+    this.timer = setInterval(() => {
+      if (this.state.step !== 'offer') return;
+      if (this.state.left <= 1) this.setState({ left: 30, step: 'skipped' });
+      else this.setState({ left: this.state.left - 1 });
+    }, 1000);
+  }
+  componentWillUnmount() { clearInterval(this.timer); }
+  renderVals() {
+    const st = this.state.step;
+    return {
+      left: this.state.left,
+      isOffer: st === 'offer',
+      isBoth: st === 'both',
+      isSkipped: st === 'skipped',
+      accept: () => this.setState({ step: 'both' }),
+      skip: () => this.setState({ step: 'skipped' })
+    };
+  }
+}
+</script>
+</body>
+</html>

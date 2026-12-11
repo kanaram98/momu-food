@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Momu Foods · Cart and bill</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1E6B45}a:hover{color:#14492F}
+.qbtn{width:32px;height:32px;border-radius:8px;border:1px solid #C9D3CC;background:#fff;color:#1E6B45;font:600 18px Inter,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.qbtn:hover{background:#EEF5F0}
+</style>
+</helmet>
+<div style="width: 390px; height: 1000px; box-sizing: border-box; display: flex; flex-direction: column; background: #F6F7F3; font-family: Inter, sans-serif; color: #1C2420; overflow: hidden">
+  <div style="display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: #FFFFFF; border-bottom: 1px solid #E3E8E4">
+    <button aria-label="Back" style="width: 44px; height: 44px; border: none; background: none; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #1C2420"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button>
+    <div style="display: flex; flex-direction: column">
+      <h1 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-size: 22px; line-height: 26px; font-weight: 700">Your cart</h1>
+      <div style="font-size: 13px; color: #5B665F">Annapurna Bhojnalaya · Amity Road</div>
+    </div>
+  </div>
+
+  <div style="flex: 1; overflow-y: auto; padding: 12px 16px; display: flex; flex-direction: column; gap: 12px">
+    <div style="background: #FFFFFF; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px">
+      <div style="display: flex; justify-content: space-between; align-items: center">
+        <div style="display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E6B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg>Deliver to · PG room</div>
+        <a href="#" style="font-size: 13px; font-weight: 600">Change</a>
+      </div>
+      <div style="font-size: 13px; line-height: 18px">Room 12, Shiv PG, lane behind Amity Gate 2, Achrol</div>
+      <div style="font-size: 12px; color: #5B665F">Pin set on map · accurate to 15 m</div>
+      <div style="font-size: 12px; line-height: 16px; background: #FFF6D9; color: #5C4300; border-radius: 8px; padding: 6px 8px">Riders can’t go inside the campus. Your rider will meet you at your pin.</div>
+    </div>
+
+    <div style="background: #FFFFFF; border-radius: 14px; padding: 6px 14px">
+      <sc-for list="{{items}}" as="item" hint-placeholder-count="3">
+        <div style="display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #EEF1EE">
+          <div style="width: 12px; height: 12px; border: 1.5px solid #1E8A4C; border-radius: 3px; display: flex; align-items: center; justify-content: center; flex: none"><div style="width: 6px; height: 6px; border-radius: 50%; background: #1E8A4C"></div></div>
+          <div style="flex: 1; display: flex; flex-direction: column">
+            <div style="font-size: 14px; font-weight: 500">{{item.name}}</div>
+            <div style="font-size: 12px; color: #5B665F">₹{{item.price}} each</div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px">
+            <button class="qbtn" aria-label="One less" onClick="{{item.dec}}">−</button>
+            <div style="min-width: 16px; text-align: center; font-weight: 600; font-size: 14px">{{item.qty}}</div>
+            <button class="qbtn" aria-label="One more" onClick="{{item.inc}}">+</button>
+          </div>
+          <div style="width: 52px; text-align: right; font-size: 14px; font-weight: 600">₹{{item.line}}</div>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="background: #FFFFFF; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 5px; font-size: 13px">
+      <div style="font-weight: 600; font-size: 14px; margin-bottom: 2px">Bill</div>
+      <div style="display: flex; justify-content: space-between"><span>Food (shop’s own menu price)</span><span>₹{{food}}</span></div>
+      <div style="display: flex; justify-content: space-between"><span>Packaging</span><span>₹{{pack}}</span></div>
+      <div style="display: flex; justify-content: space-between; color: #5B665F"><span>GST on food and packaging (5%)</span><span>₹{{gst5}}</span></div>
+      <div style="display: flex; justify-content: space-between"><span>Delivery fee</span><span>₹20.00</span></div>
+      <div style="display: flex; justify-content: space-between"><span>Platform fee</span><span>₹5.00</span></div>
+      <div style="display: flex; justify-content: space-between; color: #5B665F"><span>GST on fees (18%)</span><span>₹4.50</span></div>
+      <div style="display: flex; justify-content: space-between; border-top: 1px dashed #C9D3CC; padding-top: 7px; margin-top: 2px; font-weight: 700; font-size: 15px"><span>To pay</span><span>₹{{total}}</span></div>
+    </div>
+
+    <fieldset style="margin: 0; border: none; background: #FFFFFF; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+      <legend style="float: left; padding: 0; font-weight: 600; font-size: 14px; margin-bottom: 2px">Pay with</legend>
+      <label style="display: flex; align-items: center; gap: 10px; min-height: 44px; border: 2px solid {{onlineRing}}; border-radius: 10px; padding: 0 12px; cursor: pointer; font-size: 14px">
+        <input type="radio" name="pay" checked="{{isOnline}}" onChange="{{pickOnline}}" style="accent-color: #1E6B45; width: 18px; height: 18px; margin: 0">
+        <span>UPI or card (online)</span>
+      </label>
+      <label style="display: flex; align-items: center; gap: 10px; min-height: 44px; border: 2px solid {{codRing}}; border-radius: 10px; padding: 6px 12px; cursor: pointer; font-size: 14px; box-sizing: border-box">
+        <input type="radio" name="pay" checked="{{isCod}}" disabled="{{codOff}}" onChange="{{pickCod}}" style="accent-color: #1E6B45; width: 18px; height: 18px; margin: 0">
+        <span style="display: flex; flex-direction: column"><span style="color: {{codText}}">Cash on delivery</span><span style="font-size: 12px; line-height: 16px; color: #5B665F">{{codNote}}</span></span>
+      </label>
+    </fieldset>
+
+    <div style="font-size: 12px; color: #5B665F; text-align: center; padding-bottom: 4px">Free cancel until the shop accepts your order.</div>
+  </div>
+
+  <div style="background: #FFFFFF; border-top: 1px solid #E3E8E4; padding: 12px 16px 16px">
+    <a href="#" style="display: flex; align-items: center; justify-content: space-between; height: 52px; border-radius: 12px; background: #1E6B45; color: #FFFFFF; padding: 0 18px; text-decoration: none; font-weight: 700; font-size: 16px"><span>₹{{total}}</span><span>{{payLabel}}</span></a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { qty: [1, 1, 1], pay: 'online' };
+  }
+  renderVals() {
+    const base = [
+      { name: 'Veg thali', price: 120 },
+      { name: 'Paneer roll', price: 70 },
+      { name: 'Cold coffee', price: 60 }
+    ];
+    const qty = this.state.qty;
+    const setQ = (i, d) => {
+      const next = qty.slice();
+      next[i] = Math.max(0, Math.min(9, next[i] + d));
+      this.setState({ qty: next });
+    };
+    const items = base.map((b, i) => ({
+      ...b,
+      qty: qty[i],
+      line: b.price * qty[i],
+      inc: () => setQ(i, 1),
+      dec: () => setQ(i, -1)
+    }));
+    const food = items.reduce((s, it) => s + it.line, 0);
+    const pack = food > 0 ? 15 : 0;
+    const gst5 = (food + pack) * 0.05;
+    const total = food + pack + gst5 + 20 + 5 + 4.5;
+    const money = (n) => n.toFixed(2);
+    const codOk = total <= 300;
+    const pay = codOk ? this.state.pay : 'online';
+    return {
+      items,
+      food: money(food),
+      pack: money(pack),
+      gst5: money(gst5),
+      total: money(total),
+      isOnline: pay === 'online',
+      isCod: pay === 'cod',
+      codOff: !codOk,
+      onlineRing: pay === 'online' ? '#1E6B45' : '#E3E8E4',
+      codRing: pay === 'cod' ? '#1E6B45' : '#E3E8E4',
+      codText: codOk ? '#1C2420' : '#6B746E',
+      codNote: codOk ? 'Pay the rider in cash at your pin' : 'Opens after your first delivered order, or for orders up to ₹300',
+      payLabel: pay === 'cod' ? 'Place order' : 'Pay and order',
+      pickOnline: () => this.setState({ pay: 'online' }),
+      pickCod: () => this.setState({ pay: 'cod' })
+    };
+  }
+}
+</script>
+</body>
+</html>

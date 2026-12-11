@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Momu Partner · New order</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1E6B45}a:hover{color:#14492F}
+.pill{flex:1;height:44px;border-radius:10px;font:600 15px Inter,sans-serif;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; padding: 18px 16px 16px; background: #14492F; font-family: Inter, sans-serif; color: #1C2420; overflow: hidden">
+  <div style="display: flex; align-items: center; justify-content: space-between; color: #FFFFFF">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <div style="width: 48px; height: 48px; border-radius: 50%; background: #F5B800; display: flex; align-items: center; justify-content: center; color: #1C2420"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg></div>
+      <div style="display: flex; flex-direction: column">
+        <h1 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-size: 26px; line-height: 28px; font-weight: 700">New order <span lang="hi" style="font-weight: 600; font-size: 20px">· नया ऑर्डर</span></h1>
+        <div style="font-size: 13px; color: #CFE3D6">#M-1042 · 3 items · just now</div>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: center; background: rgba(255,255,255,0.12); border-radius: 10px; padding: 6px 10px">
+      <div style="font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums">{{clock}}</div>
+      <div style="font-size: 11px; color: #CFE3D6">to reply</div>
+    </div>
+  </div>
+
+  <div style="background: #FFFFFF; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+    <div style="display: flex; justify-content: space-between; font-size: 15px"><span><b>1 ×</b> Veg thali</span><span>₹120</span></div>
+    <div style="display: flex; justify-content: space-between; font-size: 15px"><span><b>1 ×</b> Paneer roll</span><span>₹70</span></div>
+    <div style="display: flex; justify-content: space-between; font-size: 15px"><span><b>1 ×</b> Cold coffee</span><span>₹60</span></div>
+    <div style="font-size: 13px; line-height: 18px; background: #FFF6D9; color: #5C4300; border-radius: 8px; padding: 6px 8px">Note from student: “Less spicy please.”</div>
+    <div style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #1E6B45; font-weight: 600"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>Paid online · nothing to collect</div>
+  </div>
+
+  <div style="background: #FFFFFF; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 5px; font-size: 13px">
+    <div style="display: flex; justify-content: space-between"><span>Food ₹250 + packaging ₹15</span><span>₹265.00</span></div>
+    <div style="display: flex; justify-content: space-between; color: #5B665F"><span>Momu commission (10% of food)</span><span>−₹25.00</span></div>
+    <div style="display: flex; justify-content: space-between; color: #5B665F"><span>GST on commission (18%)</span><span>−₹4.50</span></div>
+    <div style="display: flex; justify-content: space-between; border-top: 1px dashed #C9D3CC; padding-top: 7px; margin-top: 2px; font-weight: 700; font-size: 16px; color: #14492F"><span>You get <span lang="hi" style="font-weight: 600">· आपको मिलेगा</span></span><span>₹235.50</span></div>
+    <div style="font-size: 12px; color: #5B665F">Momu files the 5% GST on food (₹13.25), as the law asks of apps.</div>
+  </div>
+
+  <sc-if value="{{isNew}}" hint-placeholder-val="{{ true }}">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="color: #FFFFFF; font-size: 14px; font-weight: 600">Ready in <span lang="hi" style="font-weight: 500">· कितनी देर में तैयार</span></div>
+      <div style="display: flex; gap: 8px">
+        <sc-for list="{{preps}}" as="p" hint-placeholder-count="4">
+          <button class="pill" onClick="{{p.pick}}" style="border: 2px solid {{p.ring}}; background: {{p.bg}}; color: {{p.fg}}">{{p.label}}</button>
+        </sc-for>
+      </div>
+    </div>
+    <div style="flex: 1"></div>
+    <div style="display: flex; gap: 10px">
+      <button onClick="{{reject}}" style="flex: 1; height: 56px; border-radius: 12px; border: 2px solid #FFFFFF; background: transparent; color: #FFFFFF; font: 700 16px Inter, sans-serif; cursor: pointer">Reject</button>
+      <button onClick="{{accept}}" style="flex: 2; height: 56px; border-radius: 12px; border: none; background: #F5B800; color: #1C2420; font: 700 17px Inter, sans-serif; cursor: pointer">Accept · {{prepLabel}}</button>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isAccepted}}" hint-placeholder-val="{{ false }}">
+    <div style="flex: 1"></div>
+    <div style="background: #FFFFFF; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
+      <div style="font-weight: 700; font-size: 16px; color: #14492F">Accepted · ready in {{prepLabel}}</div>
+      <div style="font-size: 13px; line-height: 18px; color: #5B665F">Finding a rider now. When the food is packed, tap Ready and take one photo of the sealed bag.</div>
+      <button onClick="{{undo}}" style="align-self: flex-start; height: 44px; border: none; background: none; padding: 0; color: #1E6B45; font: 600 14px Inter, sans-serif; cursor: pointer">Back to the alert</button>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isRejected}}" hint-placeholder-val="{{ false }}">
+    <div style="flex: 1"></div>
+    <div style="background: #FFFFFF; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
+      <div style="font-weight: 700; font-size: 16px">Order rejected</div>
+      <div style="font-size: 13px; line-height: 18px; color: #5B665F">The student gets a full refund. Too many rejections lower your shop’s place in the list.</div>
+      <button onClick="{{undo}}" style="align-self: flex-start; height: 44px; border: none; background: none; padding: 0; color: #1E6B45; font: 600 14px Inter, sans-serif; cursor: pointer">Back to the alert</button>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { left: 165, prep: 15, step: 'new' };
+  }
+  componentDidMount() {
+    this.timer = setInterval(() => {
+      if (this.state.step === 'new') this.setState({ left: this.state.left > 0 ? this.state.left - 1 : 165 });
+    }, 1000);
+  }
+  componentWillUnmount() { clearInterval(this.timer); }
+  renderVals() {
+    const s = this.state;
+    const mm = Math.floor(s.left / 60);
+    const ss = String(s.left % 60).padStart(2, '0');
+    const preps = [10, 15, 20, 30].map((m) => {
+      const on = s.prep === m;
+      return {
+        label: m + ' min',
+        ring: on ? '#F5B800' : 'rgba(255,255,255,0.5)',
+        bg: on ? '#F5B800' : 'transparent',
+        fg: on ? '#1C2420' : '#FFFFFF',
+        pick: () => this.setState({ prep: m })
+      };
+    });
+    return {
+      clock: mm + ':' + ss,
+      preps,
+      prepLabel: s.prep + ' min',
+      isNew: s.step === 'new',
+      isAccepted: s.step === 'accepted',
+      isRejected: s.step === 'rejected',
+      accept: () => this.setState({ step: 'accepted' }),
+      reject: () => this.setState({ step: 'rejected' }),
+      undo: () => this.setState({ step: 'new', left: 165 })
+    };
+  }
+}
+</script>
+</body>
+</html>

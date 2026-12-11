@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Momu Partner · Categories</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1E6B45}a:hover{color:#14492F}
+.ib{width:40px;height:40px;border-radius:10px;border:1px solid #E3E8E4;background:#fff;color:#1C2420;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.ib:hover{background:#EEF5F0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #F6F7F3; font-family: Inter, sans-serif; color: #1C2420; overflow: hidden">
+  <div style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #FFFFFF; border-bottom: 1px solid #E3E8E4">
+    <a href="Shop-Menu.dc.html" aria-label="Back to menu" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #1C2420"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></a>
+    <h1 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-size: 22px; line-height: 26px; font-weight: 700">Categories</h1>
+  </div>
+
+  <div style="flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+    <div style="font-size: 13px; line-height: 18px; color: #5B665F">Students see categories in this order. Hide one to take all its items off the menu for now.</div>
+
+    <div style="background: #FFFFFF; border-radius: 14px; padding: 0 12px">
+      <sc-for list="{{cats}}" as="c" hint-placeholder-count="4">
+        <div style="display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid #EEF1EE">
+          <div style="flex: 1; display: flex; flex-direction: column; min-width: 0; opacity: {{c.fade}}">
+            <div style="font-size: 15px; font-weight: 600">{{c.name}}</div>
+            <div style="font-size: 12px; color: #5B665F">{{c.sub}}</div>
+          </div>
+          <button class="ib" aria-label="Move up" onClick="{{c.up}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"></path></svg></button>
+          <button class="ib" aria-label="Move down" onClick="{{c.down}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+          <button onClick="{{c.flip}}" style="width: 64px; height: 40px; border-radius: 10px; border: 1px solid {{c.ring}}; background: #FFFFFF; color: {{c.btnText}}; font: 600 13px Inter, sans-serif; cursor: pointer">{{c.btn}}</button>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 6px; background: #FFFFFF; border-radius: 14px; padding: 12px">
+      <label for="newcat" style="font-size: 13px; font-weight: 600">New category</label>
+      <div style="display: flex; gap: 8px">
+        <input id="newcat" value="{{draft}}" onInput="{{type}}" placeholder="For example: Sweets" style="flex: 1; min-width: 0; height: 44px; border: 1px solid #C9D3CC; border-radius: 10px; padding: 0 12px; font: 15px Inter, sans-serif">
+        <button onClick="{{add}}" style="height: 44px; border-radius: 10px; border: none; background: #1E6B45; color: #FFFFFF; font: 700 14px Inter, sans-serif; padding: 0 16px; cursor: pointer">Add</button>
+      </div>
+    </div>
+
+    <div style="font-size: 12px; line-height: 17px; color: #5B665F">To rename a category, tap its name. Only the owner can change categories.</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      list: [
+        { name: 'Thali', n: 3, hidden: false },
+        { name: 'Sabzi and curry', n: 4, hidden: false },
+        { name: 'Rolls', n: 3, hidden: false },
+        { name: 'Drinks', n: 2, hidden: false },
+        { name: 'Winter specials', n: 2, hidden: true }
+      ],
+      draft: ''
+    };
+  }
+  renderVals() {
+    const list = this.state.list;
+    const move = (i, d) => {
+      const j = i + d;
+      if (j < 0 || j >= list.length) return;
+      const next = list.slice();
+      const t = next[i]; next[i] = next[j]; next[j] = t;
+      this.setState({ list: next });
+    };
+    const cats = list.map((c, i) => ({
+      name: c.name,
+      sub: c.n + ' items' + (c.hidden ? ' · hidden from students' : ''),
+      fade: c.hidden ? '0.6' : '1',
+      btn: c.hidden ? 'Show' : 'Hide',
+      ring: c.hidden ? '#1E6B45' : '#C9D3CC',
+      btnText: c.hidden ? '#1E6B45' : '#1C2420',
+      up: () => move(i, -1),
+      down: () => move(i, 1),
+      flip: () => this.setState({ list: list.map((x, k) => k === i ? { ...x, hidden: !x.hidden } : x) })
+    }));
+    return {
+      cats,
+      draft: this.state.draft,
+      type: (e) => this.setState({ draft: e.target.value }),
+      add: () => {
+        const name = this.state.draft.trim();
+        if (!name) return;
+        this.setState({ list: list.concat([{ name, n: 0, hidden: false }]), draft: '' });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

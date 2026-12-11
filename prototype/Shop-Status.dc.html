@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Momu Partner · Shop status</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1E6B45}a:hover{color:#14492F}
+.seg{flex:1;height:44px;border-radius:10px;font:600 14px Inter,sans-serif;cursor:pointer}
+.ib{width:44px;height:44px;border-radius:10px;border:1px solid #C9D3CC;background:#fff;color:#1E6B45;font:700 20px Inter,sans-serif;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #F6F7F3; font-family: Inter, sans-serif; color: #1C2420; overflow: hidden">
+  <div style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #FFFFFF; border-bottom: 1px solid #E3E8E4">
+    <a href="Shop-Home.dc.html" aria-label="Back to orders" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #1C2420"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></a>
+    <h1 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-size: 22px; line-height: 26px; font-weight: 700">Shop status</h1>
+  </div>
+
+  <div style="flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 14px">
+    <div style="background: {{openBg}}; border-radius: 16px; padding: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px">
+      <div style="display: flex; flex-direction: column; gap: 2px; color: {{openFg}}">
+        <div style="font-family: 'Baloo 2', sans-serif; font-size: 28px; line-height: 30px; font-weight: 700">{{openWord}}</div>
+        <div style="font-size: 13px; line-height: 18px">{{openNote}}</div>
+      </div>
+      <button onClick="{{flipOpen}}" aria-label="Shop open" aria-pressed="{{openPressed}}" style="flex: none; width: 72px; height: 40px; border-radius: 999px; border: none; padding: 4px; cursor: pointer; display: flex; justify-content: {{openJust}}; background: {{openTrack}}"><span style="width: 32px; height: 32px; border-radius: 50%; background: #FFFFFF"></span></button>
+    </div>
+
+    <div style="background: #FFFFFF; border-radius: 14px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; font-size: 14px">
+      <div style="display: flex; flex-direction: column"><span style="font-weight: 600">Today’s hours</span><span style="font-size: 12px; color: #5B665F">Closes by itself at closing time</span></div>
+      <span style="font-weight: 600">8:00 am – 11:00 pm</span>
+    </div>
+
+    <div style="background: #FFFFFF; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; flex-direction: column">
+        <div style="font-size: 16px; font-weight: 700">Busy mode <span lang="hi" style="font-weight: 600">· भीड़ है</span></div>
+        <div style="font-size: 13px; line-height: 18px; color: #5B665F">Students see a longer delivery time. Use it instead of rejecting orders.</div>
+      </div>
+      <div style="font-size: 12px; font-weight: 600; color: #5B665F">ADD TO COOKING TIME</div>
+      <div style="display: flex; gap: 8px">
+        <sc-for list="{{extras}}" as="o" hint-placeholder-count="3">
+          <button class="seg" onClick="{{o.pick}}" style="border: 2px solid {{o.ring}}; background: {{o.bg}}; color: {{o.fg}}">{{o.label}}</button>
+        </sc-for>
+      </div>
+      <div style="font-size: 12px; font-weight: 600; color: #5B665F">FOR HOW LONG</div>
+      <div style="display: flex; gap: 8px">
+        <sc-for list="{{spans}}" as="o" hint-placeholder-count="2">
+          <button class="seg" onClick="{{o.pick}}" style="border: 2px solid {{o.ring}}; background: {{o.bg}}; color: {{o.fg}}">{{o.label}}</button>
+        </sc-for>
+      </div>
+      <div style="font-size: 13px; color: #14492F; font-weight: 600">{{busyNote}}</div>
+    </div>
+
+    <div style="background: #FFFFFF; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; flex-direction: column">
+        <div style="font-size: 16px; font-weight: 700">Most orders at one time</div>
+        <div style="font-size: 13px; line-height: 18px; color: #5B665F">When this many are open, students see “Not taking orders right now” until one is picked up.</div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px">
+        <button class="ib" aria-label="Fewer" onClick="{{less}}">−</button>
+        <div style="flex: 1; text-align: center; font-size: 20px; font-weight: 700">{{maxLabel}}</div>
+        <button class="ib" aria-label="More" onClick="{{more}}">+</button>
+      </div>
+    </div>
+
+    <div style="font-size: 12px; line-height: 17px; color: #5B665F">If 3 orders in a row get no answer, the shop closes by itself and Momu is told. [Proposal]</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { open: true, extra: 0, span: 30, max: 8 };
+  }
+  renderVals() {
+    const s = this.state;
+    const pill = (on) => ({ ring: on ? '#1E6B45' : '#C9D3CC', bg: on ? '#1E6B45' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1C2420' });
+    const extras = [0, 15, 30].map((m) => ({ label: m ? '+' + m + ' min' : 'Off', ...pill(s.extra === m), pick: () => this.setState({ extra: m }) }));
+    const spans = [30, 60].map((m) => ({ label: m + ' min', ...pill(s.span === m), pick: () => this.setState({ span: m }) }));
+    return {
+      openWord: s.open ? 'Open' : 'Closed',
+      openNote: s.open ? 'Students can order from you now' : 'Students see your shop greyed out',
+      openBg: s.open ? '#1E6B45' : '#E3E8E4',
+      openFg: s.open ? '#FFFFFF' : '#1C2420',
+      openTrack: s.open ? '#F5B800' : '#9AA59E',
+      openJust: s.open ? 'flex-end' : 'flex-start',
+      openPressed: s.open ? 'true' : 'false',
+      flipOpen: () => this.setState({ open: !s.open }),
+      extras,
+      spans,
+      busyNote: s.extra ? 'Busy: +' + s.extra + ' min for the next ' + s.span + ' min, then back to normal.' : 'Busy mode is off.',
+      maxLabel: s.max ? s.max + ' orders' : 'No limit',
+      less: () => this.setState({ max: Math.max(0, s.max - 1) }),
+      more: () => this.setState({ max: Math.min(50, s.max + 1) })
+    };
+  }
+}
+</script>
+</body>
+</html>

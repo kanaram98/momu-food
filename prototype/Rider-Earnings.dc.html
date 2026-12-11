@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Momu Rider · Earnings and daily result</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1E6B45}a:hover{color:#14492F}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:600 11px Inter,sans-serif;color:#5B665F;text-decoration:none}
+.tab:hover{color:#14492F}
+</style>
+</helmet>
+<div style="width: 390px; height: 900px; box-sizing: border-box; display: flex; flex-direction: column; background: #F6F7F3; font-family: Inter, sans-serif; color: #1C2420; overflow: hidden">
+  <div style="background: #FFFFFF; padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid #E3E8E4">
+    <h1 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-size: 26px; line-height: 30px; font-weight: 700">Money <span lang="hi" style="font-size: 20px; font-weight: 600">· कमाई</span></h1>
+    <div style="display: flex; background: #EEF1EE; border-radius: 12px; padding: 4px">
+      <sc-for list="{{periods}}" as="p" hint-placeholder-count="2">
+        <button onClick="{{p.pick}}" aria-pressed="{{p.sel}}" style="flex: 1; height: 40px; border-radius: 9px; border: none; background: {{p.bg}}; color: {{p.fg}}; font: 600 14px Inter, sans-serif; cursor: pointer">{{p.label}}</button>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="flex: 1; overflow-y: auto; padding: 12px 16px; display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; gap: 10px">
+      <div style="flex: 1; background: #FFFFFF; border-radius: 14px; padding: 12px 14px">
+        <div style="font-size: 12px; color: #5B665F">{{earnLabel}}</div>
+        <div style="font-size: 26px; font-weight: 700; color: #14492F">{{earn}}</div>
+        <div style="font-size: 12px; color: #5B665F">{{count}}</div>
+      </div>
+      <div style="flex: 1; background: #FFFFFF; border-radius: 14px; padding: 12px 14px">
+        <div style="font-size: 12px; color: #5B665F">Cash with you</div>
+        <div style="font-size: 26px; font-weight: 700">₹774</div>
+        <div style="font-size: 12px; color: #5B665F">limit ₹2,000</div>
+      </div>
+    </div>
+
+    <sc-if value="{{isToday}}" hint-placeholder-val="{{ true }}">
+      <div style="background: #FFF1C7; color: #5C4300; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
+        <div style="font-size: 12px; font-weight: 700">TONIGHT’S RESULT, SO FAR</div>
+        <div style="font-size: 14px">Earnings ₹195 − cash with you ₹774</div>
+        <div style="font-size: 20px; font-weight: 700">You pay Momu ₹579</div>
+        <div style="font-size: 12px">Worked out at 11:59 pm. Pay within 24 hours to keep getting orders.</div>
+        <a href="Rider-PayDues.dc.html" style="align-self: flex-start; height: 40px; border-radius: 10px; background: #5C4300; color: #FFFFFF; padding: 0 14px; display: flex; align-items: center; font-weight: 700; font-size: 14px; text-decoration: none">How to pay</a>
+      </div>
+      <section style="display: flex; flex-direction: column; gap: 6px">
+        <h2 style="margin: 0; font-size: 13px; font-weight: 700; color: #5B665F; letter-spacing: 0.04em">TODAY’S ORDERS</h2>
+        <div style="background: #FFFFFF; border-radius: 14px; padding: 0 14px">
+          <sc-for list="{{orders}}" as="o" hint-placeholder-count="6">
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid #EEF1EE">
+              <div style="display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 600">{{o.id}} · {{o.km}}</span><span style="font-size: 12px; color: #5B665F">{{o.note}}</span></div>
+              <span style="font-size: 15px; font-weight: 700">{{o.pay}}</span>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{isWeek}}" hint-placeholder-val="{{ false }}">
+      <section style="display: flex; flex-direction: column; gap: 6px">
+        <h2 style="margin: 0; font-size: 13px; font-weight: 700; color: #5B665F; letter-spacing: 0.04em">EACH NIGHT’S RESULT</h2>
+        <div style="background: #FFFFFF; border-radius: 14px; padding: 0 14px">
+          <sc-for list="{{days}}" as="d" hint-placeholder-count="4">
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #EEF1EE">
+              <div style="display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 600">{{d.day}}</span><span style="font-size: 12px; color: #5B665F">{{d.sum}}</span></div>
+              <span style="font-size: 14px; font-weight: 700; color: {{d.color}}">{{d.result}}</span>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+    </sc-if>
+    <div style="font-size: 12px; line-height: 17px; color: #5B665F; text-align: center">Pay rule [Proposal]: ₹25 up to 3 km, +₹5 each extra km, +₹20 for a second order, +₹10 rain or after 11 pm. No targets.</div>
+  </div>
+
+  <nav aria-label="Main" style="display: flex; height: 64px; background: #FFFFFF; border-top: 1px solid #E3E8E4">
+    <a class="tab" href="Rider-Home.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"></path><path d="M5 10v10h14V10"></path></svg>Home</a>
+    <a class="tab" href="Rider-Earnings.dc.html" style="color: #1E6B45" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"></rect><path d="M3 10h18M16 14.5h2"></path></svg>Money</a>
+    <a class="tab" href="Rider-History.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>History</a>
+    <a class="tab" href="Rider-Profile.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 4-6 8-6s8 2 8 6"></path></svg>Profile</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { p: 'today' };
+  }
+  renderVals() {
+    const p = this.state.p;
+    const periods = [['today', 'Today'], ['week', 'This week']].map(([k, label]) => {
+      const on = p === k;
+      return { label, sel: on ? 'true' : 'false', bg: on ? '#FFFFFF' : 'transparent', fg: on ? '#14492F' : '#5B665F', pick: () => this.setState({ p: k }) };
+    });
+    const orders = [
+      { id: '#M-1045', km: '3.9 km', note: 'Cash ₹187 collected', pay: '₹30' },
+      { id: '#M-1040', km: '3.2 km', note: 'Paid online', pay: '₹30' },
+      { id: '#M-1038', km: '2.1 km', note: 'Paid online', pay: '₹25' },
+      { id: '#M-1036', km: '4.6 km', note: 'Cash ₹125 collected', pay: '₹35' },
+      { id: '#M-1031', km: '6.4 km', note: 'To NIMS side · cash ₹462', pay: '₹45' },
+      { id: '#M-1027', km: '3.5 km', note: 'Paid online', pay: '₹30' }
+    ];
+    const days = [
+      { day: 'Today, Fri 11 Dec', sum: '6 orders · so far', result: 'Pay ₹579', color: '#8A5A00' },
+      { day: 'Thu 10 Dec', sum: '10 orders · ₹300 − cash ₹150', result: 'Got ₹150 ✓', color: '#14492F' },
+      { day: 'Wed 9 Dec', sum: '6 orders · ₹180 − cash ₹585', result: 'Paid ₹405 ✓', color: '#5B665F' },
+      { day: 'Tue 8 Dec', sum: '9 orders · ₹285 − cash ₹0', result: 'Got ₹285 ✓', color: '#14492F' }
+    ];
+    const today = p === 'today';
+    return {
+      periods,
+      orders,
+      days,
+      isToday: today,
+      isWeek: !today,
+      earnLabel: today ? 'Earned today' : 'Earned this week',
+      earn: today ? '₹195' : '₹960',
+      count: today ? '6 Momu orders' : '31 Momu orders'
+    };
+  }
+}
+</script>
+</body>
+</html>

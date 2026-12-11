@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Momu Partner · First-time setup</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1E6B45}a:hover{color:#14492F}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; padding: 24px 16px 16px; background: #F6F7F3; font-family: Inter, sans-serif; color: #1C2420; overflow: hidden">
+  <div style="display: flex; flex-direction: column; gap: 4px">
+    <h1 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-size: 26px; line-height: 30px; font-weight: 700">Never miss an order</h1>
+    <div style="font-size: 14px; line-height: 20px; color: #5B665F">5 phone settings so the order alert rings even when the phone is locked or on silent.</div>
+  </div>
+
+  <div style="display: flex; align-items: center; gap: 10px">
+    <div style="flex: 1; height: 8px; border-radius: 999px; background: #E3E8E4; overflow: hidden"><div style="height: 8px; width: {{pct}}; background: #1E6B45; border-radius: 999px"></div></div>
+    <div style="font-size: 13px; font-weight: 700">{{doneCount}} of 5</div>
+  </div>
+
+  <div style="background: #FFFFFF; border-radius: 14px; padding: 0 14px">
+    <sc-for list="{{steps}}" as="s" hint-placeholder-count="5">
+      <div style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #EEF1EE">
+        <div style="flex: none; width: 28px; height: 28px; border-radius: 50%; background: {{s.dotBg}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; border: 2px solid {{s.dotRing}}; box-sizing: border-box"><span style="color: {{s.dotText}}">{{s.mark}}</span></div>
+        <div style="flex: 1; display: flex; flex-direction: column; min-width: 0">
+          <div style="font-size: 14px; font-weight: 600">{{s.title}}</div>
+          <div style="font-size: 12px; line-height: 16px; color: #5B665F">{{s.help}}</div>
+        </div>
+        <button onClick="{{s.act}}" style="flex: none; min-width: 72px; height: 40px; border-radius: 10px; border: 1px solid {{s.btnRing}}; background: {{s.btnBg}}; color: {{s.btnFg}}; font: 600 13px Inter, sans-serif; cursor: pointer; padding: 0 10px">{{s.btn}}</button>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="font-size: 13px; line-height: 18px; color: #5B665F">Xiaomi, Realme, Vivo, Oppo or Samsung? <a href="#" style="font-weight: 600">See picture steps for your phone</a></div>
+
+  <div style="flex: 1"></div>
+  <div style="font-size: 12px; line-height: 17px; color: #5B665F; text-align: center">If any setting is turned off later, a warning bar shows at the top of the app.</div>
+  <a href="Shop-Home.dc.html" style="height: 56px; border-radius: 12px; background: {{goBg}}; color: {{goFg}}; font-weight: 700; font-size: 17px; display: flex; align-items: center; justify-content: center; text-decoration: none">{{goLabel}}</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { done: { notif: true, alarm: true } };
+  }
+  renderVals() {
+    const list = [
+      { id: 'notif', title: 'Allow notifications', help: 'So new orders can reach this phone', btn: 'Allow' },
+      { id: 'alarm', title: 'Allow the alarm-style alert', help: 'Rings loudly even on silent', btn: 'Allow' },
+      { id: 'battery', title: 'Turn off battery saving', help: 'For Momu Partner only', btn: 'Open' },
+      { id: 'auto', title: 'Allow auto-start', help: 'Starts again after the phone restarts', btn: 'Open' },
+      { id: 'sound', title: 'Test the alert sound', help: 'A different sound from Zomato’s', btn: 'Play' }
+    ];
+    const done = this.state.done;
+    let n = 0;
+    const steps = list.map((s, i) => {
+      const ok = !!done[s.id];
+      if (ok) n += 1;
+      return {
+        title: s.title,
+        help: s.help,
+        mark: ok ? '✓' : String(i + 1),
+        dotBg: ok ? '#1E6B45' : '#FFFFFF',
+        dotRing: ok ? '#1E6B45' : '#C9D3CC',
+        dotText: ok ? '#FFFFFF' : '#5B665F',
+        btn: ok ? 'Done' : s.btn,
+        btnBg: ok ? '#FFFFFF' : '#1E6B45',
+        btnFg: ok ? '#1E6B45' : '#FFFFFF',
+        btnRing: ok ? '#C9D3CC' : '#1E6B45',
+        act: () => this.setState({ done: { ...done, [s.id]: !ok } })
+      };
+    });
+    const all = n === 5;
+    return {
+      steps,
+      doneCount: n,
+      pct: (n / 5 * 100) + '%',
+      goLabel: all ? 'All set · start taking orders' : 'Skip for now',
+      goBg: all ? '#1E6B45' : '#E3E8E4',
+      goFg: all ? '#FFFFFF' : '#1C2420'
+    };
+  }
+}
+</script>
+</body>
+</html>

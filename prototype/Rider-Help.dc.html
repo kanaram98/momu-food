@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Momu Rider · Help and SOS</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1E6B45}a:hover{color:#14492F}
+.big{min-height:64px;border-radius:14px;border:1px solid #C9D3CC;background:#fff;color:#1C2420;display:flex;align-items:center;gap:14px;padding:0 16px;text-decoration:none;font-size:16px;font-weight:700}
+.big:hover{background:#EEF5F0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #F6F7F3; font-family: Inter, sans-serif; color: #1C2420; overflow: hidden">
+  <div style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #FFFFFF; border-bottom: 1px solid #E3E8E4">
+    <a href="Rider-Home.dc.html" aria-label="Back to home" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #1C2420"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></a>
+    <h1 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-size: 22px; line-height: 26px; font-weight: 700">Help and SOS <span lang="hi" style="font-size: 18px; font-weight: 600">· मदद</span></h1>
+  </div>
+
+  <div style="flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+    <sc-if value="{{notSent}}" hint-placeholder-val="{{ true }}">
+      <button onClick="{{sos}}" style="min-height: 120px; border-radius: 18px; border: none; background: #B42318; color: #FFFFFF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer; padding: 12px">
+        <span style="font-family: 'Baloo 2', sans-serif; font-size: 28px; line-height: 30px; font-weight: 700">Report accident</span>
+        <span lang="hi" style="font-family: 'Baloo 2', sans-serif; font-size: 18px">दुर्घटना की खबर दें</span>
+        <span style="font-size: 13px; opacity: 0.9">Momu gets your last location at once</span>
+      </button>
+    </sc-if>
+    <sc-if value="{{sent}}" hint-placeholder-val="{{ false }}">
+      <div style="min-height: 120px; border-radius: 18px; background: #FBE4E1; color: #8A2A1C; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 16px; box-sizing: border-box">
+        <div style="font-size: 18px; font-weight: 700">Momu has been alerted</div>
+        <div style="font-size: 14px; line-height: 20px">Your location near Amity Road was sent at 1:31 pm. Someone will call you now. Stay safe.</div>
+        <button onClick="{{undo}}" style="align-self: flex-start; height: 36px; border: none; background: none; padding: 0; color: #8A2A1C; font: 700 13px Inter, sans-serif; cursor: pointer; text-decoration: underline">Sent by mistake</button>
+      </div>
+    </sc-if>
+
+    <a class="big" href="#"><span style="width: 40px; height: 40px; border-radius: 50%; background: #E3EFE7; color: #14492F; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"></path></svg></span>Call Momu</a>
+    <a class="big" href="#"><span style="width: 40px; height: 40px; border-radius: 50%; background: #FFF1C7; color: #5C4300; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 4-6 8-6s8 2 8 6"></path></svg></span><span style="display: flex; flex-direction: column">Call emergency contact<span style="font-size: 13px; font-weight: 500; color: #5B665F">Brother · ••••0008</span></span></a>
+
+    <div style="background: #FFFFFF; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+      <label for="prob" style="font-size: 15px; font-weight: 700">Report a problem</label>
+      <textarea id="prob" rows="3" placeholder="For example: bike puncture, shop closed, wrong packet" style="border: 1px solid #C9D3CC; border-radius: 10px; padding: 10px; font: 14px Inter, sans-serif; resize: none"></textarea>
+      <button style="height: 48px; border-radius: 12px; border: none; background: #1E6B45; color: #FFFFFF; font: 700 15px Inter, sans-serif; cursor: pointer">Send to Momu</button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { sent: false };
+  }
+  renderVals() {
+    return {
+      notSent: !this.state.sent,
+      sent: this.state.sent,
+      sos: () => this.setState({ sent: true }),
+      undo: () => this.setState({ sent: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

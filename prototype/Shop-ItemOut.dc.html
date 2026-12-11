@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Momu Partner · Item out of stock</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1E6B45}a:hover{color:#14492F}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #F6F7F3; font-family: Inter, sans-serif; color: #1C2420; overflow: hidden">
+  <div style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #FFFFFF; border-bottom: 1px solid #E3E8E4">
+    <a href="Shop-Order.dc.html" aria-label="Back to order" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #1C2420"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></a>
+    <div style="display: flex; flex-direction: column">
+      <h1 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-size: 22px; line-height: 26px; font-weight: 700">Item out of stock</h1>
+      <div style="font-size: 12px; color: #5B665F">#M-1043 · only before you mark Ready</div>
+    </div>
+  </div>
+
+  <sc-if value="{{isPick}}" hint-placeholder-val="{{ true }}">
+    <div style="flex: 1; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+      <div style="font-size: 14px; line-height: 20px">Which item can’t you make? The student will be asked to agree.</div>
+      <div style="background: #FFFFFF; border-radius: 14px; padding: 0 14px">
+        <sc-for list="{{items}}" as="it" hint-placeholder-count="2">
+          <label style="display: flex; align-items: center; gap: 12px; min-height: 56px; border-bottom: 1px solid #EEF1EE; cursor: pointer">
+            <input type="checkbox" checked="{{it.on}}" onChange="{{it.flip}}" style="width: 22px; height: 22px; accent-color: #1E6B45; margin: 0">
+            <span style="flex: 1; font-size: 16px">{{it.name}}</span>
+            <span style="font-size: 15px; font-weight: 600">{{it.price}}</span>
+          </label>
+        </sc-for>
+      </div>
+      <sc-if value="{{tooMany}}" hint-placeholder-val="{{ false }}">
+        <div style="background: #FBE4E1; color: #8A2A1C; border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 18px">You can’t remove every item. Go back and reject the order instead.</div>
+      </sc-if>
+      <div style="font-size: 13px; line-height: 18px; color: #5B665F">The student gets that item’s money back. If they say no, or don’t answer in 3 minutes, the order is cancelled with a full refund. This does not count as your reject.</div>
+      <div style="flex: 1"></div>
+      <button onClick="{{send}}" disabled="{{cantSend}}" style="height: 56px; border-radius: 12px; border: none; background: {{sendBg}}; color: {{sendFg}}; font: 700 17px Inter, sans-serif; cursor: pointer">{{sendLabel}}</button>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isWait}}" hint-placeholder-val="{{ false }}">
+    <div style="flex: 1; padding: 24px 16px; display: flex; flex-direction: column; gap: 14px; align-items: center; text-align: center">
+      <div style="width: 96px; height: 96px; border-radius: 50%; border: 6px solid #F5B800; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700">2:41</div>
+      <div style="font-size: 18px; font-weight: 700">Asking the student…</div>
+      <div style="font-size: 14px; line-height: 20px; color: #5B665F; max-width: 300px">Keep cooking the rest of the order. You’ll hear a sound when they answer.</div>
+      <div style="display: flex; gap: 10px; width: 100%; margin-top: 12px">
+        <button onClick="{{yes}}" style="flex: 1; height: 48px; border-radius: 12px; border: 1px solid #C9D3CC; background: #FFFFFF; font: 600 14px Inter, sans-serif; cursor: pointer">Show: student agrees</button>
+        <button onClick="{{no}}" style="flex: 1; height: 48px; border-radius: 12px; border: 1px solid #C9D3CC; background: #FFFFFF; font: 600 14px Inter, sans-serif; cursor: pointer">Show: student says no</button>
+      </div>
+      <div style="font-size: 11px; color: #6B746E">(These two buttons are only for this prototype.)</div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isYes}}" hint-placeholder-val="{{ false }}">
+    <div style="flex: 1; padding: 24px 16px; display: flex; flex-direction: column; gap: 12px">
+      <div style="background: #E3EFE7; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 4px">
+        <div style="font-size: 16px; font-weight: 700; color: #14492F">Student agreed</div>
+        <div style="font-size: 14px; line-height: 20px">{{removedText}} removed. Make the rest of the order.</div>
+      </div>
+      <div style="flex: 1"></div>
+      <a href="Shop-Order.dc.html" style="height: 56px; border-radius: 12px; background: #1E6B45; color: #FFFFFF; font-weight: 700; font-size: 17px; display: flex; align-items: center; justify-content: center; text-decoration: none">Back to the order</a>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isNo}}" hint-placeholder-val="{{ false }}">
+    <div style="flex: 1; padding: 24px 16px; display: flex; flex-direction: column; gap: 12px">
+      <div style="background: #FFFFFF; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 4px">
+        <div style="font-size: 16px; font-weight: 700">Order cancelled</div>
+        <div style="font-size: 14px; line-height: 20px; color: #5B665F">The student said no, so they get a full refund. It is not counted as your reject.</div>
+      </div>
+      <div style="flex: 1"></div>
+      <a href="Shop-Home.dc.html" style="height: 56px; border-radius: 12px; background: #1E6B45; color: #FFFFFF; font-weight: 700; font-size: 17px; display: flex; align-items: center; justify-content: center; text-decoration: none">Back to orders</a>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { pick: { lassi: true }, step: 'pick' };
+  }
+  renderVals() {
+    const s = this.state;
+    const base = [
+      { id: 'roll', name: '2 × Paneer roll', price: '₹140' },
+      { id: 'lassi', name: '1 × Sweet lassi', price: '₹40' }
+    ];
+    const items = base.map((b) => ({
+      ...b,
+      on: !!s.pick[b.id],
+      flip: () => this.setState({ pick: { ...s.pick, [b.id]: !s.pick[b.id] } })
+    }));
+    const n = items.filter((i) => i.on).length;
+    const tooMany = n === base.length;
+    const cantSend = n === 0 || tooMany;
+    return {
+      items,
+      tooMany,
+      cantSend,
+      sendBg: cantSend ? '#E3E8E4' : '#1E6B45',
+      sendFg: cantSend ? '#6B746E' : '#FFFFFF',
+      sendLabel: n === 0 ? 'Pick an item' : 'Ask the student',
+      removedText: items.filter((i) => i.on).map((i) => i.name).join(', ') || 'The item',
+      isPick: s.step === 'pick',
+      isWait: s.step === 'wait',
+      isYes: s.step === 'yes',
+      isNo: s.step === 'no',
+      send: () => this.setState({ step: 'wait' }),
+      yes: () => this.setState({ step: 'yes' }),
+      no: () => this.setState({ step: 'no' })
+    };
+  }
+}
+</script>
+</body>
+</html>
