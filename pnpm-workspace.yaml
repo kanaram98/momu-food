@@ -1,0 +1,8 @@
+packages:
+  - apps/*
+  - packages/*
+# doc-source/ keeps its own package.json and is not part of the app workspace.
+
+onlyBuiltDependencies:
+  - esbuild
+  - "@nestjs/core"

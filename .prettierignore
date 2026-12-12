@@ -1,0 +1,4 @@
+*.docx
+doc-source/
+prototype/
+pnpm-lock.yaml

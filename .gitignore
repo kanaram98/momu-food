@@ -2,3 +2,13 @@ node_modules/
 ~$*
 *.tmp
 *.pdf
+
+# app workspace
+dist/
+.turbo/
+.expo/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
