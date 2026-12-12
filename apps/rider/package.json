@@ -1,0 +1,24 @@
+{
+  "name": "@momu/rider",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Rider app (React Native, Expo)",
+  "main": "index.ts",
+  "scripts": {
+    "dev": "expo start",
+    "android": "expo start --android",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@momu/shared": "workspace:*",
+    "@momu/tokens": "workspace:*",
+    "expo": "58.1.3",
+    "expo-status-bar": "~58.0.6",
+    "react": "19.3.0",
+    "react-native": "0.88.2"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "typescript": "6.0.3"
+  }
+}

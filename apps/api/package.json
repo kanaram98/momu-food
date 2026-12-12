@@ -1,0 +1,26 @@
+{
+  "name": "@momu/api",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Momu backend (NestJS): REST + WebSocket + background jobs",
+  "scripts": {
+    "build": "nest build",
+    "dev": "nest start --watch",
+    "start": "node dist/main.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@momu/shared": "workspace:*",
+    "@nestjs/common": "12.6.3",
+    "@nestjs/core": "12.6.3",
+    "@nestjs/platform-express": "12.6.3",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "12.0.15",
+    "@nestjs/schematics": "12.0.17",
+    "@types/node": "22.20.8",
+    "typescript": "6.0.3"
+  }
+}
