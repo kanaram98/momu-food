@@ -1,4 +1,9 @@
 import 'reflect-metadata';
+import { config } from 'dotenv';
+
+// Load DATABASE_URL etc. from the .env at the top of the repo.
+config({ path: '../../.env' });
+
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 
