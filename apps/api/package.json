@@ -4,6 +4,7 @@
   "private": true,
   "description": "Momu backend (NestJS): REST + WebSocket + background jobs",
   "scripts": {
+    "generate": "prisma generate",
     "build": "nest build",
     "dev": "nest start --watch",
     "start": "node dist/main.js",

@@ -1,9 +1,10 @@
 {
   "$schema": "https://turborepo.com/schema.json",
   "tasks": {
-    "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
-    "typecheck": { "dependsOn": ["^build"] },
-    "test": { "dependsOn": ["^build"] },
-    "dev": { "dependsOn": ["^build"], "cache": false, "persistent": true }
+    "generate": { "inputs": ["prisma/schema.prisma", "prisma.config.ts"], "outputs": ["src/generated/**"] },
+    "build": { "dependsOn": ["^build", "generate"], "outputs": ["dist/**"] },
+    "typecheck": { "dependsOn": ["^build", "generate"] },
+    "test": { "dependsOn": ["^build", "generate"] },
+    "dev": { "dependsOn": ["^build", "generate"], "cache": false, "persistent": true }
   }
 }
