@@ -1,0 +1,33 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Shop {
+  id             String     @id @default(uuid()) @db.Uuid
+  name           String
+  addressText    String     @map("address_text")
+  packagingPaise Int        @default(0) @map("packaging_paise")
+  isOpen         Boolean    @default(false) @map("is_open")
+  menuItems      MenuItem[]
+  createdAt      DateTime   @default(now()) @map("created_at")
+
+  @@map("shops")
+}
+
+model MenuItem {
+  id         String  @id @default(uuid()) @db.Uuid
+  shopId     String  @map("shop_id") @db.Uuid
+  shop       Shop    @relation(fields: [shopId], references: [id])
+  name       String
+  pricePaise Int     @map("price_paise")
+  isVeg      Boolean @map("is_veg")
+  inStock    Boolean @default(true) @map("in_stock")
+
+  @@map("menu_items")
+}
