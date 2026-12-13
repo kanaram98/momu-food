@@ -117,10 +117,33 @@ Content-Type: application/json
   "items": [{ "menuItemId": "paste-item-id", "qty": 1 }],
   "paymentMethod": "cod",
   "idempotencyKey": "my-test-order-1",
-  "drop": { "line": "Amity Gate 2, main road", "landmark": "Near ATM" },
+  "drop": { "line": "Amity Gate 2, main road", "landmark": "Near ATM", "pin": { "lat": 27.1752, "lng": 75.9601 } },
   "note": "Less spicy"
 }
 
 ### My orders
 GET {{api}}/orders
 Authorization: Bearer {{student}}
+
+### ---------- Rider app (Phase R0: login and "me") ----------
+### Test riders: 9000000031 (R-01) and 9000000032 (R-02) are verified;
+### 9000000033 (R-03) is still waiting for document checks.
+
+### Rider OTP
+POST {{api}}/auth/otp/request
+Content-Type: application/json
+
+{ "phone": "9000000031", "app": "rider" }
+
+### Rider verify (code from the API terminal)
+POST {{api}}/auth/otp/verify
+Content-Type: application/json
+
+{ "phone": "9000000031", "app": "rider", "code": "123456" }
+
+###
+@rider = paste-the-rider-token-here
+
+### My rider profile and state (canGoAvailable = documents verified and not paused)
+GET {{api}}/rider/me
+Authorization: Bearer {{rider}}

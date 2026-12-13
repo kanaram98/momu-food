@@ -21,6 +21,21 @@ const PHONES = {
     chaiOwner: '+919000000021',
 };
 
+// Approximate test map points near the Amity campus and Achrol (Amity: 27.1764 N, 75.9568 E,
+// from Wikipedia). Real shop pins are set by the admin when a shop joins.
+const PINS = {
+    annapurna: { lat: 27.1781, lng: 75.9549 }, // near Amity Gate 2
+    chai: { lat: 27.199, lng: 75.974 }, // Achrol market
+};
+
+// FAKE test riders (+91 90000 0003x). R-03 is still waiting for document checks,
+// so the app can show "verification pending".
+const RIDERS = [
+    { phone: '+919000000031', name: 'Sunil Test', code: 'R-01', kycStatus: 'verified' as const },
+    { phone: '+919000000032', name: 'Vikas Test', code: 'R-02', kycStatus: 'verified' as const },
+    { phone: '+919000000033', name: 'Ajay Test', code: 'R-03', kycStatus: 'pending' as const },
+];
+
 type SeedItem = { name: string; price: number; isVeg?: boolean; inStock?: boolean; description?: string };
 
 /** Makes a shop with its owner (and staff), categories and items in one go. */
@@ -28,6 +43,7 @@ async function createShop(shop: {
     name: string;
     phone: string;
     addressText: string;
+    pin: { lat: number; lng: number };
     packaging: number;
     owner: { phone: string; name: string };
     staff?: { phone: string; name: string };
@@ -45,6 +61,8 @@ async function createShop(shop: {
             name: shop.name,
             phone: shop.phone,
             addressText: shop.addressText,
+            lat: shop.pin.lat,
+            lng: shop.pin.lng,
             packagingPaise: rs(shop.packaging),
             status: 'active', // in real life the admin activates a shop after checking FSSAI
             isOpen: true,
@@ -81,11 +99,50 @@ async function createShop(shop: {
     }
 }
 
+/**
+ * Adds test data that came after the first seed, without touching anything else:
+ * map points for the two test shops (only if they have none) and the test riders.
+ * Safe to run any number of times, also on the test server's existing data.
+ */
+async function topUp() {
+    const shopPins: [string, { lat: number; lng: number }][] = [
+        ['+919000000101', PINS.annapurna],
+        ['+919000000102', PINS.chai],
+    ];
+    for (const [phone, pin] of shopPins) {
+        await prisma.shop.updateMany({ where: { phone, lat: null }, data: pin });
+    }
+
+    for (const r of RIDERS) {
+        const existing = await prisma.user.findUnique({ where: { phone: r.phone } });
+        if (existing && existing.role !== 'rider') {
+            console.warn(`${r.phone} is already used by a ${existing.role}: test rider ${r.code} skipped.`);
+            continue;
+        }
+        const user = existing ?? (await prisma.user.create({ data: { phone: r.phone, name: r.name, role: 'rider' } }));
+        const n = r.phone.slice(-2);
+        await prisma.rider.upsert({
+            where: { userId: user.id },
+            update: {}, // never undo changes made since (e.g. by the admin)
+            create: {
+                userId: user.id,
+                code: r.code,
+                kycStatus: r.kycStatus,
+                bikeNo: `RJ14 TS 00${n}`,
+                dlNo: `TEST-DL-00${n}`,
+                upiId: `test.rider${n}@upi`,
+                emergencyPhone: `+9190000001${n}`,
+            },
+        });
+    }
+}
+
 async function main() {
     // On the test server (SEED_IF_EMPTY=1, run on every deploy) only fill an empty database,
     // so friends' test orders are not wiped each time the code is updated.
     if (process.env.SEED_IF_EMPTY === '1' && (await prisma.user.count()) > 0) {
-        console.log('Database already has data: seed skipped.');
+        await topUp();
+        console.log('Database already has data: full seed skipped, test riders and shop pins checked.');
         return;
     }
 
@@ -96,6 +153,7 @@ async function main() {
     await prisma.order.deleteMany();
     await prisma.orderCounter.deleteMany();
     await prisma.session.deleteMany();
+    await prisma.rider.deleteMany();
     await prisma.shopStaff.deleteMany();
     await prisma.menuItem.deleteMany();
     await prisma.menuCategory.deleteMany();
@@ -110,6 +168,7 @@ async function main() {
         name: 'Annapurna Bhojnalaya',
         phone: '+919000000101',
         addressText: 'Near Amity Gate 2, Achrol',
+        pin: PINS.annapurna,
         packaging: 15,
         owner: { phone: PHONES.annapurnaOwner, name: 'Ramesh Test' },
         staff: { phone: PHONES.annapurnaStaff, name: 'Suresh Test' },
@@ -132,6 +191,7 @@ async function main() {
         name: 'Shree Chai Point',
         phone: '+919000000102',
         addressText: 'Shop no 143, opposite UCO bank Achrol',
+        pin: PINS.chai,
         packaging: 15,
         owner: { phone: PHONES.chaiOwner, name: 'Mahesh Test' },
         menu: {
@@ -151,20 +211,25 @@ async function main() {
         },
     });
 
-    // 6. Print how many rows exist, so you know it worked.
-    const [users, shops, categories, items] = await Promise.all([
+    // 6. Test riders (and anything else added after the first seed).
+    await topUp();
+
+    // 7. Print how many rows exist, so you know it worked.
+    const [users, riders, shops, categories, items] = await Promise.all([
         prisma.user.count(),
+        prisma.rider.count(),
         prisma.shop.count(),
         prisma.menuCategory.count(),
         prisma.menuItem.count(),
     ]);
-    console.log(`Seeded ${users} users, ${shops} shops, ${categories} categories and ${items} menu items.`);
+    console.log(`Seeded ${users} users (${riders} riders), ${shops} shops, ${categories} categories and ${items} menu items.`);
     console.log('Test logins (OTP is printed in the API console):');
     console.log(`  student app:  ${PHONES.student}`);
+    console.log(`  rider app:    ${RIDERS.map((r) => `${r.phone} (${r.code}${r.kycStatus === 'pending' ? ', documents pending' : ''})`).join(', ')}`);
     console.log(`  partner app:  ${PHONES.annapurnaOwner} (Annapurna owner), ${PHONES.annapurnaStaff} (Annapurna staff), ${PHONES.chaiOwner} (Shree Chai owner)`);
 }
 
-// 7. Run main(). If anything fails, show the error. Always close the connection at the end.
+// 8. Run main(). If anything fails, show the error. Always close the connection at the end.
 main()
     .catch((e) => {
         console.error(e);

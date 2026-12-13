@@ -13,7 +13,14 @@ export const phoneSchema = z
   .pipe(z.string().regex(/^(\+?91)?[6-9]\d{9}$/, 'Enter a valid 10-digit mobile number'))
   .transform((v) => `+91${v.slice(-10)}`);
 
-export const loginAppSchema = z.enum(['student', 'partner']);
+export const loginAppSchema = z.enum(['student', 'partner', 'rider']);
+export type LoginApp = z.infer<typeof loginAppSchema>;
+
+/** A map point. Kept loose here; the API checks that it is inside the service area. */
+export const latLngSchema = z.object({
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+});
 
 export const otpRequestSchema = z.object({
   phone: phoneSchema,
@@ -104,7 +111,17 @@ export const placeOrderSchema = z.object({
     line: z.string().trim().min(5).max(200),
     landmark: z.string().trim().max(100).optional(),
     riderNote: z.string().trim().max(200).optional(),
+    /** The map pin: the exact place to meet the rider (required, doc 01). */
+    pin: latLngSchema,
   }),
   note: z.string().trim().max(200).optional(),
 });
 export type PlaceOrderInput = z.infer<typeof placeOrderSchema>;
+
+// ---------- Rider app ----------
+
+export const RIDER_STATES = ['offline', 'available', 'busy'] as const;
+export type RiderState = (typeof RIDER_STATES)[number];
+
+export const KYC_STATUSES = ['pending', 'verified', 'rejected'] as const;
+export type KycStatus = (typeof KYC_STATUSES)[number];
