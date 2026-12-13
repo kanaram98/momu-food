@@ -82,6 +82,13 @@ async function createShop(shop: {
 }
 
 async function main() {
+    // On the test server (SEED_IF_EMPTY=1, run on every deploy) only fill an empty database,
+    // so friends' test orders are not wiped each time the code is updated.
+    if (process.env.SEED_IF_EMPTY === '1' && (await prisma.user.count()) > 0) {
+        console.log('Database already has data: seed skipped.');
+        return;
+    }
+
     // 3. Start clean, so running the seed twice doesn't create duplicates.
     //    Delete children before parents (orders before shops, items before categories ...).
     await prisma.orderEvent.deleteMany();
