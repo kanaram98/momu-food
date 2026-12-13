@@ -41,7 +41,7 @@ Both of us can see the running app here. It updates by itself a few minutes afte
 | What | Address |
 |---|---|
 | Shop app | https://momu-partner.onrender.com |
-| API health check | https://momu-api.onrender.com/v1/health |
+| API health check | https://momu-api-ymfk.onrender.com/v1/health |
 
 - Log in with a fake test number: `9000000011` (shop owner), `9000000012` (staff), `9000000021` (another shop). The OTP is shown on the screen.
 - The API sleeps after 15 minutes with no use, so the first call after that takes about a minute.
