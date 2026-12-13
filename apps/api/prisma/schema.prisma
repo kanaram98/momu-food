@@ -1,3 +1,7 @@
+// Database plan for Momu. Follows doc 05 (Database), simplified for the build phase:
+// tables and columns we don't need yet (zones, map points, riders, payments, ledger,
+// photos, item options) are added in later steps.
+
 generator client {
   provider     = "prisma-client"
   output       = "../src/generated/prisma"
@@ -8,26 +12,276 @@ datasource db {
   provider = "postgresql"
 }
 
-model Shop {
-  id             String     @id @default(uuid()) @db.Uuid
-  name           String
-  addressText    String     @map("address_text")
-  packagingPaise Int        @default(0) @map("packaging_paise")
-  isOpen         Boolean    @default(false) @map("is_open")
-  menuItems      MenuItem[]
-  createdAt      DateTime   @default(now()) @map("created_at")
+// ---------- Allowed values (doc 05 section 3) ----------
 
+enum UserRole {
+  student
+  shop_owner
+  shop_staff
+  rider
+  admin
+  support
+
+  @@map("user_role")
+}
+
+enum UserStatus {
+  active
+  paused
+  blocked
+  removed
+
+  @@map("user_status")
+}
+
+enum ShopStatus {
+  pending
+  active
+  paused
+  removed
+
+  @@map("shop_status")
+}
+
+enum StaffRole {
+  owner
+  staff
+
+  @@map("staff_role")
+}
+
+enum OrderStatus {
+  placed
+  accepted
+  ready
+  picked_up
+  delivered
+  undelivered
+  rejected
+  cancelled
+  expired
+
+  @@map("order_status")
+}
+
+enum PaymentMethod {
+  cod
+  online
+
+  @@map("payment_method")
+}
+
+enum OrderPaymentStatus {
+  cod_due
+  cod_collected
+  pending
+  paid
+  failed
+  refunded
+  partly_refunded
+
+  @@map("order_payment_status")
+}
+
+enum ActorType {
+  student
+  shop
+  rider
+  admin
+  system
+
+  @@map("actor_type")
+}
+
+// ---------- People and login (doc 05 section 4.1) ----------
+
+model User {
+  id        String      @id @default(uuid()) @db.Uuid
+  phone     String      @unique // +91 format, e.g. +919000000001
+  name      String?
+  role      UserRole
+  status    UserStatus  @default(active)
+  createdAt DateTime    @default(now()) @map("created_at")
+  updatedAt DateTime    @updatedAt @map("updated_at")
+  sessions  Session[]
+  shopStaff ShopStaff[]
+  orders    Order[]
+
+  @@map("users")
+}
+
+// One row per logged-in phone/browser. Only a hash of the token is stored.
+model Session {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique @map("token_hash")
+  app       String // student / partner / rider / admin
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+// ---------- Shops and menus (doc 05 section 4.3) ----------
+
+model Shop {
+  id             String         @id @default(uuid()) @db.Uuid
+  name           String
+  phone          String // shop contact, never shown to students
+  addressText    String         @map("address_text")
+  packagingPaise Int            @default(0) @map("packaging_paise")
+  avgPrepMin     Int            @default(20) @map("avg_prep_min")
+  status         ShopStatus     @default(pending)
+  isOpen         Boolean        @default(false) @map("is_open")
+  busyUntil      DateTime?      @map("busy_until")
+  busyExtraMin   Int            @default(0) @map("busy_extra_min")
+  maxOpenOrders  Int?           @map("max_open_orders") // empty = no limit
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+  staff          ShopStaff[]
+  categories     MenuCategory[]
+  menuItems      MenuItem[]
+  orders         Order[]
+
+  @@index([status, isOpen])
   @@map("shops")
 }
 
-model MenuItem {
-  id         String  @id @default(uuid()) @db.Uuid
-  shopId     String  @map("shop_id") @db.Uuid
-  shop       Shop    @relation(fields: [shopId], references: [id])
-  name       String
-  pricePaise Int     @map("price_paise")
-  isVeg      Boolean @map("is_veg")
-  inStock    Boolean @default(true) @map("in_stock")
+// Who works for a shop. Exactly one owner per shop (checked in the API for now).
+model ShopStaff {
+  id        String    @id @default(uuid()) @db.Uuid
+  shopId    String    @map("shop_id") @db.Uuid
+  shop      Shop      @relation(fields: [shopId], references: [id])
+  userId    String    @map("user_id") @db.Uuid
+  user      User      @relation(fields: [userId], references: [id])
+  staffRole StaffRole @map("staff_role")
+  active    Boolean   @default(true)
+  createdAt DateTime  @default(now()) @map("created_at")
 
+  @@unique([shopId, userId])
+  @@map("shop_staff")
+}
+
+model MenuCategory {
+  id        String     @id @default(uuid()) @db.Uuid
+  shopId    String     @map("shop_id") @db.Uuid
+  shop      Shop       @relation(fields: [shopId], references: [id])
+  name      String
+  sort      Int        @default(0)
+  active    Boolean    @default(true) // false = hidden from students
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
+  items     MenuItem[]
+
+  @@index([shopId, sort])
+  @@map("menu_categories")
+}
+
+model MenuItem {
+  id          String       @id @default(uuid()) @db.Uuid
+  shopId      String       @map("shop_id") @db.Uuid
+  shop        Shop         @relation(fields: [shopId], references: [id])
+  categoryId  String       @map("category_id") @db.Uuid
+  category    MenuCategory @relation(fields: [categoryId], references: [id])
+  name        String
+  description String?
+  pricePaise  Int          @map("price_paise")
+  isVeg       Boolean      @map("is_veg")
+  inStock     Boolean      @default(true) @map("in_stock") // shop's quick switch
+  active      Boolean      @default(true) // false = removed from the menu
+  sort        Int          @default(0)
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+  orderItems  OrderItem[]
+
+  @@index([shopId, active, sort])
   @@map("menu_items")
+}
+
+// ---------- Orders (doc 05 section 4.5) ----------
+
+// Makes the short order number MF-YYMMDD-NNN, one counter per day (India time).
+model OrderCounter {
+  day    String @id // e.g. 261212
+  lastNo Int    @default(0) @map("last_no")
+
+  @@map("order_counters")
+}
+
+// All prices and fees are copied onto the order, so later menu or fee changes
+// never change an old order.
+model Order {
+  id               String             @id @default(uuid()) @db.Uuid
+  orderNo          String             @unique @map("order_no")
+  studentId        String             @map("student_id") @db.Uuid
+  student          User               @relation(fields: [studentId], references: [id])
+  shopId           String             @map("shop_id") @db.Uuid
+  shop             Shop               @relation(fields: [shopId], references: [id])
+  status           OrderStatus        @default(placed)
+  paymentMethod    PaymentMethod      @map("payment_method")
+  paymentStatus    OrderPaymentStatus @map("payment_status")
+  dropSnapshot     Json               @map("drop_snapshot") // copy of the address the student typed
+  idempotencyKey   String             @map("idempotency_key") // stops double orders on double tap
+  deliveryOtpHash  String             @map("delivery_otp_hash") // 4-digit code, stored as a hash
+  studentNote      String?            @map("student_note")
+  prepMin          Int?               @map("prep_min") // set by the shop on accept
+  itemsPaise       Int                @map("items_paise")
+  packagingPaise   Int                @default(0) @map("packaging_paise")
+  gstFoodPaise     Int                @default(0) @map("gst_food_paise")
+  deliveryFeePaise Int                @default(0) @map("delivery_fee_paise")
+  deliveryGstPaise Int                @default(0) @map("delivery_gst_paise")
+  platformFeePaise Int                @default(0) @map("platform_fee_paise")
+  platformGstPaise Int                @default(0) @map("platform_gst_paise")
+  grandTotalPaise  Int                @map("grand_total_paise")
+  placedAt         DateTime           @default(now()) @map("placed_at")
+  acceptedAt       DateTime?          @map("accepted_at")
+  readyAt          DateTime?          @map("ready_at")
+  closedAt         DateTime?          @map("closed_at") // set on any final state
+  cancelledBy      ActorType?         @map("cancelled_by")
+  cancelReason     String?            @map("cancel_reason")
+  createdAt        DateTime           @default(now()) @map("created_at")
+  updatedAt        DateTime           @updatedAt @map("updated_at")
+  items            OrderItem[]
+  events           OrderEvent[]
+
+  @@unique([studentId, idempotencyKey])
+  @@index([shopId, status])
+  @@index([studentId, placedAt(sort: Desc)])
+  @@map("orders")
+}
+
+// Lines of an order: copies of the item name and price at the time of ordering.
+model OrderItem {
+  id         String    @id @default(uuid()) @db.Uuid
+  orderId    String    @map("order_id") @db.Uuid
+  order      Order     @relation(fields: [orderId], references: [id])
+  menuItemId String?   @map("menu_item_id") @db.Uuid
+  menuItem   MenuItem? @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
+  name       String
+  isVeg      Boolean   @map("is_veg")
+  unitPaise  Int       @map("unit_paise")
+  qty        Int
+  linePaise  Int       @map("line_paise")
+
+  @@map("order_items")
+}
+
+// Timeline of every change on an order. Only ever added to, never changed.
+model OrderEvent {
+  id         String       @id @default(uuid()) @db.Uuid
+  orderId    String       @map("order_id") @db.Uuid
+  order      Order        @relation(fields: [orderId], references: [id])
+  fromStatus OrderStatus? @map("from_status")
+  toStatus   OrderStatus? @map("to_status")
+  event      String // e.g. status
+  actorType  ActorType    @map("actor_type")
+  actorId    String?      @map("actor_id") @db.Uuid
+  data       Json         @default("{}")
+  createdAt  DateTime     @default(now()) @map("created_at")
+
+  @@index([orderId, createdAt])
+  @@map("order_events")
 }

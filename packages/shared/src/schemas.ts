@@ -1,0 +1,110 @@
+import { z } from 'zod';
+
+/**
+ * Input rules shared by the API (to check requests) and the apps (to check forms).
+ * Limits come from doc 05; money is always in paise.
+ */
+
+/** Indian mobile number: accepts 9876543210, +919876543210 or 919876543210; gives +919876543210. */
+export const phoneSchema = z
+  .string()
+  .trim()
+  .transform((v) => v.replace(/[\s-]/g, ''))
+  .pipe(z.string().regex(/^(\+?91)?[6-9]\d{9}$/, 'Enter a valid 10-digit mobile number'))
+  .transform((v) => `+91${v.slice(-10)}`);
+
+export const loginAppSchema = z.enum(['student', 'partner']);
+
+export const otpRequestSchema = z.object({
+  phone: phoneSchema,
+  app: loginAppSchema,
+});
+export type OtpRequestInput = z.infer<typeof otpRequestSchema>;
+
+export const otpVerifySchema = z.object({
+  phone: phoneSchema,
+  app: loginAppSchema,
+  code: z.string().regex(/^\d{6}$/, 'The OTP has 6 digits'),
+});
+export type OtpVerifyInput = z.infer<typeof otpVerifySchema>;
+
+// ---------- Shop app: status, categories, items ----------
+
+export const shopStatusSchema = z
+  .object({
+    isOpen: z.boolean().optional(),
+    /** Busy mode: extra minutes on delivery time (0 = off) for the next busyForMin minutes. */
+    busyExtraMin: z.union([z.literal(0), z.literal(10), z.literal(20), z.literal(30)]).optional(),
+    busyForMin: z.number().int().min(15).max(240).optional(),
+    /** Most open orders at one time; null = no limit. */
+    maxOpenOrders: z.number().int().min(1).max(50).nullable().optional(),
+  })
+  .refine((v) => Object.keys(v).length > 0, 'Send at least one field')
+  .refine((v) => !v.busyExtraMin || v.busyForMin, {
+    message: 'Say for how long busy mode stays on',
+    path: ['busyForMin'],
+  });
+export type ShopStatusInput = z.infer<typeof shopStatusSchema>;
+
+const name = z.string().trim().min(2).max(80);
+
+export const categoryCreateSchema = z.object({ name: z.string().trim().min(2).max(40) });
+export const categoryUpdateSchema = z
+  .object({
+    name: z.string().trim().min(2).max(40).optional(),
+    active: z.boolean().optional(),
+    sort: z.number().int().min(0).max(999).optional(),
+  })
+  .refine((v) => Object.keys(v).length > 0, 'Send at least one field');
+
+export const itemCreateSchema = z.object({
+  categoryId: z.uuid(),
+  name,
+  description: z.string().trim().max(300).optional(),
+  pricePaise: z.number().int().min(100).max(500000), // ₹1 to ₹5,000
+  isVeg: z.boolean(),
+  inStock: z.boolean().default(true),
+});
+export type ItemCreateInput = z.infer<typeof itemCreateSchema>;
+
+export const itemUpdateSchema = itemCreateSchema
+  .partial()
+  .extend({ description: z.string().trim().max(300).nullable().optional() })
+  .refine((v) => Object.keys(v).length > 0, 'Send at least one field');
+export type ItemUpdateInput = z.infer<typeof itemUpdateSchema>;
+
+export const stockSchema = z.object({ inStock: z.boolean() });
+
+// ---------- Shop app: orders ----------
+
+export const acceptOrderSchema = z.object({ prepMin: z.number().int().min(5).max(90) });
+
+export const REJECT_REASONS = ['item_not_available', 'shop_closing', 'too_busy', 'other'] as const;
+export const rejectOrderSchema = z
+  .object({ reason: z.enum(REJECT_REASONS), note: z.string().trim().max(200).optional() })
+  .refine((v) => v.reason !== 'other' || (v.note && v.note.length > 0), {
+    message: 'Write the reason',
+    path: ['note'],
+  });
+export type RejectOrderInput = z.infer<typeof rejectOrderSchema>;
+
+// ---------- Student app: placing an order ----------
+
+export const placeOrderSchema = z.object({
+  shopId: z.uuid(),
+  items: z
+    .array(z.object({ menuItemId: z.uuid(), qty: z.number().int().min(1).max(50) }))
+    .min(1)
+    .max(30)
+    .refine((list) => new Set(list.map((i) => i.menuItemId)).size === list.length, 'Each item once; use qty'),
+  paymentMethod: z.literal('cod'), // online payments come in Phase 5
+  /** A new random id per checkout; tapping "Place order" twice sends the same one. */
+  idempotencyKey: z.string().min(8).max(64),
+  drop: z.object({
+    line: z.string().trim().min(5).max(200),
+    landmark: z.string().trim().max(100).optional(),
+    riderNote: z.string().trim().max(200).optional(),
+  }),
+  note: z.string().trim().max(200).optional(),
+});
+export type PlaceOrderInput = z.infer<typeof placeOrderSchema>;
