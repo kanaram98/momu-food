@@ -13,3 +13,6 @@ coverage/
 .env.*
 !.env.example
 apps/api/src/generated/
+dist-demo/
+!apps/partner/.env.firebase.example
+.firebase/

@@ -1,0 +1,31 @@
+# Render "Blueprint": sets up the free TEST deployment in one go (approved by the owner,
+# free plans only). Render reads this file when you choose New > Blueprint.
+#   momu-api      NestJS API (free web service; sleeps after 15 min idle, ~1 min to wake)
+#   (the shop app website is on Firebase Hosting: see firebase.json)
+# The database (Neon) and Redis (Upstash) are separate free services; paste their
+# addresses when Render asks for the values marked "sync: false".
+
+services:
+  - type: web
+    name: momu-api
+    runtime: node
+    plan: free
+    region: singapore # closest free region to Jaipur
+    buildCommand: >-
+      npx pnpm@10.34.10 install --frozen-lockfile --filter "@momu/api..." &&
+      npx pnpm@10.34.10 --filter @momu/shared build &&
+      npx pnpm@10.34.10 --filter @momu/api generate &&
+      npx pnpm@10.34.10 --filter @momu/api build &&
+      cd apps/api && npx prisma migrate deploy
+    startCommand: cd apps/api && node dist/main.js
+    healthCheckPath: /v1/health
+    envVars:
+      - key: DATABASE_URL # Neon connection string (direct, not pooled)
+        sync: false
+      - key: REDIS_URL # Upstash address starting with rediss://
+        sync: false
+      - key: CORS_ORIGINS # the Firebase site addresses, e.g. https://momu-test.web.app,https://momu-test.firebaseapp.com
+        sync: false
+      - key: OTP_MODE # test only: show the OTP in the app (fake numbers only)
+        value: screen
+

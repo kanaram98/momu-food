@@ -1,0 +1,126 @@
+### Try the API from VS Code: install the "REST Client" extension, then click "Send Request"
+### above any request. Start the API first (npx pnpm@10 dev in apps/api). All phone numbers are fake.
+
+@api = http://localhost:3000/v1
+
+### 1. Shop owner asks for an OTP. The 6-digit code is printed in the API terminal.
+POST {{api}}/auth/otp/request
+Content-Type: application/json
+
+{ "phone": "9000000011", "app": "partner" }
+
+### 2. Verify the OTP (put the code from the terminal here). Copy "token" from the answer.
+POST {{api}}/auth/otp/verify
+Content-Type: application/json
+
+{ "phone": "9000000011", "app": "partner", "code": "123456" }
+
+### Paste the token here:
+@shop = paste-the-partner-token-here
+
+### My shop
+GET {{api}}/partner/me
+Authorization: Bearer {{shop}}
+
+### Open / close, busy mode (+20 min for 30 min), most open orders
+PATCH {{api}}/partner/shop/status
+Authorization: Bearer {{shop}}
+Content-Type: application/json
+
+{ "isOpen": true, "busyExtraMin": 20, "busyForMin": 30, "maxOpenOrders": 10 }
+
+### Menu (categories with items)
+GET {{api}}/partner/menu
+Authorization: Bearer {{shop}}
+
+### Add a category (owner only)
+POST {{api}}/partner/categories
+Authorization: Bearer {{shop}}
+Content-Type: application/json
+
+{ "name": "Winter specials" }
+
+### Add an item (owner only). Price in paise: 5000 = ₹50. Use a categoryId from the menu.
+POST {{api}}/partner/items
+Authorization: Bearer {{shop}}
+Content-Type: application/json
+
+{ "categoryId": "paste-category-id", "name": "Veg roll", "pricePaise": 5000, "isVeg": true }
+
+### In stock / out of stock (staff can do this too)
+PATCH {{api}}/partner/items/paste-item-id/stock
+Authorization: Bearer {{shop}}
+Content-Type: application/json
+
+{ "inStock": false }
+
+### Put every item back in stock
+POST {{api}}/partner/items/all-in-stock
+Authorization: Bearer {{shop}}
+
+### Orders to work on (new, preparing, ready)
+GET {{api}}/partner/orders?view=active
+Authorization: Bearer {{shop}}
+
+### Past orders
+GET {{api}}/partner/orders?view=history
+Authorization: Bearer {{shop}}
+
+### Accept with cooking time
+POST {{api}}/partner/orders/paste-order-id/accept
+Authorization: Bearer {{shop}}
+Content-Type: application/json
+
+{ "prepMin": 15 }
+
+### Reject (item_not_available, shop_closing, too_busy, other + note)
+POST {{api}}/partner/orders/paste-order-id/reject
+Authorization: Bearer {{shop}}
+Content-Type: application/json
+
+{ "reason": "too_busy" }
+
+### Mark ready
+POST {{api}}/partner/orders/paste-order-id/ready
+Authorization: Bearer {{shop}}
+
+### ---------- Student side (to create test orders) ----------
+
+### Student OTP
+POST {{api}}/auth/otp/request
+Content-Type: application/json
+
+{ "phone": "9000000001", "app": "student" }
+
+### Student verify
+POST {{api}}/auth/otp/verify
+Content-Type: application/json
+
+{ "phone": "9000000001", "app": "student", "code": "123456" }
+
+###
+@student = paste-the-student-token-here
+
+### Shop list, then one shop's menu (no login needed)
+GET {{api}}/shops
+
+###
+GET {{api}}/shops/paste-shop-id
+
+### Place an order (change idempotencyKey for each new order). The shop has 3 minutes to answer.
+POST {{api}}/orders
+Authorization: Bearer {{student}}
+Content-Type: application/json
+
+{
+  "shopId": "paste-shop-id",
+  "items": [{ "menuItemId": "paste-item-id", "qty": 1 }],
+  "paymentMethod": "cod",
+  "idempotencyKey": "my-test-order-1",
+  "drop": { "line": "Amity Gate 2, main road", "landmark": "Near ATM" },
+  "note": "Less spicy"
+}
+
+### My orders
+GET {{api}}/orders
+Authorization: Bearer {{student}}

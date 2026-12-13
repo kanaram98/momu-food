@@ -1,7 +1,8 @@
 import 'reflect-metadata';
 import { config } from 'dotenv';
 
-// Load DATABASE_URL etc. from the .env at the top of the repo.
+// Load DATABASE_URL etc. from the .env at the top of the repo (on your PC).
+// On a host like Render the values come from its settings instead; this then does nothing.
 config({ path: '../../.env' });
 
 import { NestFactory } from '@nestjs/core';
@@ -10,9 +11,15 @@ import { AppModule } from './app.module';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   app.setGlobalPrefix('v1');
-  app.enableCors();
-  const port = Number(process.env.API_PORT ?? 3000);
-  await app.listen(port);
-  console.log(`Momu API on http://localhost:${port}/v1/health`);
+
+  // Which websites may call the API. Locally: any. Online: only the addresses in
+  // CORS_ORIGINS, e.g. "https://momu-partner.onrender.com" (comma-separated).
+  const origins = process.env.CORS_ORIGINS?.split(',').map((o) => o.trim()).filter(Boolean);
+  app.enableCors(origins?.length ? { origin: origins } : undefined);
+
+  // Hosts tell the app which port to use in PORT; on your PC it is API_PORT or 3000.
+  const port = Number(process.env.PORT ?? process.env.API_PORT ?? 3000);
+  await app.listen(port, '0.0.0.0');
+  console.log(`Momu API on port ${port} (health: /v1/health)`);
 }
 void bootstrap();
