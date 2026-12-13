@@ -3,8 +3,11 @@
 #   momu-api    NestJS API (free web service; sleeps after 15 min idle, ~1 min to wake)
 #   momu-db     PostgreSQL (free; Render deletes free databases after 30 days - fine for testing)
 #   momu-redis  Redis-compatible Key Value (free) for OTPs and rate limits
-# The shop app website is on Firebase Hosting (see firebase.json).
+#   momu-partner  Shop app website (free static site) at https://momu-partner.onrender.com
+# Every merge into main rebuilds what changed, so the test site always shows the latest work.
+# (The older Firebase copy of the shop site, firebase.json, still works but is no longer needed.)
 # Nothing needs to be typed in: all settings below are filled automatically.
+# TEST ONLY: fake phone numbers, OTP shown on screen. Never use it with real users or real data.
 
 databases:
   - name: momu-db
@@ -46,9 +49,35 @@ services:
           type: keyvalue
           name: momu-redis
           property: connectionString
-      - key: CORS_ORIGINS # the Firebase website addresses
-        value: https://momu-test.web.app,https://momu-test.firebaseapp.com
+      - key: CORS_ORIGINS # the shop website addresses (Render, and the older Firebase copy)
+        value: https://momu-partner.onrender.com,https://momu-test.web.app,https://momu-test.firebaseapp.com
       - key: SEED_IF_EMPTY # fill the test data only the first time
         value: "1"
       - key: OTP_MODE # test only: show the OTP in the app (fake numbers only)
         value: screen
+
+  # Shop app website. A static site: just files, free, never sleeps.
+  - type: web
+    name: momu-partner
+    runtime: static
+    buildCommand: >-
+      npx pnpm@10.34.10 install --frozen-lockfile --filter "@momu/partner..." &&
+      npx pnpm@10.34.10 --filter "@momu/partner^..." build &&
+      npx pnpm@10.34.10 --filter @momu/partner build
+    staticPublishPath: apps/partner/dist
+    routes:
+      - type: rewrite # the app has its own pages (/orders, /menu ...): always serve index.html
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /index.html
+        name: Cache-Control
+        value: no-cache
+    envVars:
+      - key: VITE_API_URL # the API above
+        value: https://momu-api.onrender.com
+      - key: VITE_TEST_MODE # shows the fake test numbers on the login screen
+        value: "1"

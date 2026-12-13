@@ -1,6 +1,6 @@
 # Working on the Momu code
 
-> Skeleton only. Per CLAUDE.md, real app code waits until the owner says the build phase has started.
+> Build phase. The API and the shop app work; the student, admin and rider apps are still skeletons.
 
 ## Layout
 
@@ -9,7 +9,7 @@ apps/
   api/       NestJS backend                      pnpm --filter @momu/api dev      → http://localhost:3000/v1/health
   student/   Student PWA (React + Vite)          pnpm --filter @momu/student dev  → http://localhost:5173
   admin/     Admin panel (React + Vite)          pnpm --filter @momu/admin dev    → http://localhost:5174
-  partner/   Shop app "Momu Partner" (Expo)      pnpm --filter @momu/partner dev  → scan QR in Expo Go
+  partner/   Shop app "Momu Partner" (React+Vite) pnpm --filter @momu/partner dev → http://localhost:5175
   rider/     Rider app "Momu Rider" (Expo)       pnpm --filter @momu/rider dev
 packages/
   shared/    Types, order statuses, bill calculator (used by every app and the API)
@@ -33,6 +33,21 @@ doc-source/, prototype/   Design documents and screen prototypes (unchanged)
 | `pnpm dev` | Runs API, student and admin together (Expo apps: run them in their own terminal) |
 | `pnpm typecheck` / `pnpm test` / `pnpm build` | Same checks CI runs; Turborepo only reruns what changed |
 | `pnpm --filter @momu/<app> add <pkg>` | Add a library to one app |
+
+## Shared test environment (Render, free)
+
+Both of us can see the running app here. It updates by itself a few minutes after every merge into `main`.
+
+| What | Address |
+|---|---|
+| Shop app | https://momu-partner.onrender.com |
+| API health check | https://momu-api.onrender.com/v1/health |
+
+- Log in with a fake test number: `9000000011` (shop owner), `9000000012` (staff), `9000000021` (another shop). The OTP is shown on the screen.
+- The API sleeps after 15 minutes with no use, so the first call after that takes about a minute.
+- Render deletes the free database after 30 days. To start again, create the database from the Blueprint again; the test data fills itself in.
+- **Test only.** Never use a real phone number, real names or real money here: anyone with the link can log in as any number.
+- Settings live in `render.yaml`. Change them there, not in the Render dashboard, so they stay in Git.
 
 ## Rules
 
