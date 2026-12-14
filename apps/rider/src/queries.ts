@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { LatLng, RiderState } from '@momu/shared';
 import { api } from './api';
-import type { RiderMe } from './types';
+import type { Area, RiderMe, Work } from './types';
 
 /** All API reads and writes of the rider app, in one place. */
 
@@ -25,3 +25,43 @@ export const useSos = () =>
 
 export const sendLocation = (body: LatLng & { accuracyM?: number }) =>
   api<{ saved: boolean }>('/rider/location', { method: 'POST', body });
+
+/**
+ * Offers and current orders. Asked every 3 seconds while the rider can get offers or carries
+ * an order (offers last only 30 seconds), otherwise every 20 seconds. Push alerts come in R5.
+ */
+export const useWork = (fast: boolean) =>
+  useQuery({ queryKey: ['work'], queryFn: () => api<Work>('/rider/work'), refetchInterval: fast ? 3000 : 20_000 });
+
+function useWorkAction(path: (id: string) => string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api<Work>(path(id), { method: 'POST' }),
+    onSuccess: (work) => {
+      qc.setQueryData(['work'], work);
+      void qc.invalidateQueries({ queryKey: ['me'] });
+    },
+    onError: () => void qc.invalidateQueries({ queryKey: ['work'] }),
+  });
+}
+
+/** Work, asked fast while the rider is Available or carries an order. */
+export function useLiveWork() {
+  const me = useMe();
+  const qc = useQueryClient();
+  const carrying = (qc.getQueryData<Work>(['work'])?.orders.length ?? 0) > 0;
+  return useWork(me.data?.state === 'available' || carrying);
+}
+
+export const useAcceptOffer = () => useWorkAction((id) => `/rider/offers/${id}/accept`);
+export const useSkipOffer = () => useWorkAction((id) => `/rider/offers/${id}/skip`);
+
+export const useAreas = () => useQuery({ queryKey: ['areas'], queryFn: () => api<Area[]>('/rider/areas'), staleTime: 10 * 60_000 });
+
+export function useSetHeading() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (areaId: string | null) => api<RiderMe>('/rider/heading', { method: 'PATCH', body: { areaId } }),
+    onSuccess: (me) => qc.setQueryData(['me'], me),
+  });
+}

@@ -1,6 +1,13 @@
-import { ConflictException, ForbiddenException, Injectable, Logger } from '@nestjs/common';
-import type { RiderLocationInput, RiderSosInput, RiderStateInput } from '@momu/shared';
+import { ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  RIDER_RULES,
+  type RiderHeadingInput,
+  type RiderLocationInput,
+  type RiderSosInput,
+  type RiderStateInput,
+} from '@momu/shared';
 import { PrismaService } from '../prisma/prisma.service';
+import { cashHeld, headingActive, RIDER_ACTIVE } from './rider-data';
 
 /** Start of today in India (UTC+5:30), as a Date. */
 function startOfIndiaDay(now = new Date()): Date {
@@ -42,6 +49,8 @@ export class RiderService {
             emergencyPhone: true,
             cashLimitPaise: true,
             lastSeenAt: true,
+            headingSetAt: true,
+            headingArea: { select: { id: true, name: true } },
           },
         },
       },
@@ -56,20 +65,27 @@ export class RiderService {
         _count: true,
         _sum: { riderPayPaise: true },
       }),
-      this.prisma.order.aggregate({
-        where: { riderId: userId, status: 'delivered', paymentMethod: 'cod' },
-        _sum: { grandTotalPaise: true },
-      }),
+      cashHeld(this.prisma, [userId]),
     ]);
 
     const { rider, ...person } = user;
+    const { headingSetAt, headingArea, ...details } = rider;
     return {
       ...person,
-      ...rider,
+      ...details,
+      // "Heading to", or null (it clears itself after 60 minutes, doc 03 R-HEAD-01).
+      heading:
+        headingArea && headingSetAt && headingActive(headingSetAt)
+          ? {
+              areaId: headingArea.id,
+              name: headingArea.name,
+              until: new Date(headingSetAt.getTime() + RIDER_RULES.headingExpiryMin * 60_000),
+            }
+          : null,
       // Doc 03 R-AUTH-02 / R-STATE-01: verified documents and not paused.
       canGoAvailable: rider.kycStatus === 'verified' && !rider.paused,
       today: { orders: today._count, earningsPaise: today._sum.riderPayPaise ?? 0 },
-      cashHeldPaise: cash._sum.grandTotalPaise ?? 0,
+      cashHeldPaise: cash.get(userId) ?? 0,
     };
   }
 
@@ -96,17 +112,34 @@ export class RiderService {
   }
 
   /**
-   * Location from the phone. Kept only while Available (doc 03 section 10: never while Busy
-   * or Offline). Riders on a Momu order will also send it (Phase R3).
+   * Location from the phone. Kept only while Available or on a Momu order (doc 03 R-LOC-01:
+   * never while Busy or Offline with no Momu order).
    */
   async saveLocation(userId: string, input: RiderLocationInput) {
     const rider = await this.rider(userId);
-    if (rider.state !== 'available') return { saved: false };
+    if (rider.state !== 'available') {
+      const onOrder = await this.prisma.order.count({ where: { riderId: userId, status: { in: [...RIDER_ACTIVE] } } });
+      if (!onOrder) return { saved: false };
+    }
     await this.prisma.rider.update({
       where: { userId },
       data: { lastLat: input.lat, lastLng: input.lng, lastSeenAt: new Date() },
     });
     return { saved: true };
+  }
+
+  /** Set or clear "Heading to" (doc 03 R-HEAD-01). */
+  async setHeading(userId: string, input: RiderHeadingInput) {
+    await this.rider(userId);
+    if (input.areaId) {
+      const area = await this.prisma.area.findFirst({ where: { id: input.areaId, active: true } });
+      if (!area) throw new NotFoundException('This area is no longer on the list');
+    }
+    await this.prisma.rider.update({
+      where: { userId },
+      data: { headingAreaId: input.areaId, headingSetAt: input.areaId ? new Date() : null },
+    });
+    return this.me(userId);
   }
 
   /**

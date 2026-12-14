@@ -268,3 +268,27 @@ Authorization: Bearer {{rider}}
 Content-Type: application/json
 
 { "kind": "problem", "note": "TEST: shop closed", "location": { "lat": 27.1772, "lng": 75.9562 } }
+
+### Offers (R2): go Available, then have a shop accept an order. Within a few seconds the
+### nearest free rider (or one heading that way) gets a 30-second offer here.
+GET {{api}}/rider/work
+Authorization: Bearer {{rider}}
+
+### Accept the offer (paste its id from /rider/work)
+POST {{api}}/rider/offers/paste-offer-id/accept
+Authorization: Bearer {{rider}}
+
+### Skip the offer (no penalty; the order goes to the next rider)
+POST {{api}}/rider/offers/paste-offer-id/skip
+Authorization: Bearer {{rider}}
+
+### "Heading to" choices
+GET {{api}}/rider/areas
+Authorization: Bearer {{rider}}
+
+### Set "Heading to" (null clears it; it clears itself after 60 minutes)
+PATCH {{api}}/rider/heading
+Authorization: Bearer {{rider}}
+Content-Type: application/json
+
+{ "areaId": null }

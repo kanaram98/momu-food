@@ -63,6 +63,15 @@ const STUDENT_ADDRESSES = [
     },
 ];
 
+// "Heading to" areas (doc 03 R-HEAD-01). The names come from the prototype and are samples;
+// centres and sizes are rough test values. The admin sets the real list later.
+const AREAS = [
+    { name: 'Amity side', lat: 27.1764, lng: 75.9568, radiusM: 1500, sort: 1 },
+    { name: 'NIMS side', lat: 27.2265, lng: 75.9902, radiusM: 1500, sort: 2 },
+    { name: 'Achrol market', lat: 27.2012, lng: 75.9768, radiusM: 800, sort: 3 },
+    { name: 'Towards Jaipur', lat: 27.15, lng: 75.93, radiusM: 3000, sort: 4 },
+];
+
 type SeedItem = { name: string; price: number; isVeg?: boolean; inStock?: boolean; description?: string };
 
 /** Makes a shop with its owner (and staff), categories and items in one go. */
@@ -128,8 +137,8 @@ async function createShop(shop: {
 
 /**
  * Adds test data that came after the first seed, without touching anything else:
- * map points for the two test shops (only if they have none), the test riders, the pilot
- * zone and the test student's saved addresses and accepted terms (only if they have none).
+ * map points for the two test shops (only if they have none), the test riders, the "Heading to"
+ * areas, the pilot zone and the test student's saved addresses and accepted terms (only if they have none).
  * Safe to run any number of times, also on the test server's existing data.
  */
 async function topUp() {
@@ -154,6 +163,8 @@ async function topUp() {
     for (const [phone, pin] of shopPins) {
         await prisma.shop.updateMany({ where: { phone, lat: null }, data: pin });
     }
+
+    await prisma.area.createMany({ data: AREAS, skipDuplicates: true }); // never changes existing areas
 
     for (const r of RIDERS) {
         const existing = await prisma.user.findUnique({ where: { phone: r.phone } });
@@ -184,12 +195,13 @@ async function main() {
     // so friends' test orders are not wiped each time the code is updated.
     if (process.env.SEED_IF_EMPTY === '1' && (await prisma.user.count()) > 0) {
         await topUp();
-        console.log('Database already has data: full seed skipped; test riders, shop pins, zone and student addresses checked.');
+        console.log('Database already has data: full seed skipped; test riders, areas, shop pins, zone and student addresses checked.');
         return;
     }
 
     // 3. Start clean, so running the seed twice doesn't create duplicates.
     //    Delete children before parents (orders before shops, items before categories ...).
+    await prisma.dispatchOffer.deleteMany();
     await prisma.orderEvent.deleteMany();
     await prisma.orderItem.deleteMany();
     await prisma.order.deleteMany();
@@ -199,6 +211,7 @@ async function main() {
     await prisma.address.deleteMany();
     await prisma.zone.deleteMany();
     await prisma.rider.deleteMany();
+    await prisma.area.deleteMany();
     await prisma.shopStaff.deleteMany();
     await prisma.menuItem.deleteMany();
     await prisma.menuCategory.deleteMany();

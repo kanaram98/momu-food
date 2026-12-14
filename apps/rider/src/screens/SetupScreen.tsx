@@ -6,13 +6,14 @@ import * as Notifications from 'expo-notifications';
 import { colors, radius } from '@momu/tokens';
 import { load, save } from '../storage';
 import { useMe } from '../queries';
+import { useOfferSoundTest } from '../sound';
 import { Banner, Body, Button, Card, font, Screen, TopBar } from '../ui';
 
 const onAndroid = Platform.OS === 'android';
 const onWeb = Platform.OS === 'web';
 const TICKS_KEY = 'momu.rider.setup';
 
-type StepId = 'location' | 'notifications' | 'battery' | 'autostart';
+type StepId = 'location' | 'notifications' | 'battery' | 'autostart' | 'sound';
 interface Step {
   id: StepId;
   title: string;
@@ -30,6 +31,7 @@ const STEPS: Step[] = [
     help: 'Xiaomi, Realme, Vivo, Oppo: Settings → Apps → Momu Rider → Auto-start on. Samsung: Battery → “Never sleeping apps”',
     action: 'I did this',
   },
+  { id: 'sound', title: 'Test the offer sound', help: 'Turn the volume up: this is how a new Momu order sounds', action: 'Play' },
 ];
 
 /**
@@ -37,15 +39,17 @@ const STEPS: Step[] = [
  * let offers reach the rider while the Zomato app is open.
  * Location and notifications are checked for real. Battery saving and auto-start can't be
  * read by an app on every phone brand, so the rider ticks them after doing them.
- * "Allow all the time" location and the offer sound test come with Phases R5 and R2.
+ * "Allow all the time" location comes with Phase R5.
  */
 export function SetupScreen({ onDone, onBack }: { onDone: () => void; onBack?: () => void }) {
   const me = useMe();
+  const playSound = useOfferSoundTest();
   const [done, setDone] = useState<Record<StepId, boolean>>({
     location: false,
     notifications: false,
     battery: !onAndroid, // only Android phones have these settings
     autostart: !onAndroid,
+    sound: false,
   });
 
   const refresh = useCallback(async () => {
@@ -58,6 +62,7 @@ export function SetupScreen({ onDone, onBack }: { onDone: () => void; onBack?: (
       notifications: onWeb ? true : notif?.status === 'granted',
       battery: onAndroid ? !!ticks.battery : true,
       autostart: onAndroid ? !!ticks.autostart : true,
+      sound: !!ticks.sound,
     }));
   }, []);
 
@@ -81,6 +86,10 @@ export function SetupScreen({ onDone, onBack }: { onDone: () => void; onBack?: (
       await tick('battery');
     }
     if (step.id === 'autostart') await tick('autostart');
+    if (step.id === 'sound') {
+      playSound();
+      await tick('sound');
+    }
     await refresh();
   }
 

@@ -277,3 +277,7 @@ export const riderSosSchema = z.object({
   location: latLngSchema.optional(),
 });
 export type RiderSosInput = z.infer<typeof riderSosSchema>;
+
+/** "Heading to": the area the rider is going towards, or null to clear it (doc 03 R-HEAD-01). */
+export const riderHeadingSchema = z.object({ areaId: z.uuid().nullable() });
+export type RiderHeadingInput = z.infer<typeof riderHeadingSchema>;

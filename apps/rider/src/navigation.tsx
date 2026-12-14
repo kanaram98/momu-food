@@ -5,17 +5,25 @@ import { useNavigation, type NavigatorScreenParams } from '@react-navigation/nat
 import { createNativeStackNavigator, type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@momu/tokens';
+import { loadTestLocation } from './location';
 import { usePresence } from './presence';
-import { useMe } from './queries';
+import { useLiveWork, useMe } from './queries';
+import { HeadingScreen } from './screens/HeadingScreen';
 import { HelpScreen } from './screens/HelpScreen';
 import { HomeScreen } from './screens/HomeScreen';
+import { OfferSheet } from './screens/OfferSheet';
 import { ProfileScreen } from './screens/ProfileScreen';
 import { SetupScreen } from './screens/SetupScreen';
 import { load, save } from './storage';
 import { Body, Card, font, Loading, Screen, TopBar } from './ui';
 
 export type Tabs = { Home: undefined; Money: undefined; History: undefined; Profile: undefined };
-export type RootStack = { Setup: undefined; Tabs: NavigatorScreenParams<Tabs> | undefined; Help: undefined };
+export type RootStack = {
+  Setup: undefined;
+  Tabs: NavigatorScreenParams<Tabs> | undefined;
+  Help: undefined;
+  Heading: undefined;
+};
 export const useRootNav = () => useNavigation<NativeStackNavigationProp<RootStack>>();
 
 const Stack = createNativeStackNavigator<RootStack>();
@@ -46,10 +54,18 @@ function TabIcon({ label, focused }: { label: string; focused: boolean }) {
 
 function MainTabs() {
   const me = useMe();
-  usePresence(me.data?.state); // location every 45 s while Available, whichever tab is open
+  const work = useLiveWork();
+  const order = work.data?.orders[0];
+  // Location every 45 s while Available, every 7 s on an order, whichever tab is open.
+  usePresence(
+    me.data?.state,
+    !!order,
+    order?.shop.lat != null && order.shop.lng != null ? { lat: order.shop.lat, lng: order.shop.lng } : null,
+  );
   const nav = useRootNav();
   const insets = useSafeAreaInsets();
   return (
+    <>
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
@@ -67,6 +83,9 @@ function MainTabs() {
       <Tab.Screen name="History">{() => <Later title="History" what="Your past deliveries with date, shop and pay." />}</Tab.Screen>
       <Tab.Screen name="Profile">{() => <ProfileScreen onSetup={() => nav.navigate('Setup')} />}</Tab.Screen>
     </Tab.Navigator>
+    {/* A new offer pops up over every screen. */}
+    <OfferSheet offer={work.data?.offer ?? null} onAccepted={() => nav.navigate('Tabs', { screen: 'Home' })} />
+    </>
   );
 }
 
@@ -74,7 +93,7 @@ function MainTabs() {
 export function SignedIn() {
   const [setupSeen, setSetupSeen] = useState<boolean | null>(null);
   useEffect(() => {
-    void load(SETUP_SEEN).then((v) => setSetupSeen(v === '1'));
+    void Promise.all([load(SETUP_SEEN), loadTestLocation()]).then(([v]) => setSetupSeen(v === '1'));
   }, []);
   if (setupSeen === null) return <Loading />;
 
@@ -93,6 +112,7 @@ export function SignedIn() {
         )}
       </Stack.Screen>
       <Stack.Screen name="Help">{({ navigation }) => <HelpScreen onBack={() => navigation.goBack()} />}</Stack.Screen>
+      <Stack.Screen name="Heading">{({ navigation }) => <HeadingScreen onBack={() => navigation.goBack()} />}</Stack.Screen>
     </Stack.Navigator>
   );
 }

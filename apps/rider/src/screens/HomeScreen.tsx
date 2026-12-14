@@ -1,14 +1,16 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import type { RiderState } from '@momu/shared';
+import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { formatDistance, type RiderState } from '@momu/shared';
 import { colors, radius } from '@momu/tokens';
 import { errorText } from '../api';
-import { TEST_LOCATION, TEST_MODE } from '../config';
-import { firstName, rupees } from '../format';
-import { currentLocation } from '../location';
+import { TEST_MODE } from '../config';
+import { clock, firstName, rupees } from '../format';
+import { openMaps } from '../links';
+import { currentLocation, setTestLocation, testLocationOn } from '../location';
 import { useRootNav } from '../navigation';
-import { useMe, useSetState } from '../queries';
-import { Banner, Body, Button, Card, font, Loading, Screen } from '../ui';
+import { useLiveWork, useMe, useSetState } from '../queries';
+import type { ActiveOrder } from '../types';
+import { Banner, Body, Button, Card, font, Loading, Pill, Screen } from '../ui';
 
 const INFO: Record<RiderState, { title: string; note: string; bg: string; fg: string; dot: string }> = {
   available: {
@@ -38,9 +40,10 @@ const CHOICES: [RiderState, string][] = [
 export function HomeScreen() {
   const navigation = useRootNav();
   const me = useMe();
+  const work = useLiveWork();
   const setState = useSetState();
   const [error, setError] = useState<string | null>(null);
-  const [noGps, setNoGps] = useState(false);
+  const [pretend, setPretend] = useState(testLocationOn());
 
   if (!me.data) {
     return me.error ? (
@@ -56,25 +59,18 @@ export function HomeScreen() {
   const info = INFO[r.state];
   const onDark = r.state === 'available';
 
-  async function pick(state: RiderState, useTestLocation = false) {
+  async function pick(state: RiderState) {
     setError(null);
-    setNoGps(false);
     let location;
     if (state === 'available') {
-      if (useTestLocation) {
-        location = TEST_LOCATION;
-      } else {
-        const fix = await currentLocation();
-        if ('error' in fix) {
-          setError(fix.error);
-          setNoGps(true);
-          return;
-        }
-        location = { lat: fix.fix.lat, lng: fix.fix.lng };
-      }
+      const fix = await currentLocation();
+      if ('error' in fix) return setError(fix.error);
+      location = { lat: fix.fix.lat, lng: fix.fix.lng };
     }
     setState.mutate({ state, location }, { onError: (e) => setError(errorText(e)) });
   }
+
+  const order = work.data?.orders[0];
 
   const cashShare = r.cashLimitPaise ? Math.min(1, r.cashHeldPaise / r.cashLimitPaise) : 0;
 
@@ -134,15 +130,46 @@ export function HomeScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View style={[st.dot, { backgroundColor: info.dot }]} />
           <View style={{ flex: 1 }}>
-            <Text style={[st.stateTitle, { color: info.fg }]}>{setState.isPending ? 'Changing…' : info.title}</Text>
-            <Text style={[st.stateNote, { color: info.fg }]}>{info.note}</Text>
+            <Text style={[st.stateTitle, { color: info.fg }]}>
+              {setState.isPending ? 'Changing…' : order ? 'On a Momu order' : info.title}
+            </Text>
+            <Text style={[st.stateNote, { color: info.fg }]}>{order ? 'No new offers until you deliver it.' : info.note}</Text>
           </View>
         </View>
       </View>
 
       {error && <Banner tone="red">{error}</Banner>}
-      {noGps && TEST_MODE && (
-        <Button label="Test mode: use a test location (Amity Gate 2)" kind="secondary" onPress={() => void pick('available', true)} />
+      {TEST_MODE && (
+        <Card style={st.testCard}>
+          <View style={{ flex: 1 }}>
+            <Text style={st.testTitle}>Test: pretend to be in Achrol</Text>
+            <Body style={{ fontSize: 12, lineHeight: 16, color: colors.amberInk }}>
+              {pretend
+                ? 'Your location is Amity Gate 2, or the shop or drop point during an order.'
+                : 'Your real location is used. Offers come only within 3 km of a shop.'}
+            </Body>
+          </View>
+          <Switch
+            value={pretend}
+            onValueChange={(on) => {
+              setPretend(on);
+              void setTestLocation(on);
+            }}
+            accessibilityLabel="Pretend to be in Achrol"
+          />
+        </Card>
+      )}
+
+      {order && <OrderCard order={order} />}
+
+      {r.state === 'available' && !order && (
+        <Pressable onPress={() => navigation.navigate('Heading')} style={st.heading} accessibilityRole="button">
+          <View style={{ flex: 1 }}>
+            <Text style={st.headingLabel}>Heading to · किधर?</Text>
+            <Text style={st.headingValue}>{r.heading ? `${r.heading.name} · until ${clock(r.heading.until)}` : 'Not set: offers from all sides'}</Text>
+          </View>
+          <Text style={st.headingAction}>{r.heading ? 'Change' : 'Set'}</Text>
+        </Pressable>
       )}
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -172,10 +199,34 @@ export function HomeScreen() {
       <Body muted style={{ fontSize: 12, lineHeight: 17 }}>
         Your location is shared only while you are Available or on a Momu order. On a Zomato trip? Tap Busy.
       </Body>
-      <Body muted style={{ fontSize: 12, lineHeight: 17 }}>
-        Order offers, “Heading to” and deliveries come in the next phases (R2, R3).
-      </Body>
     </Screen>
+  );
+}
+
+/** The order the rider accepted. Phase R3 adds the step-by-step delivery screens. */
+function OrderCard({ order }: { order: ActiveOrder }) {
+  const ready = order.status === 'ready' || order.readyInMin === 0;
+  return (
+    <Card style={{ borderWidth: 2, borderColor: colors.green }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <Text style={st.orderTitle}>Go to the shop</Text>
+        <Pill label={`You earn ${rupees(order.payPaise)}`} />
+      </View>
+      <Body muted style={{ fontSize: 12 }}>
+        {`#${order.orderNo} · ${order.itemCount} item${order.itemCount === 1 ? '' : 's'}${order.cashToCollectPaise ? ` · collect ${rupees(order.cashToCollectPaise)} cash` : ''}`}
+      </Body>
+      <View>
+        <Text style={st.place}>{order.shop.name}</Text>
+        <Body muted>{order.shop.addressText}</Body>
+      </View>
+      <Body>
+        {ready ? 'Food is ready.' : order.readyInMin != null ? `Food ready in about ${order.readyInMin} min.` : 'The shop is preparing the food.'}
+        {order.drop.tripMeters != null ? ` Then ${formatDistance(order.drop.tripMeters)} to ${order.drop.area ?? 'the student'}.` : ''}
+      </Body>
+      {order.shop.lat != null && order.shop.lng != null && (
+        <Button label="Navigate to the shop" kind="secondary" onPress={() => openMaps({ lat: order.shop.lat!, lng: order.shop.lng! })} />
+      )}
+    </Card>
   );
 }
 
@@ -218,6 +269,23 @@ const st = StyleSheet.create({
   stateTitle: { fontFamily: font.bold, fontSize: 17 },
   stateNote: { fontFamily: font.regular, fontSize: 13, lineHeight: 18, opacity: 0.9 },
   big: { fontFamily: font.bold, fontSize: 22, color: colors.ink },
+  testCard: { backgroundColor: colors.amberTint, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  testTitle: { fontFamily: font.bold, fontSize: 14, color: colors.amberInk },
+  heading: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  headingLabel: { fontFamily: font.regular, fontSize: 12, color: colors.muted },
+  headingValue: { fontFamily: font.semibold, fontSize: 15, color: colors.ink },
+  headingAction: { fontFamily: font.bold, fontSize: 15, color: colors.green },
+  orderTitle: { fontFamily: font.title, fontSize: 20, lineHeight: 26, color: colors.ink },
+  place: { fontFamily: font.semibold, fontSize: 16, color: colors.ink },
   bar: { height: 6, borderRadius: 3, backgroundColor: colors.line, overflow: 'hidden' },
   barFill: { height: 6, borderRadius: 3 },
 });
