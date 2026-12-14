@@ -32,6 +32,17 @@ export function roadMeters(a: LatLng, b: LatLng, factor: number = ROAD_FACTOR): 
   return Math.round(distanceMeters(a, b) * factor);
 }
 
+/** A service area: a centre point and a radius in metres (doc 05 "zones"). */
+export interface ZoneArea {
+  center: LatLng;
+  radiusM: number;
+}
+
+/** True if the point is inside at least one of the zones (on the edge counts as inside). */
+export function insideAnyZone(point: LatLng, zones: ZoneArea[]): boolean {
+  return zones.some((z) => distanceMeters(z.center, point) <= z.radiusM);
+}
+
 /** 3900 -> "3.9 km", 650 -> "650 m". */
 export function formatDistance(meters: number): string {
   return meters < 1000 ? `${Math.round(meters / 10) * 10} m` : `${(meters / 1000).toFixed(1)} km`;

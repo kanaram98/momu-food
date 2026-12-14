@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { distanceMeters, formatDistance, roadMeters } from './geo';
+import { distanceMeters, formatDistance, insideAnyZone, roadMeters } from './geo';
 
 describe('distanceMeters', () => {
   it('is 0 for the same point', () => {
@@ -32,5 +32,21 @@ describe('formatDistance', () => {
     expect(formatDistance(647)).toBe('650 m');
     expect(formatDistance(3900)).toBe('3.9 km');
     expect(formatDistance(12345)).toBe('12.3 km');
+  });
+});
+
+describe('insideAnyZone', () => {
+  const zone = { center: { lat: 27.1886, lng: 75.9645 }, radiusM: 10_000 };
+
+  it('accepts a point near the centre', () => {
+    expect(insideAnyZone({ lat: 27.1781, lng: 75.9549 }, [zone])).toBe(true);
+  });
+
+  it('refuses a point about 20 km away (Jaipur city)', () => {
+    expect(insideAnyZone({ lat: 26.9124, lng: 75.7873 }, [zone])).toBe(false);
+  });
+
+  it('refuses everything when there is no active zone', () => {
+    expect(insideAnyZone(zone.center, [])).toBe(false);
   });
 });
