@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { addressInputSchema, addressUpdateSchema, loginAppSchema, placeOrderSchema, riderStateSchema } from './schemas';
+import {
+  addressInputSchema,
+  addressUpdateSchema,
+  loginAppSchema,
+  placeOrderSchema,
+  profileSchema,
+  profileSetupSchema,
+  riderStateSchema,
+  searchQuerySchema,
+  shopListQuerySchema,
+} from './schemas';
 
 describe('rider schemas', () => {
   it('accepts the rider app at login', () => {
@@ -54,5 +64,43 @@ describe('addressInputSchema', () => {
   it('cannot change the default flag through an edit', () => {
     const edited = addressUpdateSchema.parse({ addressLine: 'Room 12', pin, isDefault: true });
     expect('isDefault' in edited).toBe(false);
+  });
+});
+
+describe('shop list and search queries', () => {
+  it('reads lat and lng from the address bar as numbers, both or neither', () => {
+    expect(shopListQuerySchema.parse({ lat: '27.18', lng: '75.95' })).toEqual({ lat: 27.18, lng: 75.95 });
+    expect(shopListQuerySchema.parse({})).toEqual({});
+    expect(shopListQuerySchema.safeParse({ lat: '27.18' }).success).toBe(false);
+  });
+
+  it('needs at least 2 letters to search', () => {
+    expect(searchQuerySchema.safeParse({ q: ' p ' }).success).toBe(false);
+    expect(searchQuerySchema.parse({ q: ' pa ' }).q).toBe('pa');
+  });
+});
+
+describe('profile', () => {
+  it('needs a name of 2-60 letters and tidies spaces', () => {
+    expect(profileSchema.safeParse({ name: 'R' }).success).toBe(false);
+    expect(profileSchema.safeParse({ name: 'x'.repeat(61) }).success).toBe(false);
+    expect(profileSchema.parse({ name: '  Rohit   Kumar ' })).toEqual({ name: 'Rohit Kumar', language: 'en' });
+  });
+
+  it('accepts an empty or a valid second phone, in +91 form', () => {
+    expect(profileSchema.parse({ name: 'Rohit', secondPhone: '' }).secondPhone).toBeUndefined();
+    expect(profileSchema.parse({ name: 'Rohit', secondPhone: '90000 00002' }).secondPhone).toBe('+919000000002');
+    expect(profileSchema.safeParse({ name: 'Rohit', secondPhone: '12345' }).success).toBe(false);
+  });
+
+  it('only Hindi or English', () => {
+    expect(profileSchema.safeParse({ name: 'Rohit', language: 'hi' }).success).toBe(true);
+    expect(profileSchema.safeParse({ name: 'Rohit', language: 'fr' }).success).toBe(false);
+  });
+
+  it('first-time setup needs the terms ticked', () => {
+    expect(profileSetupSchema.safeParse({ name: 'Rohit' }).success).toBe(false);
+    expect(profileSetupSchema.safeParse({ name: 'Rohit', acceptTerms: false }).success).toBe(false);
+    expect(profileSetupSchema.safeParse({ name: 'Rohit', acceptTerms: true }).success).toBe(true);
   });
 });

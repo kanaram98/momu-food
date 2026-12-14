@@ -1,28 +1,64 @@
+import { useState } from 'react';
 import { logout } from '../api';
+import { ProfileForm } from '../components/ProfileForm';
 import { ErrorBox, LABEL_TEXT, Spinner } from '../components/ui';
-import { useAddresses, useMe } from '../queries';
+import { useAddresses, useProfile, useUpdateProfile } from '../queries';
 
 /**
- * Account: who is logged in, saved addresses and log out.
- * Adding, editing and deleting addresses on a map (doc 01 S-ADDR-01) comes in Phase S1;
- * the API for it is ready.
+ * Account: profile (edit name, second phone, language: doc 01 S-AUTH-04), saved addresses
+ * and log out. Adding and editing addresses on a map (S-ADDR-01) comes in the next step.
  */
 export function AccountPage() {
-  const me = useMe();
+  const profile = useProfile();
+  const update = useUpdateProfile();
   const addresses = useAddresses();
+  const [editing, setEditing] = useState(false);
 
   return (
     <section className="stack">
       <h2>Account</h2>
 
-      {me.isPending ? (
+      {profile.isPending ? (
         <Spinner />
-      ) : me.error ? (
-        <ErrorBox error={me.error} />
-      ) : (
+      ) : profile.error ? (
+        <ErrorBox error={profile.error} />
+      ) : editing ? (
         <div className="card stack">
-          <strong>{me.data.name ?? 'New student'}</strong>
-          <span className="muted small">{me.data.phone}</span>
+          <div className="row between">
+            <strong>Edit profile</strong>
+            <button type="button" className="btn link" onClick={() => setEditing(false)}>
+              Cancel
+            </button>
+          </div>
+          <ProfileForm
+            initial={profile.data}
+            submitLabel="Save"
+            busy={update.isPending}
+            error={update.error}
+            onSubmit={(v) => update.mutate(v, { onSuccess: () => setEditing(false) })}
+          />
+          <p className="hint">
+            Your login number {profile.data.phone} can't be changed here. Call Momu support to change it.
+          </p>
+        </div>
+      ) : (
+        <div className="card stack tight">
+          <div className="row between">
+            <strong>{profile.data.name}</strong>
+            <button
+              type="button"
+              className="btn link"
+              onClick={() => {
+                update.reset();
+                setEditing(true);
+              }}
+            >
+              Edit
+            </button>
+          </div>
+          <span className="muted small">{profile.data.phone}</span>
+          {profile.data.secondPhone && <span className="muted small">Second phone: {profile.data.secondPhone}</span>}
+          <span className="muted small">Language: {profile.data.language === 'hi' ? 'हिन्दी' : 'English'}</span>
         </div>
       )}
 

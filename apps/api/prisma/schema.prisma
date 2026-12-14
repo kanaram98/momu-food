@@ -103,6 +103,21 @@ enum RiderState {
   @@map("rider_state")
 }
 
+enum AppLanguage {
+  en
+  hi
+
+  @@map("app_language")
+}
+
+enum ConsentKind {
+  terms
+  privacy
+  marketing
+
+  @@map("consent_kind")
+}
+
 // Doc 05 section 3: kinds of saved delivery address.
 enum AddressLabel {
   hostel
@@ -124,18 +139,22 @@ enum KycStatus {
 // ---------- People and login (doc 05 section 4.1) ----------
 
 model User {
-  id        String      @id @default(uuid()) @db.Uuid
-  phone     String      @unique // +91 format, e.g. +919000000001
-  name      String?
-  role      UserRole
-  status    UserStatus  @default(active)
-  createdAt DateTime    @default(now()) @map("created_at")
-  updatedAt DateTime    @updatedAt @map("updated_at")
-  sessions  Session[]
-  shopStaff ShopStaff[]
-  orders    Order[]
-  rider     Rider?
-  addresses Address[]
+  id          String      @id @default(uuid()) @db.Uuid
+  phone       String      @unique // +91 format, e.g. +919000000001
+  name        String?
+  role        UserRole
+  status      UserStatus  @default(active)
+  language    AppLanguage @default(en)
+  // Doc 01 S-AUTH-03 asks for an optional second phone; doc 05 has no column for it yet.
+  secondPhone String?     @map("second_phone")
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+  sessions    Session[]
+  consents    Consent[]
+  shopStaff   ShopStaff[]
+  orders      Order[]
+  rider       Rider?
+  addresses   Address[]
 
   @@map("users")
 }
@@ -153,6 +172,22 @@ model Session {
 
   @@index([userId])
   @@map("sessions")
+}
+
+// Proof that a person accepted the terms and privacy policy (doc 05, DPDP Act 2023).
+// Rows are only ever added; withdrawing sets withdrawn_at.
+model Consent {
+  id          String      @id @default(uuid()) @db.Uuid
+  userId      String      @map("user_id") @db.Uuid
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind        ConsentKind
+  docVersion  String      @map("doc_version") // version of the terms/policy accepted
+  acceptedAt  DateTime    @default(now()) @map("accepted_at")
+  withdrawnAt DateTime?   @map("withdrawn_at")
+  ip          String? // where the acceptance came from
+
+  @@index([userId, kind])
+  @@map("consents")
 }
 
 // ---------- Places (doc 05 section 4.2) ----------

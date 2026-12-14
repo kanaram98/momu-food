@@ -6,11 +6,15 @@ import { config } from 'dotenv';
 config({ path: '../../.env' });
 
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
   app.setGlobalPrefix('v1');
+  // Hosts like Render pass requests through one proxy: read the visitor's address from it
+  // (saved with each consent as proof, doc 05). On your PC there is no proxy; nothing changes.
+  app.set('trust proxy', 1);
 
   // Which websites may call the API. Locally: any. Online: only the addresses in
   // CORS_ORIGINS, e.g. "https://momu-partner.onrender.com" (comma-separated).
