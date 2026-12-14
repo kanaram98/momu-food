@@ -65,3 +65,26 @@ export function useSetHeading() {
     onSuccess: (me) => qc.setQueryData(['me'], me),
   });
 }
+
+/** The delivery steps (arrived-shop, picked-up, arrived, deliver, unreachable, undelivered, cancel). */
+export type OrderAction = 'arrived-shop' | 'picked-up' | 'arrived' | 'deliver' | 'unreachable' | 'undelivered' | 'cancel';
+
+export function useOrderAction() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string; action: OrderAction; body?: unknown }) =>
+      api<Work>(`/rider/orders/${v.id}/${v.action}`, { method: 'POST', body: v.body ?? {} }),
+    onSuccess: (work) => {
+      qc.setQueryData(['work'], work);
+      void qc.invalidateQueries({ queryKey: ['me'] });
+    },
+    onError: () => void qc.invalidateQueries({ queryKey: ['work'] }),
+  });
+}
+
+/** Call shop / Call student: the API logs the call and gives the number. */
+export const callNumber = (id: string, to: 'shop' | 'student') =>
+  api<{ phone: string }>(`/rider/orders/${id}/call`, { method: 'POST', body: { to } });
+
+export const reportProblem = (id: string, body: { kind: string; note?: string }) =>
+  api<{ received: boolean }>(`/rider/orders/${id}/problem`, { method: 'POST', body });

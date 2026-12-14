@@ -281,3 +281,37 @@ export type RiderSosInput = z.infer<typeof riderSosSchema>;
 /** "Heading to": the area the rider is going towards, or null to clear it (doc 03 R-HEAD-01). */
 export const riderHeadingSchema = z.object({ areaId: z.uuid().nullable() });
 export type RiderHeadingInput = z.infer<typeof riderHeadingSchema>;
+
+// ---------- Rider app: doing a delivery (doc 03 section 5.4) ----------
+
+/** "Arrived at shop", "Arrived at the pin", "Mark Undelivered": where the rider is now. */
+export const riderAtPlaceSchema = z.object({ location: latLngSchema });
+export type RiderAtPlaceInput = z.infer<typeof riderAtPlaceSchema>;
+
+/** "Picked up": the rider confirms they checked the packets (doc 03 R-ORD-01). */
+export const riderPickupSchema = z.object({ itemsChecked: z.literal(true, 'Check the packets first') });
+export type RiderPickupInput = z.infer<typeof riderPickupSchema>;
+
+/** "Delivered": the student's 4-digit code, the rider's place, and (cash orders) cash taken. */
+export const riderDeliverSchema = z.object({
+  code: z.string().regex(/^\d{4}$/, 'Enter the 4-digit code from the student'),
+  location: latLngSchema,
+  cashCollected: z.boolean().optional(),
+});
+export type RiderDeliverInput = z.infer<typeof riderDeliverSchema>;
+
+/** Call buttons: only during an active order (doc 03 R-ORD-03). */
+export const riderCallSchema = z.object({ to: z.enum(['shop', 'student']) });
+export type RiderCallInput = z.infer<typeof riderCallSchema>;
+
+/** "Can't do this order?" before pick up (doc 03 R-ORD-07). "Other" needs a few words. */
+export const RIDER_CANCEL_REASONS = ['bike_problem', 'emergency', 'other'] as const;
+export const riderCancelSchema = z
+  .object({ reason: z.enum(RIDER_CANCEL_REASONS), note: z.string().trim().max(200).optional() })
+  .refine((v) => v.reason !== 'other' || (v.note?.length ?? 0) >= 3, { message: 'Write the reason', path: ['note'] });
+export type RiderCancelInput = z.infer<typeof riderCancelSchema>;
+
+/** "Problem at the shop?" (doc 03 R-ORD-08): Momu is told and calls the rider. */
+export const RIDER_PROBLEMS = ['shop_closed', 'food_late', 'wrong_packet', 'other'] as const;
+export const riderProblemSchema = z.object({ kind: z.enum(RIDER_PROBLEMS), note: z.string().trim().max(300).optional() });
+export type RiderProblemInput = z.infer<typeof riderProblemSchema>;

@@ -367,8 +367,10 @@ model Order {
   acceptedAt       DateTime?          @map("accepted_at")
   readyAt          DateTime?          @map("ready_at")
   riderAssignedAt  DateTime?          @map("rider_assigned_at")
+  riderAtShopAt    DateTime?          @map("rider_at_shop_at") // rider tapped "Arrived at shop" (within 200 m)
   pickedAt         DateTime?          @map("picked_at")
   arrivedAt        DateTime?          @map("arrived_at") // rider reached the drop point
+  unreachableAt    DateTime?          @map("unreachable_at") // "Can't reach student": the 10-minute wait started
   deliveredAt      DateTime?          @map("delivered_at")
   closedAt         DateTime?          @map("closed_at") // set on any final state
   cancelledBy      ActorType?         @map("cancelled_by")
@@ -378,6 +380,7 @@ model Order {
   items            OrderItem[]
   events           OrderEvent[]
   offers           DispatchOffer[]
+  deliveryCheck    DeliveryCheck?
 
   @@unique([studentId, idempotencyKey])
   @@index([shopId, status])
@@ -493,4 +496,20 @@ model DispatchOffer {
   @@index([riderId, response])
   @@index([response, expiresAt])
   @@map("dispatch_offers")
+}
+
+/// Delivery proof, one row per order (doc 05 delivery_checks): wrong code tries and where
+/// the rider was when the order was delivered.
+model DeliveryCheck {
+  orderId   String   @id @map("order_id") @db.Uuid
+  order     Order    @relation(fields: [orderId], references: [id])
+  otpOk     Boolean  @default(false) @map("otp_ok")
+  otpTries  Int      @default(0) @map("otp_tries") // wrong codes; 5 = "Call Momu"
+  riderLat  Float?   @map("rider_lat") // where the rider was at delivery
+  riderLng  Float?   @map("rider_lng")
+  distanceM Int?     @map("distance_m") // from the drop pin
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("delivery_checks")
 }

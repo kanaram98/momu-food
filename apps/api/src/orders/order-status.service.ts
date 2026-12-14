@@ -10,15 +10,19 @@ interface StatusChange {
   actorId?: string;
   /** Limit the change to one shop's orders (the shop app can't touch other shops' orders). */
   shopId?: string;
+  /** Limit the change to one rider's orders (a rider can only move orders they carry). */
+  riderId?: string;
   /** Extra columns to set together with the status, e.g. prepMin or cancelReason. */
   set?: Prisma.OrderUpdateManyMutationInput;
   data?: Prisma.InputJsonObject;
 }
 
 /** Which timestamp column each status fills in (doc 05: "one per step"). */
-const STEP_TIME: Partial<Record<OrderStatus, 'acceptedAt' | 'readyAt'>> = {
+const STEP_TIME: Partial<Record<OrderStatus, 'acceptedAt' | 'readyAt' | 'pickedAt' | 'deliveredAt'>> = {
   accepted: 'acceptedAt',
   ready: 'readyAt',
+  picked_up: 'pickedAt',
+  delivered: 'deliveredAt',
 };
 
 /**
@@ -35,7 +39,7 @@ export class OrderStatusService {
   async change(c: StatusChange) {
     return this.prisma.$transaction(async (tx) => {
       const order = await tx.order.findFirst({
-        where: { id: c.orderId, ...(c.shopId ? { shopId: c.shopId } : {}) },
+        where: { id: c.orderId, ...(c.shopId ? { shopId: c.shopId } : {}), ...(c.riderId ? { riderId: c.riderId } : {}) },
         select: { status: true },
       });
       if (!order) throw new NotFoundException('Order not found');

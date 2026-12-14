@@ -12,6 +12,7 @@ import { HeadingScreen } from './screens/HeadingScreen';
 import { HelpScreen } from './screens/HelpScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { OfferSheet } from './screens/OfferSheet';
+import { OrderScreen } from './screens/OrderScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
 import { SetupScreen } from './screens/SetupScreen';
 import { load, save } from './storage';
@@ -23,6 +24,7 @@ export type RootStack = {
   Tabs: NavigatorScreenParams<Tabs> | undefined;
   Help: undefined;
   Heading: undefined;
+  Order: { id: string };
 };
 export const useRootNav = () => useNavigation<NativeStackNavigationProp<RootStack>>();
 
@@ -57,11 +59,9 @@ function MainTabs() {
   const work = useLiveWork();
   const order = work.data?.orders[0];
   // Location every 45 s while Available, every 7 s on an order, whichever tab is open.
-  usePresence(
-    me.data?.state,
-    !!order,
-    order?.shop.lat != null && order.shop.lng != null ? { lat: order.shop.lat, lng: order.shop.lng } : null,
-  );
+  // (Test builds report the place the rider is heading to: the shop, then the drop point.)
+  const target = order ? (order.status === 'picked_up' ? order.drop : order.shop) : null;
+  usePresence(me.data?.state, !!order, target?.lat != null && target.lng != null ? { lat: target.lat, lng: target.lng } : null);
   const nav = useRootNav();
   const insets = useSafeAreaInsets();
   return (
@@ -84,7 +84,10 @@ function MainTabs() {
       <Tab.Screen name="Profile">{() => <ProfileScreen onSetup={() => nav.navigate('Setup')} />}</Tab.Screen>
     </Tab.Navigator>
     {/* A new offer pops up over every screen. */}
-    <OfferSheet offer={work.data?.offer ?? null} onAccepted={() => nav.navigate('Tabs', { screen: 'Home' })} />
+    <OfferSheet
+      offer={work.data?.offer ?? null}
+      onAccepted={(orderId) => (orderId ? nav.navigate('Order', { id: orderId }) : nav.navigate('Tabs', { screen: 'Home' }))}
+    />
     </>
   );
 }
@@ -113,6 +116,15 @@ export function SignedIn() {
       </Stack.Screen>
       <Stack.Screen name="Help">{({ navigation }) => <HelpScreen onBack={() => navigation.goBack()} />}</Stack.Screen>
       <Stack.Screen name="Heading">{({ navigation }) => <HeadingScreen onBack={() => navigation.goBack()} />}</Stack.Screen>
+      <Stack.Screen name="Order">
+        {({ navigation, route }) => (
+          <OrderScreen
+            orderId={route.params.id}
+            onClose={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Tabs', { screen: 'Home' }))}
+            onSos={() => navigation.navigate('Help')}
+          />
+        )}
+      </Stack.Screen>
     </Stack.Navigator>
   );
 }

@@ -16,7 +16,7 @@ type Ended = { title: string; note: string };
  * Screen 4 (prototype Rider-Offer): a new order pops up over any screen with its own sound,
  * vibration and a 30-second countdown. Accept or Skip; skipping has no penalty.
  */
-export function OfferSheet({ offer, onAccepted }: { offer: Offer | null; onAccepted: () => void }) {
+export function OfferSheet({ offer, onAccepted }: { offer: Offer | null; onAccepted: (orderId?: string) => void }) {
   const accept = useAcceptOffer();
   const skip = useSkipOffer();
   const [shown, setShown] = useState<Offer | null>(null);
@@ -174,9 +174,9 @@ export function OfferSheet({ offer, onAccepted }: { offer: Offer | null; onAccep
                 disabled={accept.isPending || skip.isPending}
                 onPress={() =>
                   accept.mutate(o.id, {
-                    onSuccess: () => {
+                    onSuccess: (work) => {
                       close();
-                      onAccepted();
+                      onAccepted(work.orders[work.orders.length - 1]?.id);
                     },
                     onError: (e) => setEnded({ title: 'Could not accept', note: errorText(e) }),
                   })

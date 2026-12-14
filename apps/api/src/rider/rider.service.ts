@@ -57,11 +57,12 @@ export class RiderService {
     });
     if (!user?.rider) throw new ForbiddenException('Not registered with Momu. Call Momu to join as a rider');
 
-    // Today's delivered orders and pay. Cash held counts every cash-on-delivery order the
-    // rider collected; daily netting (Phase R4) will subtract what was settled.
+    // Today's finished orders and pay: delivered, and undelivered (student not reachable: the
+    // rider is still paid for the trip [Proposal]). Cash held counts every cash-on-delivery
+    // order the rider collected; daily netting (Phase R4) will subtract what was settled.
     const [today, cash] = await Promise.all([
       this.prisma.order.aggregate({
-        where: { riderId: userId, status: 'delivered', deliveredAt: { gte: startOfIndiaDay() } },
+        where: { riderId: userId, status: { in: ['delivered', 'undelivered'] }, closedAt: { gte: startOfIndiaDay() } },
         _count: true,
         _sum: { riderPayPaise: true },
       }),

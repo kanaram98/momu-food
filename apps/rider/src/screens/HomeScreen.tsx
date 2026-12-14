@@ -4,8 +4,7 @@ import { formatDistance, type RiderState } from '@momu/shared';
 import { colors, radius } from '@momu/tokens';
 import { errorText } from '../api';
 import { TEST_MODE } from '../config';
-import { clock, firstName, rupees } from '../format';
-import { openMaps } from '../links';
+import { cash, clock, firstName, rupees } from '../format';
 import { currentLocation, setTestLocation, testLocationOn } from '../location';
 import { useRootNav } from '../navigation';
 import { useLiveWork, useMe, useSetState } from '../queries';
@@ -44,6 +43,7 @@ export function HomeScreen() {
   const setState = useSetState();
   const [error, setError] = useState<string | null>(null);
   const [pretend, setPretend] = useState(testLocationOn());
+  const [seen, setSeen] = useState<string[]>([]); // cancelled-order notices the rider closed
 
   if (!me.data) {
     return me.error ? (
@@ -160,7 +160,17 @@ export function HomeScreen() {
         </Card>
       )}
 
-      {order && <OrderCard order={order} />}
+      {work.data?.cancelled
+        .filter((c) => !seen.includes(c.id))
+        .map((c) => (
+          <Card key={c.id} style={{ backgroundColor: colors.redTint }}>
+            <Text style={[st.place, { color: colors.redInk }]}>{`Order #${c.orderNo} was cancelled`}</Text>
+            <Body style={{ color: colors.redInk }}>{`Don’t go to ${c.shopName}.${c.reason ? ` Reason: ${c.reason}.` : ''}`}</Body>
+            <Button label="OK" kind="secondary" onPress={() => setSeen([...seen, c.id])} />
+          </Card>
+        ))}
+
+      {order && <OrderCard order={order} onOpen={() => navigation.navigate('Order', { id: order.id })} />}
 
       {r.state === 'available' && !order && (
         <Pressable onPress={() => navigation.navigate('Heading')} style={st.heading} accessibilityRole="button">
@@ -203,29 +213,37 @@ export function HomeScreen() {
   );
 }
 
-/** The order the rider accepted. Phase R3 adds the step-by-step delivery screens. */
-function OrderCard({ order }: { order: ActiveOrder }) {
+const STEP_TITLE: Record<ActiveOrder['step'], string> = {
+  to_shop: 'Go to the shop',
+  at_shop: 'At the shop',
+  to_student: 'Go to the student',
+  at_student: 'At the student',
+};
+
+/** The order the rider carries; "Open order" shows the step-by-step screens. */
+function OrderCard({ order, onOpen }: { order: ActiveOrder; onOpen: () => void }) {
   const ready = order.status === 'ready' || order.readyInMin === 0;
+  const picked = order.status === 'picked_up';
   return (
     <Card style={{ borderWidth: 2, borderColor: colors.green }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <Text style={st.orderTitle}>Go to the shop</Text>
+        <Text style={st.orderTitle}>{STEP_TITLE[order.step]}</Text>
         <Pill label={`You earn ${rupees(order.payPaise)}`} />
       </View>
       <Body muted style={{ fontSize: 12 }}>
-        {`#${order.orderNo} · ${order.itemCount} item${order.itemCount === 1 ? '' : 's'}${order.cashToCollectPaise ? ` · collect ${rupees(order.cashToCollectPaise)} cash` : ''}`}
+        {`#${order.orderNo} · ${order.itemCount} item${order.itemCount === 1 ? '' : 's'}${order.cashToCollectPaise ? ` · collect ${cash(order.cashToCollectPaise)} cash` : ''}`}
       </Body>
       <View>
-        <Text style={st.place}>{order.shop.name}</Text>
-        <Body muted>{order.shop.addressText}</Body>
+        <Text style={st.place}>{picked ? (order.drop.area ?? order.drop.line) : order.shop.name}</Text>
+        <Body muted>{picked ? order.drop.line : order.shop.addressText}</Body>
       </View>
-      <Body>
-        {ready ? 'Food is ready.' : order.readyInMin != null ? `Food ready in about ${order.readyInMin} min.` : 'The shop is preparing the food.'}
-        {order.drop.tripMeters != null ? ` Then ${formatDistance(order.drop.tripMeters)} to ${order.drop.area ?? 'the student'}.` : ''}
-      </Body>
-      {order.shop.lat != null && order.shop.lng != null && (
-        <Button label="Navigate to the shop" kind="secondary" onPress={() => openMaps({ lat: order.shop.lat!, lng: order.shop.lng! })} />
+      {!picked && (
+        <Body>
+          {ready ? 'Food is ready.' : order.readyInMin != null ? `Food ready in about ${order.readyInMin} min.` : 'The shop is preparing the food.'}
+          {order.drop.tripMeters != null ? ` Then ${formatDistance(order.drop.tripMeters)} to ${order.drop.area ?? 'the student'}.` : ''}
+        </Body>
       )}
+      <Button label="Open order" onPress={onOpen} />
     </Card>
   );
 }

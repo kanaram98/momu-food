@@ -202,6 +202,7 @@ async function main() {
     // 3. Start clean, so running the seed twice doesn't create duplicates.
     //    Delete children before parents (orders before shops, items before categories ...).
     await prisma.dispatchOffer.deleteMany();
+    await prisma.deliveryCheck.deleteMany();
     await prisma.orderEvent.deleteMany();
     await prisma.orderItem.deleteMany();
     await prisma.order.deleteMany();

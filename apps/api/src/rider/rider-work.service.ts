@@ -1,5 +1,5 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { areaOf, riderPay, type DispatchArea } from '@momu/shared';
+import { areaOf, RIDER_RULES, riderPay, riderStep, type DispatchArea } from '@momu/shared';
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { activeAreas, NEEDS_RIDER, RIDER_ACTIVE } from './rider-data';
@@ -31,7 +31,7 @@ const OFFER = {
   },
 } satisfies Prisma.DispatchOfferSelect;
 
-/** An order the rider has taken, until it is delivered. Phase R3 adds the delivery steps. */
+/** An order the rider has taken, until it is delivered (doc 03 section 5.4). */
 const ACTIVE_ORDER = {
   id: true,
   orderNo: true,
@@ -43,13 +43,24 @@ const ACTIVE_ORDER = {
   dropLat: true,
   dropLng: true,
   dropSnapshot: true,
+  studentNote: true,
   prepMin: true,
   acceptedAt: true,
   readyAt: true,
   riderAssignedAt: true,
+  riderAtShopAt: true,
+  pickedAt: true,
+  arrivedAt: true,
+  unreachableAt: true,
   items: { select: { name: true, qty: true } },
   shop: { select: { name: true, addressText: true, lat: true, lng: true } },
+  student: { select: { name: true } },
+  deliveryCheck: { select: { otpTries: true } },
+  _count: { select: { events: { where: { event: 'call_student' } } } },
 } satisfies Prisma.OrderSelect;
+
+/** Orders taken away from the rider before pick up in the last 15 minutes (cancelled). */
+const NOTICE_MIN = 15;
 
 type OfferRow = Prisma.DispatchOfferGetPayload<{ select: typeof OFFER }>;
 type ActiveRow = Prisma.OrderGetPayload<{ select: typeof ACTIVE_ORDER }>;
@@ -76,7 +87,7 @@ export class RiderWorkService {
    */
   async work(userId: string) {
     const now = new Date();
-    const [offer, orders, areas] = await Promise.all([
+    const [offer, orders, cancelled, areas] = await Promise.all([
       this.prisma.dispatchOffer.findFirst({
         where: { riderId: userId, response: 'pending', expiresAt: { gt: now } },
         select: OFFER,
@@ -86,12 +97,24 @@ export class RiderWorkService {
         orderBy: { riderAssignedAt: 'asc' },
         select: ACTIVE_ORDER,
       }),
+      this.prisma.order.findMany({
+        where: {
+          riderId: userId,
+          status: 'cancelled',
+          pickedAt: null,
+          closedAt: { gte: new Date(now.getTime() - NOTICE_MIN * 60_000) },
+        },
+        orderBy: { closedAt: 'desc' },
+        select: { id: true, orderNo: true, cancelReason: true, closedAt: true, shop: { select: { name: true } } },
+      }),
       activeAreas(this.prisma),
     ]);
     return {
       serverTime: now,
       offer: offer ? offerView(offer, areas, now) : null,
       orders: orders.map((o) => activeView(o, areas, now)),
+      // "Order cancelled: don't go to the shop" (shown on Home until the rider closes it).
+      cancelled: cancelled.map((c) => ({ id: c.id, orderNo: c.orderNo, shopName: c.shop.name, reason: c.cancelReason, at: c.closedAt })),
     };
   }
 
@@ -166,16 +189,37 @@ function offerView(o: OfferRow, areas: DispatchArea[], now: Date) {
 
 function activeView(o: ActiveRow, areas: DispatchArea[], now: Date) {
   const drop = o.dropSnapshot as Drop;
+  const status = o.status as 'accepted' | 'ready' | 'picked_up';
+  const picked = status === 'picked_up';
   return {
     id: o.id,
     orderNo: o.orderNo,
-    status: o.status,
+    status,
+    step: riderStep({ status, riderAtShopAt: o.riderAtShopAt, arrivedAt: o.arrivedAt }),
     payPaise: o.riderPayPaise,
     cashToCollectPaise: o.paymentMethod === 'cod' ? o.grandTotalPaise : 0,
     itemCount: itemCount(o.items),
     items: o.items,
     readyInMin: readyInMin(o, now),
+    readyAt: o.readyAt,
     shop: o.shop,
-    drop: { line: drop.line ?? '', area: dropArea(o, areas), tripMeters: o.tripMeters },
+    drop: {
+      line: drop.line ?? '',
+      area: dropArea(o, areas),
+      tripMeters: o.tripMeters,
+      lat: o.dropLat,
+      lng: o.dropLng,
+      // Landmark, notes and the student's name only once the rider has the food (screen 7).
+      landmark: picked ? (drop.landmark ?? null) : null,
+      riderNote: picked ? (drop.riderNote ?? null) : null,
+      studentNote: picked ? o.studentNote : null,
+    },
+    studentFirstName: picked ? (o.student.name?.split(' ')[0] ?? 'Student') : null,
+    arrivedAt: o.arrivedAt,
+    otpTriesLeft: RIDER_RULES.otpMaxTries - (o.deliveryCheck?.otpTries ?? 0),
+    // "Student not reachable": when the 10-minute wait ends, and calls made from the app.
+    unreachableAt: o.unreachableAt,
+    waitUntil: o.unreachableAt ? new Date(o.unreachableAt.getTime() + RIDER_RULES.unreachableWaitSec * 1000) : null,
+    studentCalls: o._count.events,
   };
 }

@@ -35,3 +35,19 @@ export const RIDER_RULES = {
   /** Doc 03 R-ORD-07: cancelling after accepting counts against the trust score [Proposal: 5 points]. */
   cancelTrustPenalty: 5,
 } as const;
+
+/**
+ * Where the rider is in a delivery (doc 03 R-ORD-01). Each step is one big button; the next
+ * unlocks only when the previous one is done:
+ *   to_shop -> at_shop (wait, then pick up once the shop marked Ready) -> to_student -> at_student
+ */
+export type RiderStep = 'to_shop' | 'at_shop' | 'to_student' | 'at_student';
+
+export function riderStep(o: {
+  status: 'accepted' | 'ready' | 'picked_up';
+  riderAtShopAt: Date | string | null;
+  arrivedAt: Date | string | null;
+}): RiderStep {
+  if (o.status === 'picked_up') return o.arrivedAt ? 'at_student' : 'to_student';
+  return o.riderAtShopAt ? 'at_shop' : 'to_shop';
+}
