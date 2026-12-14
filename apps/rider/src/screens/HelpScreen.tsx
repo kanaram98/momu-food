@@ -5,7 +5,7 @@ import { errorText } from '../api';
 import { MOMU_HELPLINE, TEST_MODE } from '../config';
 import { currentLocation } from '../location';
 import { useMe, useSos } from '../queries';
-import { Banner, Body, Button, Card, font, Screen, TopBar } from '../ui';
+import { Banner, Body, Button, Card, font, Icon, IconBadge, Screen, TopBar } from '../ui';
 
 /** Phone calls go out only in the real app; test builds never dial (the numbers are fake). */
 function call(number: string, setNote: (n: string) => void) {
@@ -49,7 +49,10 @@ export function HelpScreen({ onBack }: { onBack: () => void }) {
     <Screen header={<TopBar title="Help and SOS · मदद" onBack={onBack} />}>
       {sentAt ? (
         <Card style={{ backgroundColor: colors.redTint }}>
-          <Text style={[st.big, { color: colors.redInk }]}>Momu has been alerted</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Icon name="shield-alert" size={26} color={colors.redInk} />
+            <Text style={[st.big, { color: colors.redInk }]}>Momu has been alerted</Text>
+          </View>
           <Body style={{ color: colors.redInk }}>
             Your report and location were sent at {sentAt}. Someone will call you. Stay safe.
           </Body>
@@ -62,26 +65,41 @@ export function HelpScreen({ onBack }: { onBack: () => void }) {
           accessibilityRole="button"
           style={({ pressed }) => [st.sos, { opacity: sos.isPending ? 0.6 : pressed ? 0.85 : 1 }]}
         >
-          <Text style={st.sosTitle}>{sos.isPending ? 'Sending…' : 'Report accident'}</Text>
-          <Text style={st.sosSub}>दुर्घटना की खबर दें · Momu gets your location at once</Text>
+          <View style={st.sosIcon}>
+            <Icon name="alarm-light" size={30} color={colors.red} />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={st.sosTitle}>{sos.isPending ? 'Sending…' : 'Report accident'}</Text>
+            <Text style={st.sosSub}>दुर्घटना की खबर दें · Momu gets your location at once</Text>
+          </View>
         </Pressable>
       )}
 
       {TEST_MODE && <Banner>Test mode: reports go to the test server’s log. Admin alerts come with the admin app.</Banner>}
 
       <Pressable style={st.row} onPress={() => call(MOMU_HELPLINE, setNote)} accessibilityRole="button">
-        <Text style={st.rowText}>Call Momu</Text>
+        <IconBadge name="headset" />
+        <View style={{ flex: 1 }}>
+          <Text style={st.rowText}>Call Momu</Text>
+          <Body muted style={{ fontSize: 12 }}>Order problems, payments, anything else</Body>
+        </View>
+        <Icon name="chevron-right" size={24} color={colors.muted} />
       </Pressable>
       <Pressable style={st.row} onPress={() => call(emergency, setNote)} accessibilityRole="button">
-        <View>
+        <IconBadge name="account-heart-outline" bg={colors.redTint} color={colors.redInk} />
+        <View style={{ flex: 1 }}>
           <Text style={st.rowText}>Call emergency contact</Text>
           {emergency ? <Body muted style={{ fontSize: 12 }}>{`••••${emergency.slice(-4)}`}</Body> : null}
         </View>
+        <Icon name="chevron-right" size={24} color={colors.muted} />
       </Pressable>
       {note && <Banner>{note}</Banner>}
 
       <Card style={{ gap: 10 }}>
-        <Text style={st.rowText}>Report a problem</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Icon name="message-alert-outline" size={22} color={colors.deepGreen} />
+          <Text style={st.rowText}>Report a problem</Text>
+        </View>
         <TextInput
           value={problem}
           onChangeText={(t) => {
@@ -96,6 +114,7 @@ export function HelpScreen({ onBack }: { onBack: () => void }) {
         {problemSent && <Banner tone="green">Sent to Momu.</Banner>}
         <Button
           label="Send to Momu"
+          icon="send-outline"
           kind="secondary"
           onPress={() => void report('problem')}
           disabled={problem.trim().length < 3}
@@ -108,18 +127,20 @@ export function HelpScreen({ onBack }: { onBack: () => void }) {
 }
 
 const st = StyleSheet.create({
-  sos: { backgroundColor: colors.red, borderRadius: radius.lg, padding: 18, gap: 4 },
+  sos: { backgroundColor: colors.red, borderRadius: 20, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  sosIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   sosTitle: { fontFamily: font.bold, fontSize: 20, color: '#FFFFFF' },
   sosSub: { fontFamily: font.regular, fontSize: 13, color: '#FFE4E0' },
   big: { fontFamily: font.bold, fontSize: 18 },
   row: {
-    minHeight: 64,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
+    minHeight: 68,
+    borderRadius: 18,
     backgroundColor: '#FFFFFF',
-    paddingHorizontal: 16,
-    justifyContent: 'center',
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    boxShadow: '0 2px 12px rgba(20, 45, 32, 0.10)',
   },
   rowText: { fontFamily: font.bold, fontSize: 16, color: colors.ink },
   input: {

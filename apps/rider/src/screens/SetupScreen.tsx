@@ -7,7 +7,7 @@ import { colors, radius } from '@momu/tokens';
 import { load, save } from '../storage';
 import { useMe } from '../queries';
 import { useOfferSoundTest } from '../sound';
-import { Banner, Body, Button, Card, font, Screen, TopBar } from '../ui';
+import { Banner, Body, Button, Card, font, Icon, IconBadge, Screen, TopBar, type IconName } from '../ui';
 
 const onAndroid = Platform.OS === 'android';
 const onWeb = Platform.OS === 'web';
@@ -19,19 +19,21 @@ interface Step {
   title: string;
   help: string;
   action: string;
+  icon: IconName;
 }
 
 const STEPS: Step[] = [
-  { id: 'location', title: 'Allow location', help: 'Used only while Available or on a Momu order', action: 'Allow' },
-  { id: 'notifications', title: 'Allow notifications', help: 'So order offers can reach you', action: 'Allow' },
-  { id: 'battery', title: 'Turn off battery saving', help: 'For Momu Rider only. Find Momu Rider, choose “Don’t optimise”', action: 'Open' },
+  { id: 'location', title: 'Allow location', help: 'Used only while Available or on a Momu order', action: 'Allow', icon: 'map-marker-outline' },
+  { id: 'notifications', title: 'Allow notifications', help: 'So order offers can reach you', action: 'Allow', icon: 'bell-outline' },
+  { id: 'battery', title: 'Turn off battery saving', help: 'For Momu Rider only. Find Momu Rider, choose “Don’t optimise”', action: 'Open', icon: 'battery-heart-variant' },
   {
     id: 'autostart',
     title: 'Allow auto-start',
     help: 'Xiaomi, Realme, Vivo, Oppo: Settings → Apps → Momu Rider → Auto-start on. Samsung: Battery → “Never sleeping apps”',
     action: 'I did this',
+    icon: 'rocket-launch-outline',
   },
-  { id: 'sound', title: 'Test the offer sound', help: 'Turn the volume up: this is how a new Momu order sounds', action: 'Play' },
+  { id: 'sound', title: 'Test the offer sound', help: 'Turn the volume up: this is how a new Momu order sounds', action: 'Play', icon: 'volume-high' },
 ];
 
 /**
@@ -101,9 +103,12 @@ export function SetupScreen({ onDone, onBack }: { onDone: () => void; onBack?: (
     <Screen header={<TopBar title="Get ready to ride" onBack={onBack} />}>
       {me.data && (
         <Card style={{ backgroundColor: verified ? colors.greenTint : colors.amberTint }}>
-          <Text style={[st.kycTitle, { color: verified ? colors.deepGreen : colors.amberInk }]}>
-            {verified ? 'Documents verified ✓' : me.data.kycStatus === 'rejected' ? 'Documents not accepted' : 'Documents being checked'}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Icon name={verified ? 'shield-check' : me.data.kycStatus === 'rejected' ? 'shield-alert-outline' : 'shield-search'} size={26} color={verified ? colors.deepGreen : colors.amberInk} />
+            <Text style={[st.kycTitle, { color: verified ? colors.deepGreen : colors.amberInk }]}>
+              {verified ? 'Documents verified' : me.data.kycStatus === 'rejected' ? 'Documents not accepted' : 'Documents being checked'}
+            </Text>
+          </View>
           <Body style={{ color: verified ? colors.deepGreen : colors.amberInk, fontSize: 13 }}>
             {verified
               ? 'Momu has checked your papers. You can go Available.'
@@ -119,21 +124,19 @@ export function SetupScreen({ onDone, onBack }: { onDone: () => void; onBack?: (
 
       <Body>Phone settings, so offers reach you even while the Zomato app is open:</Body>
 
-      {STEPS.map((step, i) => {
+      {STEPS.map((step) => {
         const ok = done[step.id];
         const notHere = !onAndroid && (step.id === 'battery' || step.id === 'autostart');
         return (
           <Card key={step.id} style={st.step}>
-            <View style={[st.mark, ok ? st.markOk : null]}>
-              <Text style={[st.markText, ok ? { color: '#FFFFFF' } : null]}>{ok ? '✓' : String(i + 1)}</Text>
-            </View>
+            <IconBadge name={step.icon} bg={ok ? colors.greenTint : colors.background} color={ok ? colors.deepGreen : colors.muted} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={st.stepTitle}>{step.title}</Text>
               <Body muted style={{ fontSize: 12, lineHeight: 16 }}>
                 {notHere ? 'Only needed on Android phones' : onWeb && step.id === 'notifications' ? 'Not needed in the web preview' : step.help}
               </Body>
             </View>
-            {!ok && <Button label={step.action} onPress={() => void act(step)} style={st.stepButton} />}
+            {ok ? <Icon name="check-circle" size={26} color={colors.green} /> : <Button label={step.action} small onPress={() => void act(step)} style={st.stepButton} />}
           </Card>
         );
       })}
@@ -153,17 +156,6 @@ export function SetupScreen({ onDone, onBack }: { onDone: () => void; onBack?: (
 const st = StyleSheet.create({
   kycTitle: { fontFamily: font.bold, fontSize: 16 },
   step: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  mark: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    borderWidth: 2,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  markOk: { backgroundColor: colors.green, borderColor: colors.green },
-  markText: { fontFamily: font.bold, fontSize: 13, color: colors.muted },
   stepTitle: { fontFamily: font.semibold, fontSize: 14, color: colors.ink },
-  stepButton: { minHeight: 40, paddingHorizontal: 12, borderRadius: radius.sm },
+  stepButton: { minHeight: 40, paddingHorizontal: 14, borderRadius: radius.pill },
 });

@@ -31,6 +31,10 @@ export interface Heading {
 export interface Area {
   id: string;
   name: string;
+  /** Centre and size, to draw the area on the map. */
+  lat: number;
+  lng: number;
+  radiusM: number;
 }
 
 /** An order offer (doc 03 R-OFFER-01). */
@@ -45,8 +49,8 @@ export interface Offer {
   itemCount: number;
   /** Minutes until the food is ready; 0 = ready now; null = not known. */
   readyInMin: number | null;
-  shop: { name: string; addressText: string; riderMeters: number };
-  drop: { line: string; area: string | null; tripMeters: number | null };
+  shop: { name: string; addressText: string; riderMeters: number; lat: number | null; lng: number | null };
+  drop: { line: string; area: string | null; tripMeters: number | null; lat: number | null; lng: number | null };
 }
 
 /** An order the rider has accepted and not yet delivered (doc 03 section 5.4). */

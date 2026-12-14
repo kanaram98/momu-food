@@ -48,3 +48,20 @@ export async function currentLocation(near?: LatLng | null): Promise<{ fix: Fix 
     return { error: 'Could not find your location. Turn on GPS and try again' };
   }
 }
+
+/**
+ * Where to put the rider's dot on the map, without asking for permission (Home opens
+ * quietly). Test builds with "pretend" on: the test place. Otherwise the phone's last known
+ * position, or null if location was never allowed.
+ */
+export async function knownLocation(near?: LatLng | null): Promise<LatLng | null> {
+  if (testLocationOn()) return near ?? TEST_LOCATION;
+  try {
+    const perm = await Location.getForegroundPermissionsAsync();
+    if (perm.status !== 'granted') return null;
+    const pos = (await Location.getLastKnownPositionAsync()) ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+    return { lat: pos.coords.latitude, lng: pos.coords.longitude };
+  } catch {
+    return null;
+  }
+}

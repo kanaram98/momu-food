@@ -26,7 +26,7 @@ const OFFER = {
       acceptedAt: true,
       readyAt: true,
       items: { select: { qty: true } },
-      shop: { select: { name: true, addressText: true } },
+      shop: { select: { name: true, addressText: true, lat: true, lng: true } },
     },
   },
 } satisfies Prisma.DispatchOfferSelect;
@@ -163,7 +163,7 @@ export class RiderWorkService {
 
   /** The "Heading to" choices. */
   async areas() {
-    return (await activeAreas(this.prisma)).map((a) => ({ id: a.id, name: a.name }));
+    return (await activeAreas(this.prisma)).map((a) => ({ id: a.id, name: a.name, lat: a.center.lat, lng: a.center.lng, radiusM: a.radiusM }));
   }
 }
 
@@ -182,8 +182,9 @@ function offerView(o: OfferRow, areas: DispatchArea[], now: Date) {
     cashToCollectPaise: order.paymentMethod === 'cod' ? order.grandTotalPaise : 0,
     itemCount: itemCount(order.items),
     readyInMin: readyInMin(order, now),
-    shop: { name: order.shop.name, addressText: order.shop.addressText, riderMeters: o.riderMeters },
-    drop: { line: drop.line ?? '', area: dropArea(order, areas), tripMeters: order.tripMeters },
+    // Map points for the offer's little route map.
+    shop: { name: order.shop.name, addressText: order.shop.addressText, riderMeters: o.riderMeters, lat: order.shop.lat, lng: order.shop.lng },
+    drop: { line: drop.line ?? '', area: dropArea(order, areas), tripMeters: order.tripMeters, lat: order.dropLat, lng: order.dropLng },
   };
 }
 
