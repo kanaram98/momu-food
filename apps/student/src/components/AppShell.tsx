@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from 'react-router';
+import { Link, NavLink, Outlet } from 'react-router';
 import { useAddressInUse } from '../queries';
 import { LABEL_TEXT } from './ui';
 
@@ -19,13 +19,13 @@ export function AppShell() {
         <span className="brand">
           Momu <span>Foods</span>
         </span>
-        {/* Doc 01 S-ADDR-02: the address in use. Tapping it to switch or add comes in Phase S1. */}
-        <div className="deliver-to">
+        {/* Doc 01 S-ADDR-02: the address in use; tap to switch or add. */}
+        <Link to={a ? '/addresses' : '/addresses/new?back=/'} className="deliver-to">
           <span className="deliver-label">Deliver to</span>
           <span className="deliver-line">
-            {address.isPending ? '…' : a ? `${LABEL_TEXT[a.label]} · ${a.addressLine}` : 'No address yet'}
+            {address.isPending ? '…' : a ? `${LABEL_TEXT[a.label]} · ${a.addressLine}` : 'Add an address'} ▾
           </span>
-        </div>
+        </Link>
       </header>
 
       <main className="content">

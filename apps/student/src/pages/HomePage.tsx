@@ -59,7 +59,9 @@ export function HomePage() {
       </div>
 
       {!address.isPending && !address.data && (
-        <p className="banner amber">Add a delivery address to see delivery times for your place.</p>
+        <Link to="/addresses/new?back=/" className="banner amber link-banner">
+          Add a delivery address to see delivery times for your place →
+        </Link>
       )}
 
       {searching ? (

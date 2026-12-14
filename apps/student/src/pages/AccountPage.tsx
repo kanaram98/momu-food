@@ -1,17 +1,19 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { logout } from '../api';
 import { ProfileForm } from '../components/ProfileForm';
-import { ErrorBox, LABEL_TEXT, Spinner } from '../components/ui';
+import { ErrorBox, Spinner } from '../components/ui';
 import { useAddresses, useProfile, useUpdateProfile } from '../queries';
 
 /**
- * Account: profile (edit name, second phone, language: doc 01 S-AUTH-04), saved addresses
- * and log out. Adding and editing addresses on a map (S-ADDR-01) comes in the next step.
+ * Account: profile (edit name, second phone, language: doc 01 S-AUTH-04), a link to the saved
+ * addresses, and log out.
  */
 export function AccountPage() {
   const profile = useProfile();
   const update = useUpdateProfile();
   const addresses = useAddresses();
+  const count = addresses.data?.length ?? 0;
   const [editing, setEditing] = useState(false);
 
   return (
@@ -62,28 +64,15 @@ export function AccountPage() {
         </div>
       )}
 
-      <h3>Saved addresses</h3>
-      {addresses.isPending ? (
-        <Spinner />
-      ) : addresses.error ? (
-        <ErrorBox error={addresses.error} />
-      ) : addresses.data.length === 0 ? (
-        <p className="empty">No saved addresses yet. You will add one at your first order.</p>
-      ) : (
-        <div className="cards">
-          {addresses.data.map((a) => (
-            <div key={a.id} className="card stack address-card">
-              <div className="row between">
-                <span className="pill">{LABEL_TEXT[a.label]}</span>
-                {a.isDefault && <span className="pill on">In use</span>}
-              </div>
-              <strong>{a.addressLine}</strong>
-              {a.landmark && <span className="small muted">Near {a.landmark}</span>}
-              {a.note && <span className="note">Note for the rider: {a.note}</span>}
-            </div>
-          ))}
-        </div>
-      )}
+      <Link to="/addresses" className="card row between link-card">
+        <span>
+          <strong>My addresses</strong>
+          <span className="small muted block">
+            {addresses.isPending ? '…' : count === 0 ? 'None saved yet' : `${count} saved`}
+          </span>
+        </span>
+        <span aria-hidden>→</span>
+      </Link>
 
       <button className="btn danger" onClick={() => void logout()}>
         Log out

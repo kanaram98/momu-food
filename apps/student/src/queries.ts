@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { SEARCH_MIN_LETTERS, type LatLng, type ProfileInput } from '@momu/shared';
+import { SEARCH_MIN_LETTERS, type AddressInput, type LatLng, type ProfileInput } from '@momu/shared';
 import { api } from './api';
-import type { Address, Profile, SearchResult, ShopListItem, ShopMenu } from './types';
+import type { Address, Profile, SearchResult, ShopListItem, ShopMenu, Zone } from './types';
 
 /** All API reads and writes of the student app, in one place. */
 
@@ -27,7 +27,7 @@ export const useUpdateProfile = () =>
 /** Saved addresses, the default one first. */
 export const useAddresses = () => useQuery({ queryKey: ['addresses'], queryFn: () => api<Address[]>('/addresses') });
 
-/** The address in use: the default one (choosing another on Home comes later in Phase S1). */
+/** The address in use: the default one (switched on the My addresses screen). */
 export const useAddressInUse = () => {
   const q = useAddresses();
   return { ...q, data: q.data?.find((a) => a.isDefault) ?? q.data?.[0] ?? null };
@@ -65,3 +65,35 @@ export const useSearch = (text: string, pin: LatLng | null | undefined, enabled 
     staleTime: 30_000,
   });
 };
+
+/** Where Momu delivers (doc 05 "zones"). Rarely changes, so it is kept for an hour. */
+export const useZones = () =>
+  useQuery({ queryKey: ['zones'], queryFn: () => api<Zone[]>('/zones'), staleTime: 60 * 60 * 1000 });
+
+/**
+ * An address write. Afterwards the addresses, and everything worked out for the address in
+ * use (shops, menus, search), are fetched again.
+ */
+function useAddressWrite<TVars>(fn: (v: TVars) => Promise<unknown>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () =>
+      Promise.all(['addresses', 'shops', 'shop', 'search'].map((k) => qc.invalidateQueries({ queryKey: [k] }))),
+  });
+}
+
+/** Add (no id) or edit (with id) an address (S-ADDR-01). */
+export const useSaveAddress = () =>
+  useAddressWrite(({ id, ...body }: AddressInput & { id?: string }) =>
+    id
+      ? api<Address>(`/addresses/${id}`, { method: 'PUT', body })
+      : api<Address>('/addresses', { method: 'POST', body }),
+  );
+
+/** Use this address (make it the default, S-ADDR-02). */
+export const useSetDefaultAddress = () =>
+  useAddressWrite((id: string) => api<Address[]>(`/addresses/${id}/default`, { method: 'POST' }));
+
+export const useDeleteAddress = () =>
+  useAddressWrite((id: string) => api<Address[]>(`/addresses/${id}`, { method: 'DELETE' }));
