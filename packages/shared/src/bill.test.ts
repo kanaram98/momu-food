@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { calculateBill } from './bill';
-import { formatINR, rupees } from './money';
+import { formatINR, formatRupees, rupees } from './money';
 
 describe('calculateBill', () => {
   it('matches the cart prototype: ₹250 food + ₹15 packing = ₹307.75', () => {
@@ -20,5 +20,13 @@ describe('calculateBill', () => {
   it('matches the item-change refund: ₹190 food, no packing = ₹229.00', () => {
     const bill = calculateBill({ items: [{ price: rupees(190), qty: 1 }], packaging: 0 });
     expect(formatINR(bill.total)).toBe('₹229.00');
+  });
+});
+
+describe('formatRupees', () => {
+  it('groups Indian style and drops empty paise', () => {
+    expect(formatRupees(500_000)).toBe('₹5,000');
+    expect(formatRupees(1_234_550)).toBe('₹12,345.50');
+    expect(formatRupees(30_000)).toBe('₹300');
   });
 });

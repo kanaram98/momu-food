@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { addressInputSchema, ADDRESS_LABELS, insideAnyZone, type AddressLabel, type LatLng } from '@momu/shared';
 import { errorText } from '../api';
 import { PinMap, type MapTarget } from '../components/map/PinMap';
-import { ErrorBox, LABEL_TEXT, Spinner } from '../components/ui';
+import { backPath, ErrorBox, LABEL_TEXT, Spinner } from '../components/ui';
 import { useAddresses, useSaveAddress, useZones } from '../queries';
 import type { Address, Zone } from '../types';
 
@@ -52,7 +52,7 @@ function AddressForm({
 }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const back = params.get('back') ?? '/addresses'; // where to go after saving
+  const back = backPath(params.get('back'), '/addresses'); // where to go after saving
   const save = useSaveAddress();
 
   const [label, setLabel] = useState<AddressLabel>(existing?.label ?? 'hostel');

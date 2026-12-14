@@ -110,7 +110,36 @@ GET {{api}}/shops?lat=27.1779&lng=75.9552
 ###
 GET {{api}}/shops/paste-shop-id?lat=27.1779&lng=75.9552
 
-### Place an order (change idempotencyKey for each new order). The shop has 3 minutes to answer.
+### Check a cart: the server's bill and what stops the order (shop closed, out of stock, limits).
+### Saves nothing. addressId is optional (adds the zone and distance checks).
+POST {{api}}/orders/quote
+Authorization: Bearer {{student}}
+Content-Type: application/json
+
+{
+  "shopId": "paste-shop-id",
+  "items": [{ "menuItemId": "paste-item-id", "qty": 2 }],
+  "addressId": "paste-address-id"
+}
+
+### Place an order to a saved address (what the student app sends). expectedTotalPaise is the
+### total from the quote: if the bill changed since, the answer is 409 "Prices changed".
+POST {{api}}/orders
+Authorization: Bearer {{student}}
+Content-Type: application/json
+
+{
+  "shopId": "paste-shop-id",
+  "items": [{ "menuItemId": "paste-item-id", "qty": 1 }],
+  "paymentMethod": "cod",
+  "idempotencyKey": "my-test-order-2",
+  "addressId": "paste-address-id",
+  "expectedTotalPaise": 17125,
+  "note": "Less spicy"
+}
+
+### Place an order to a typed address (scripts and tests). Change idempotencyKey for each new order.
+### The shop has 3 minutes to answer.
 POST {{api}}/orders
 Authorization: Bearer {{student}}
 Content-Type: application/json
@@ -124,8 +153,12 @@ Content-Type: application/json
   "note": "Less spicy"
 }
 
-### My orders
+### My orders. deliveryCode is shown while an order is on its way.
 GET {{api}}/orders
+Authorization: Bearer {{student}}
+
+### Cancel (free, only before the shop accepts)
+POST {{api}}/orders/paste-order-id/cancel
 Authorization: Bearer {{student}}
 
 ### Search shop and dish names (at least 2 letters), only shops that deliver to the pin

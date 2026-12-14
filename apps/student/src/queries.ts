@@ -1,7 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { SEARCH_MIN_LETTERS, type AddressInput, type LatLng, type ProfileInput } from '@momu/shared';
+import {
+  isFinished,
+  SEARCH_MIN_LETTERS,
+  type AddressInput,
+  type LatLng,
+  type PlaceOrderInput,
+  type ProfileInput,
+  type QuoteInput,
+} from '@momu/shared';
 import { api } from './api';
-import type { Address, Profile, SearchResult, ShopListItem, ShopMenu, Zone } from './types';
+import type { Address, Order, Profile, Quote, SearchResult, ShopListItem, ShopMenu, Zone } from './types';
 
 /** All API reads and writes of the student app, in one place. */
 
@@ -97,3 +105,58 @@ export const useSetDefaultAddress = () =>
 
 export const useDeleteAddress = () =>
   useAddressWrite((id: string) => api<Address[]>(`/addresses/${id}`, { method: 'DELETE' }));
+
+// ---------- Cart and orders (Phase S2) ----------
+
+/**
+ * The cart's bill and problems from the server (S-CART-02, 03). Asked again when the cart or
+ * address changes, when the student comes back to the app, and every 30 seconds.
+ */
+export const useQuote = (input: QuoteInput | null) =>
+  useQuery({
+    queryKey: ['quote', input],
+    queryFn: () => api<Quote>('/orders/quote', { method: 'POST', body: input }),
+    enabled: !!input,
+    refetchInterval: 30_000,
+    placeholderData: (prev) => prev, // keep the old bill on screen while a new one loads
+  });
+
+/** Place the order. Afterwards the orders list and the shop (open orders) are fetched again. */
+export const usePlaceOrder = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: PlaceOrderInput) => api<Order>('/orders', { method: 'POST', body }),
+    onSuccess: (order) => {
+      qc.setQueryData(['order', order.id], order);
+      return Promise.all(['orders', 'addresses', 'shops'].map((k) => qc.invalidateQueries({ queryKey: [k] })));
+    },
+  });
+};
+
+/** My orders, newest first. Refreshed while any is on its way. */
+export const useOrders = () =>
+  useQuery({
+    queryKey: ['orders'],
+    queryFn: () => api<Order[]>('/orders'),
+    refetchInterval: (q) => (q.state.data?.some((o) => !isFinished(o.status)) ? 15_000 : false),
+  });
+
+/** One order. Refreshed every 10 seconds until it is finished (live push comes later). */
+export const useOrder = (id: string) =>
+  useQuery({
+    queryKey: ['order', id],
+    queryFn: () => api<Order>(`/orders/${id}`),
+    refetchInterval: (q) => (q.state.data && isFinished(q.state.data.status) ? false : 10_000),
+  });
+
+/** Free cancel before the shop accepts. */
+export const useCancelOrder = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api<Order>(`/orders/${id}/cancel`, { method: 'POST' }),
+    onSuccess: (order) => {
+      qc.setQueryData(['order', order.id], order);
+      return Promise.all(['orders', 'addresses'].map((k) => qc.invalidateQueries({ queryKey: [k] })));
+    },
+  });
+};
