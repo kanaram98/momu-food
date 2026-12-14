@@ -13,3 +13,8 @@ export const LABEL_TEXT: Record<AddressLabel, string> = {
   home: 'Home',
   other: 'Other',
 };
+
+/** Green or brown dot, like on Indian food packets. */
+export const VegDot = ({ veg }: { veg: boolean }) => (
+  <span className={veg ? 'veg-dot veg' : 'veg-dot nonveg'} title={veg ? 'Veg' : 'Non-veg'} />
+);

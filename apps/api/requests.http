@@ -104,8 +104,11 @@ Content-Type: application/json
 ### Shop list, then one shop's menu (no login needed)
 GET {{api}}/shops
 
+### Shop list for an address pin: only shops within 10 km, with delivery time, fastest first
+GET {{api}}/shops?lat=27.1779&lng=75.9552
+
 ###
-GET {{api}}/shops/paste-shop-id
+GET {{api}}/shops/paste-shop-id?lat=27.1779&lng=75.9552
 
 ### Place an order (change idempotencyKey for each new order). The shop has 3 minutes to answer.
 POST {{api}}/orders

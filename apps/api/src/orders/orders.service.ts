@@ -4,15 +4,19 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { calculateBill, distanceMeters, roadMeters, SHOP_ACTIVE_STATUSES, type PlaceOrderInput } from '@momu/shared';
+import {
+  calculateBill,
+  distanceMeters,
+  MAX_DELIVERY_METERS,
+  roadMeters,
+  SHOP_ACTIVE_STATUSES,
+  type PlaceOrderInput,
+} from '@momu/shared';
 import { Prisma } from '../generated/prisma/client';
 import { digits, sha256 } from '../common/hash';
 import { PrismaService } from '../prisma/prisma.service';
 import { nextOrderNo } from './order-number';
 import { OrderStatusService } from './order-status.service';
-
-/** Momu delivers within about 10 km of a shop (doc 00: the 10 km area around Achrol). */
-const MAX_DROP_METERS = 10_000;
 
 /** What the student app sees about an order. */
 const STUDENT_ORDER = {
@@ -74,7 +78,7 @@ export class OrdersService {
     // Distance from the shop to the student's pin: used for rider pay and offers.
     const pin = input.drop.pin;
     const shopPoint = shop.lat != null && shop.lng != null ? { lat: shop.lat, lng: shop.lng } : null;
-    if (shopPoint && distanceMeters(shopPoint, pin) > MAX_DROP_METERS) {
+    if (shopPoint && distanceMeters(shopPoint, pin) > MAX_DELIVERY_METERS) {
       throw new BadRequestException(`This address is too far from ${shop.name}. Momu delivers within 10 km`);
     }
     const tripMeters = shopPoint ? roadMeters(shopPoint, pin) : null;

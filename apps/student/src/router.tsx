@@ -5,6 +5,7 @@ import { AccountPage } from './pages/AccountPage';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { OrdersPage } from './pages/OrdersPage';
+import { ShopPage } from './pages/ShopPage';
 
 /** Screens that need a login: without a saved token, go to /login. */
 function RequireLogin() {
@@ -17,6 +18,7 @@ const routes: RouteObject[] = [
     element: <RequireLogin />,
     children: [
       { index: true, element: <HomePage /> },
+      { path: 'shops/:id', element: <ShopPage /> },
       { path: 'orders', element: <OrdersPage /> },
       { path: 'account', element: <AccountPage /> },
     ],

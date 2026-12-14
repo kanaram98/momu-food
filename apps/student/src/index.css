@@ -15,6 +15,8 @@
   --border: #c9d3cc;
   --red: #b42318;
   --red-tint: #fbe4e1;
+  --veg: #1e8a4c;
+  --nonveg: #9a3412;
   --font-title: 'Baloo 2', sans-serif;
   --font-body: Inter, sans-serif;
   --nav-h: 64px;
@@ -63,6 +65,9 @@ p { margin: 0; }
 .row { display: flex; align-items: center; }
 .row.between { justify-content: space-between; gap: 8px; }
 .stack { display: flex; flex-direction: column; gap: 10px; }
+.stack.tight { gap: 4px; }
+.grow { flex: 1; min-width: 0; }
+.back { color: var(--green); font-weight: 600; font-size: 14px; }
 .muted { color: var(--muted); }
 .small { font-size: 13px; }
 .hint { font-size: 13px; color: var(--muted); }
@@ -106,3 +111,31 @@ p { margin: 0; }
 .phone-input span { padding: 0 12px; color: var(--muted); border-right: 1px solid var(--line); }
 .phone-input input { flex: 1; border: 0; padding: 12px; outline: none; min-width: 0; letter-spacing: 1px; }
 .otp-input { font-size: 22px; letter-spacing: 8px; text-align: center; }
+
+/* ---------- Shops and menus ---------- */
+.shop-card { display: flex; gap: 12px; align-items: flex-start; }
+.shop-card.closed { opacity: 0.55; }
+.shop-photo {
+  flex: none; width: 64px; height: 64px; border-radius: 10px; display: grid; place-items: center;
+  background: var(--green-tint); color: var(--deep-green); font-family: var(--font-title); font-size: 28px; font-weight: 700;
+}
+.closed-text { color: var(--red); font-weight: 600; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag { font-size: 12px; padding: 2px 8px; border-radius: 6px; background: var(--line); color: var(--muted); }
+.tag.strong { background: var(--deep-green); color: #fff; font-weight: 600; }
+.tag.veg { background: var(--green-tint); color: var(--veg); font-weight: 600; }
+.tag.amber { background: var(--amber-tint); color: var(--amber-ink); font-weight: 600; }
+
+.card.list { padding: 0 14px; }
+.item-row { display: flex; align-items: flex-start; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.item-row:last-child { border-bottom: 0; }
+.item-row .veg-dot { margin-top: 4px; }
+.item-row.out .grow { opacity: 0.5; }
+.item-name { font-weight: 600; }
+.item-price { margin-top: 4px; font-weight: 600; }
+.out-text { color: var(--red); font-weight: 600; white-space: nowrap; }
+
+.veg-dot { flex: none; display: inline-block; width: 12px; height: 12px; border: 1.5px solid; border-radius: 2px; position: relative; }
+.veg-dot::after { content: ''; position: absolute; inset: 2px; border-radius: 50%; background: currentColor; }
+.veg-dot.veg { color: var(--veg); }
+.veg-dot.nonveg { color: var(--nonveg); }
