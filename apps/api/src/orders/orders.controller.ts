@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common';
-import { placeOrderSchema, type PlaceOrderInput } from '@momu/shared';
+import { placeOrderSchema, quoteSchema, type PlaceOrderInput, type QuoteInput } from '@momu/shared';
 import { AuthGuard } from '../auth/auth.guard';
 import type { AuthUser } from '../auth/auth.types';
 import { CurrentUser, Roles } from '../auth/decorators';
@@ -12,6 +12,11 @@ import { OrdersService } from './orders.service';
 @Roles('student')
 export class OrdersController {
   constructor(private readonly orders: OrdersService) {}
+
+  @Post('quote') // POST /v1/orders/quote  (the cart's bill and problems; saves nothing)
+  quote(@CurrentUser() user: AuthUser, @Body(new ZodValidationPipe(quoteSchema)) body: QuoteInput) {
+    return this.orders.quote(user.id, body);
+  }
 
   @Post() // POST /v1/orders
   place(@CurrentUser() user: AuthUser, @Body(new ZodValidationPipe(placeOrderSchema)) body: PlaceOrderInput) {

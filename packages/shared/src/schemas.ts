@@ -97,25 +97,50 @@ export type RejectOrderInput = z.infer<typeof rejectOrderSchema>;
 
 // ---------- Student app: placing an order ----------
 
-export const placeOrderSchema = z.object({
+/** Cart lines: quantity 1-50 each (doc 01 S-CART-02), each item once. */
+const cartItemsSchema = z
+  .array(z.object({ menuItemId: z.uuid(), qty: z.number().int().min(1).max(50) }))
+  .min(1, 'The cart is empty')
+  .max(30)
+  .refine((list) => new Set(list.map((i) => i.menuItemId)).size === list.length, 'Each item once; use qty');
+
+/** The cart, checked against the live menu: the server gives back the bill (S-CART-02, 03). */
+export const quoteSchema = z.object({
   shopId: z.uuid(),
-  items: z
-    .array(z.object({ menuItemId: z.uuid(), qty: z.number().int().min(1).max(50) }))
-    .min(1)
-    .max(30)
-    .refine((list) => new Set(list.map((i) => i.menuItemId)).size === list.length, 'Each item once; use qty'),
-  paymentMethod: z.literal('cod'), // online payments come in Phase 5
-  /** A new random id per checkout; tapping "Place order" twice sends the same one. */
-  idempotencyKey: z.string().min(8).max(64),
-  drop: z.object({
-    line: z.string().trim().min(5).max(200),
-    landmark: z.string().trim().max(100).optional(),
-    riderNote: z.string().trim().max(200).optional(),
-    /** The map pin: the exact place to meet the rider (required, doc 01). */
-    pin: latLngSchema,
-  }),
-  note: z.string().trim().max(200).optional(),
+  items: cartItemsSchema,
+  /** The saved address it goes to (for the zone check and, later, the fee by distance). */
+  addressId: z.uuid().optional(),
 });
+export type QuoteInput = z.infer<typeof quoteSchema>;
+
+export const placeOrderSchema = z
+  .object({
+    shopId: z.uuid(),
+    items: cartItemsSchema,
+    paymentMethod: z.literal('cod'), // online payments come in Phase 5
+    /** A new random id per checkout; tapping "Place order" twice sends the same one. */
+    idempotencyKey: z.string().min(8).max(64),
+    /** The student app sends a saved address; the server copies it onto the order. */
+    addressId: z.uuid().optional(),
+    /** Typed address, for scripts and tests without saved addresses. */
+    drop: z
+      .object({
+        line: z.string().trim().min(5).max(200),
+        landmark: z.string().trim().max(100).optional(),
+        riderNote: z.string().trim().max(200).optional(),
+        /** The map pin: the exact place to meet the rider (required, doc 01). */
+        pin: latLngSchema,
+      })
+      .optional(),
+    /** Cooking note for the shop (S-CART-04). */
+    note: z.string().trim().max(200).optional(),
+    /** The total the student saw. If the bill changed since, the order is refused (S-PAY-03). */
+    expectedTotalPaise: z.number().int().min(0).optional(),
+  })
+  .refine((o) => (o.addressId === undefined) !== (o.drop === undefined), {
+    message: 'Send one address: a saved one (addressId) or a typed one (drop)',
+    path: ['addressId'],
+  });
 export type PlaceOrderInput = z.infer<typeof placeOrderSchema>;
 
 // ---------- Student app: profile (doc 01 S-AUTH-03, 04) ----------

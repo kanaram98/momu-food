@@ -104,3 +104,28 @@ describe('profile', () => {
     expect(profileSetupSchema.safeParse({ name: 'Rohit', acceptTerms: true }).success).toBe(true);
   });
 });
+
+describe('placeOrderSchema with a saved address', () => {
+  const base = {
+    shopId: '7f0b8f0e-2c5d-4f7a-9a52-6a1d2c1b9f10',
+    items: [{ menuItemId: '0b1f8f0e-2c5d-4f7a-9a52-6a1d2c1b9f11', qty: 2 }],
+    paymentMethod: 'cod',
+    idempotencyKey: 'test-12345',
+  };
+  const addressId = '1a2b8f0e-2c5d-4f7a-9a52-6a1d2c1b9f12';
+  const drop = { line: 'Room 12, Gate 2', pin: { lat: 27.17, lng: 75.96 } };
+
+  it('takes a saved address or a typed one, but not both or neither', () => {
+    expect(placeOrderSchema.safeParse({ ...base, addressId }).success).toBe(true);
+    expect(placeOrderSchema.safeParse({ ...base, drop }).success).toBe(true);
+    expect(placeOrderSchema.safeParse({ ...base, addressId, drop }).success).toBe(false);
+    expect(placeOrderSchema.safeParse(base).success).toBe(false);
+  });
+
+  it('limits the cooking note to 200 characters and quantities to 1-50', () => {
+    expect(placeOrderSchema.safeParse({ ...base, addressId, note: 'x'.repeat(201) }).success).toBe(false);
+    expect(
+      placeOrderSchema.safeParse({ ...base, addressId, items: [{ ...base.items[0], qty: 51 }] }).success,
+    ).toBe(false);
+  });
+});

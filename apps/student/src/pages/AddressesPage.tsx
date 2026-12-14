@@ -1,15 +1,18 @@
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { MAX_ADDRESSES } from '@momu/shared';
 import { errorText } from '../api';
-import { ErrorBox, LABEL_TEXT, Spinner } from '../components/ui';
+import { backPath, ErrorBox, LABEL_TEXT, Spinner } from '../components/ui';
 import { useAddresses, useDeleteAddress, useSetDefaultAddress } from '../queries';
 
 /**
  * My addresses (doc 01 S-ADDR-01, 02): opened by tapping "Deliver to" at the top. Switch the
  * address in use, add, edit or delete. An address used by an order on the way can't be deleted.
+ * Opened from the cart with ?back=/cart, choosing an address goes back there.
  */
 export function AddressesPage() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const back = backPath(params.get('back'), '/');
   const addresses = useAddresses();
   const use = useSetDefaultAddress();
   const remove = useDeleteAddress();
@@ -22,6 +25,11 @@ export function AddressesPage() {
 
   return (
     <section className="stack">
+      {back !== '/' && (
+        <Link to={back} className="back">
+          ← Back
+        </Link>
+      )}
       <h2>My addresses</h2>
       <p className="hint">Shops, delivery times and fees are worked out for the address in use.</p>
 
@@ -46,7 +54,7 @@ export function AddressesPage() {
                     type="button"
                     className="btn small primary"
                     disabled={busy}
-                    onClick={() => use.mutate(a.id, { onSuccess: () => navigate('/') })}
+                    onClick={() => use.mutate(a.id, { onSuccess: () => navigate(back) })}
                   >
                     Deliver here
                   </button>
@@ -75,7 +83,7 @@ export function AddressesPage() {
       {full ? (
         <p className="hint">You have {MAX_ADDRESSES} addresses, the most you can save. Delete one to add another.</p>
       ) : (
-        <Link to="/addresses/new" className="btn primary">
+        <Link to={back === '/' ? '/addresses/new' : `/addresses/new?back=${encodeURIComponent(back)}`} className="btn primary">
           + Add an address
         </Link>
       )}

@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router';
-import { formatINR } from '@momu/shared';
+import { AddToCart, money } from '../components/cart';
 import { ShopTags, shopClosedText } from '../components/ShopTags';
 import { ErrorBox, Spinner, Switch, VegDot } from '../components/ui';
 import { useVegOnly } from '../prefs';
@@ -8,7 +8,7 @@ import { useAddressInUse, useShop } from '../queries';
 /**
  * Shop menu page (doc 01 S-BRW-04): name, state, delivery time and fee, then the menu by
  * category. Out-of-stock items are greyed. With Veg only on (S-BRW-03), non-veg dishes are
- * hidden. Adding to the cart comes in Phase S2.
+ * hidden. In-stock items have Add / − + while the shop takes orders (S-CART-01).
  */
 export function ShopPage() {
   const { id = '' } = useParams();
@@ -60,16 +60,18 @@ export function ShopPage() {
                 <div className="grow">
                   <div className="item-name">{i.name}</div>
                   {i.description && <div className="small muted">{i.description}</div>}
-                  <div className="item-price">{formatINR(i.pricePaise).replace('.00', '')}</div>
+                  <div className="item-price">{money(i.pricePaise)}</div>
                 </div>
-                {!i.inStock && <span className="small out-text">Out of stock</span>}
+                {!i.inStock ? (
+                  <span className="small out-text">Out of stock</span>
+                ) : (
+                  s.canOrder && <AddToCart shop={s} item={i} />
+                )}
               </div>
             ))}
           </div>
         </div>
       ))}
-
-      <p className="hint">Ordering comes in the next step. For now you can look at the menu.</p>
     </section>
   );
 }

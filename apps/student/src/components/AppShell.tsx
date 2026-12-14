@@ -1,5 +1,7 @@
-import { Link, NavLink, Outlet } from 'react-router';
+import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import { useCart } from '../cart';
 import { useAddressInUse } from '../queries';
+import { CartBar } from './cart';
 import { LABEL_TEXT } from './ui';
 
 const TABS = [
@@ -12,9 +14,12 @@ const TABS = [
 export function AppShell() {
   const address = useAddressInUse();
   const a = address.data;
+  const { pathname } = useLocation();
+  const cart = useCart();
+  const showCartBar = !!cart && (pathname === '/' || pathname.startsWith('/shops/'));
 
   return (
-    <div className="shell">
+    <div className={showCartBar ? 'shell with-cart' : 'shell'}>
       <header className="topbar">
         <span className="brand">
           Momu <span>Foods</span>
@@ -31,6 +36,8 @@ export function AppShell() {
       <main className="content">
         <Outlet />
       </main>
+
+      {showCartBar && <CartBar />}
 
       <nav className="nav">
         {TABS.map((t) => (

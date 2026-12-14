@@ -1,4 +1,4 @@
-import type { AddressLabel, AppLanguage, LatLng } from '@momu/shared';
+import type { AddressLabel, AppLanguage, Bill, LatLng, OrderStatus } from '@momu/shared';
 
 /** What the API sends back. Kept by hand to match apps/api; money is always in paise. */
 
@@ -76,4 +76,56 @@ export interface Zone {
   name: string;
   center: LatLng;
   radiusM: number;
+}
+
+/** The cart checked by the server (doc 01 S-CART-02, 03). Nothing is saved yet. */
+export interface Quote {
+  shop: { id: string; name: string };
+  lines: {
+    menuItemId: string;
+    name: string;
+    isVeg: boolean;
+    unitPaise: number;
+    qty: number;
+    linePaise: number;
+    /** null = can be ordered. */
+    unavailable: 'removed' | 'out_of_stock' | null;
+  }[];
+  bill: Bill;
+  cod: { allowed: true } | { allowed: false; reason: string };
+  /** Shop to the delivery pin by road (estimate), when both are known. */
+  tripMeters: number | null;
+  /** What stops the order now (shop closed, out of stock, limits...). Empty = can be placed. */
+  problems: { code: string; message: string }[];
+  canPlace: boolean;
+}
+
+/** An order as the student sees it. */
+export interface Order {
+  id: string;
+  orderNo: string;
+  status: OrderStatus;
+  paymentMethod: 'cod' | 'online';
+  paymentStatus: string;
+  dropSnapshot: { label?: AddressLabel; line: string; landmark?: string; riderNote?: string; pin: LatLng };
+  tripMeters: number | null;
+  studentNote: string | null;
+  prepMin: number | null;
+  itemsPaise: number;
+  packagingPaise: number;
+  gstFoodPaise: number;
+  deliveryFeePaise: number;
+  deliveryGstPaise: number;
+  platformFeePaise: number;
+  platformGstPaise: number;
+  grandTotalPaise: number;
+  placedAt: string;
+  acceptedAt: string | null;
+  readyAt: string | null;
+  closedAt: string | null;
+  cancelReason: string | null;
+  shop: { id: string; name: string };
+  items: { name: string; isVeg: boolean; unitPaise: number; qty: number; linePaise: number }[];
+  /** The 4-digit code for the rider, while the order is on its way (S-ORD-02). */
+  deliveryCode: string | null;
 }

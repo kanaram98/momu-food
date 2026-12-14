@@ -2,6 +2,10 @@ import type { AddressLabel } from '@momu/shared';
 
 /** Small shared pieces used by several screens. */
 
+/** A "?back=" screen to return to: only paths inside this app, never another website. */
+export const backPath = (value: string | null, fallback: string) =>
+  value && value.startsWith('/') && !value.startsWith('//') ? value : fallback;
+
 export const Spinner = () => <div className="spinner" aria-label="Loading" />;
 
 export const ErrorBox = ({ error }: { error: unknown }) =>

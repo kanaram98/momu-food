@@ -8,5 +8,6 @@ import { ProfileService } from './profile.service';
   imports: [AuthModule], // AuthGuard
   controllers: [ProfileController],
   providers: [ProfileService],
+  exports: [ProfileService], // orders check that the first-time profile is done
 })
 export class ProfileModule {}

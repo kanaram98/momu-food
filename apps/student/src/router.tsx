@@ -5,9 +5,11 @@ import { AppShell } from './components/AppShell';
 import { ErrorBox, Spinner } from './components/ui';
 import { AccountPage } from './pages/AccountPage';
 import { AddressesPage } from './pages/AddressesPage';
+import { CartPage } from './pages/CartPage';
 import { HomePage } from './pages/HomePage';
 import { LegalPage } from './pages/LegalPage';
 import { LoginPage } from './pages/LoginPage';
+import { OrderPage } from './pages/OrderPage';
 import { OrdersPage } from './pages/OrdersPage';
 import { ShopPage } from './pages/ShopPage';
 import { WelcomePage } from './pages/WelcomePage';
@@ -52,7 +54,9 @@ const routes: RouteObject[] = [
     children: [
       { index: true, element: <HomePage /> },
       { path: 'shops/:id', element: <ShopPage /> },
+      { path: 'cart', element: <CartPage /> },
       { path: 'orders', element: <OrdersPage /> },
+      { path: 'orders/:id', element: <OrderPage /> },
       { path: 'account', element: <AccountPage /> },
       { path: 'addresses', element: <AddressesPage /> },
       // The map (Leaflet) is downloaded only when this screen opens, so the rest of the app stays small.
