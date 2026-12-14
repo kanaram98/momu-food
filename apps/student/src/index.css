@@ -64,6 +64,7 @@ p { margin: 0; }
 /* ---------- Building blocks ---------- */
 .row { display: flex; align-items: center; }
 .row.between { justify-content: space-between; gap: 8px; }
+.row.gap { gap: 8px; }
 .stack { display: flex; flex-direction: column; gap: 10px; }
 .stack.tight { gap: 4px; }
 .grow { flex: 1; min-width: 0; }
@@ -89,6 +90,7 @@ p { margin: 0; }
 .btn.primary { background: var(--green); border-color: var(--green); color: #fff; }
 .btn.danger { background: var(--surface); border-color: var(--red); color: var(--red); }
 .btn.link { border: 0; background: none; color: var(--green); padding: 4px 0; min-height: 0; }
+.btn.link.small { font-size: 13px; }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .input {
@@ -139,3 +141,35 @@ p { margin: 0; }
 .veg-dot::after { content: ''; position: absolute; inset: 2px; border-radius: 50%; background: currentColor; }
 .veg-dot.veg { color: var(--veg); }
 .veg-dot.nonveg { color: var(--nonveg); }
+
+/* ---------- Search and filters ---------- */
+.search .input { font-size: 16px; } /* 16px stops phones zooming in on the box */
+.veg-switch { font-weight: 600; font-size: 14px; cursor: pointer; }
+.chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex: none; border: 1px solid var(--border); background: var(--surface); border-radius: 999px;
+  padding: 6px 14px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.chip.on { background: var(--deep-green); border-color: var(--deep-green); color: #fff; }
+
+.switch {
+  position: relative; width: 46px; height: 26px; border-radius: 999px; border: 0; cursor: pointer; flex: none;
+  background: var(--border); transition: background 0.15s;
+}
+.switch .knob {
+  position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff;
+  transition: transform 0.15s; box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+}
+.switch.on { background: var(--veg); }
+.switch.on .knob { transform: translateX(20px); }
+
+/* ---------- Profile ---------- */
+.field.plain { border: 0; margin: 0; padding: 0; min-width: 0; }
+.field.plain legend { padding: 0; margin-bottom: 6px; }
+.segmented { display: inline-flex; align-self: flex-start; background: var(--line); border-radius: 10px; padding: 3px; }
+.segmented button { border: 0; background: none; padding: 7px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; color: var(--muted); }
+.segmented button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
+.tick { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; cursor: pointer; }
+.tick input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--green); flex: none; }
+.tick a { color: var(--green); font-weight: 600; text-decoration: underline; }

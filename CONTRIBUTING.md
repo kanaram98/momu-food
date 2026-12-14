@@ -1,6 +1,6 @@
 # Working on the Momu code
 
-> Build phase. The API and the shop app work. The rider app has login, setup and Home (R1). The student app has login, the tab layout and a read-only list of saved addresses (S0); the admin app is still a skeleton.
+> Build phase. The API and the shop app work. The rider app has login, setup and Home (R1). The student app has login, the first-time profile, the shop list with search and filters, and shop menus (S0, S1); the admin app is still a skeleton.
 
 ## Layout
 

@@ -51,10 +51,20 @@ export class ShopsService {
    */
   async findAll(pin?: LatLng) {
     const shops = await this.prisma.shop.findMany({ where: { status: 'active' }, select: SHOP_FIELDS });
-    const [openOrders, nonVeg] = await Promise.all([this.openOrderCounts(), this.shopsWithNonVeg()]);
+    const [openOrders, menus] = await Promise.all([this.openOrderCounts(), this.menuSummaries()]);
 
     const list = shops
-      .map((s) => ({ ...this.view(s, pin, openOrders.get(s.id) ?? 0), vegOnly: !nonVeg.has(s.id) }))
+      .map((s) => {
+        const menu = menus.get(s.id) ?? { categories: [], hasVeg: false, hasNonVeg: false };
+        return {
+          ...this.view(s, pin, openOrders.get(s.id) ?? 0),
+          vegOnly: menu.hasVeg && !menu.hasNonVeg,
+          /** For the veg-only switch (S-BRW-03): shops with no veg item are hidden. */
+          hasVeg: menu.hasVeg,
+          /** Category names with at least one item, for the category chips (S-BRW-03). */
+          categories: menu.categories,
+        };
+      })
       .filter((s) => s.distanceM === null || s.distanceM <= MAX_DELIVERY_METERS);
 
     // Can order now, then fastest (no time known = after), then by name. Closed shops at the bottom.
@@ -103,6 +113,40 @@ export class ShopsService {
     };
   }
 
+  /**
+   * Search (doc 01 S-BRW-02): shop names and dish names, upper/lower case ignored, only from
+   * shops that deliver to the pin. Shops first, then dishes with their shop.
+   */
+  async search(q: string, pin?: LatLng) {
+    const shops = await this.findAll(pin);
+    const words = q.toLowerCase();
+    const byId = new Map(shops.map((s) => [s.id, s]));
+
+    const items = await this.prisma.menuItem.findMany({
+      where: {
+        shopId: { in: [...byId.keys()] },
+        active: true,
+        category: { active: true },
+        name: { contains: q, mode: 'insensitive' },
+      },
+      select: { id: true, name: true, description: true, pricePaise: true, isVeg: true, inStock: true, shopId: true },
+      take: 50,
+    });
+
+    const dishes = items
+      .map(({ shopId, ...item }) => {
+        const shop = byId.get(shopId)!;
+        return { ...item, shop: { id: shop.id, name: shop.name, canOrder: shop.canOrder, delivery: shop.delivery } };
+      })
+      // Dishes you can order now first, then by name.
+      .sort(
+        (a, b) =>
+          Number(b.inStock && b.shop.canOrder) - Number(a.inStock && a.shop.canOrder) || a.name.localeCompare(b.name),
+      );
+
+    return { shops: shops.filter((s) => s.name.toLowerCase().includes(words)), dishes };
+  }
+
   // ---------- helpers ----------
 
   /** What a student sees about a shop's state, distance, time and fee. */
@@ -144,13 +188,22 @@ export class ShopsService {
     return new Map(rows.map((r) => [r.shopId, r._count._all]));
   }
 
-  /** Shops with at least one non-veg item on the visible menu (the rest get the veg-only tag). */
-  private async shopsWithNonVeg(): Promise<Set<string>> {
-    const rows = await this.prisma.menuItem.findMany({
-      where: { isVeg: false, active: true, category: { active: true } },
-      select: { shopId: true },
-      distinct: ['shopId'],
+  /** Per shop: visible category names (with items) and whether it has veg / non-veg items. */
+  private async menuSummaries() {
+    const rows = await this.prisma.menuCategory.findMany({
+      where: { active: true, shop: { status: 'active' } },
+      orderBy: [{ sort: 'asc' }, { createdAt: 'asc' }],
+      select: { shopId: true, name: true, items: { where: { active: true }, select: { isVeg: true } } },
     });
-    return new Set(rows.map((r) => r.shopId));
+    const out = new Map<string, { categories: string[]; hasVeg: boolean; hasNonVeg: boolean }>();
+    for (const c of rows) {
+      if (c.items.length === 0) continue;
+      const m = out.get(c.shopId) ?? { categories: [], hasVeg: false, hasNonVeg: false };
+      m.categories.push(c.name);
+      m.hasVeg ||= c.items.some((i) => i.isVeg);
+      m.hasNonVeg ||= c.items.some((i) => !i.isVeg);
+      out.set(c.shopId, m);
+    }
+    return out;
   }
 }

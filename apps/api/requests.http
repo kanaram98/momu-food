@@ -128,6 +128,27 @@ Content-Type: application/json
 GET {{api}}/orders
 Authorization: Bearer {{student}}
 
+### Search shop and dish names (at least 2 letters), only shops that deliver to the pin
+GET {{api}}/search?q=paneer&lat=27.1779&lng=75.9552
+
+### My profile. needsSetup = name missing or the current terms not accepted yet.
+GET {{api}}/profile
+Authorization: Bearer {{student}}
+
+### First-time profile: name, optional second phone, language, and the accepted terms
+POST {{api}}/profile/setup
+Authorization: Bearer {{student}}
+Content-Type: application/json
+
+{ "name": "Test Student", "secondPhone": "9000000078", "language": "en", "acceptTerms": true }
+
+### Edit profile (send all fields; empty secondPhone removes it). The login phone can't change.
+PATCH {{api}}/profile
+Authorization: Bearer {{student}}
+Content-Type: application/json
+
+{ "name": "Test Student", "secondPhone": "", "language": "hi" }
+
 ### Where Momu delivers (no login needed): centre and radius of each zone
 GET {{api}}/zones
 

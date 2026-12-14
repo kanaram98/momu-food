@@ -1,22 +1,29 @@
 import { Link, useParams } from 'react-router';
 import { formatINR } from '@momu/shared';
 import { ShopTags, shopClosedText } from '../components/ShopTags';
-import { ErrorBox, Spinner, VegDot } from '../components/ui';
+import { ErrorBox, Spinner, Switch, VegDot } from '../components/ui';
+import { useVegOnly } from '../prefs';
 import { useAddressInUse, useShop } from '../queries';
 
 /**
  * Shop menu page (doc 01 S-BRW-04): name, state, delivery time and fee, then the menu by
- * category. Out-of-stock items are greyed. Adding to the cart comes in Phase S2.
+ * category. Out-of-stock items are greyed. With Veg only on (S-BRW-03), non-veg dishes are
+ * hidden. Adding to the cart comes in Phase S2.
  */
 export function ShopPage() {
   const { id = '' } = useParams();
   const address = useAddressInUse();
   const shop = useShop(id, address.data?.pin, !address.isPending);
+  const [vegOnly, setVegOnly] = useVegOnly();
 
   if (shop.isPending) return <Spinner />;
   if (shop.error) return <ErrorBox error={shop.error} />;
   const s = shop.data;
   const closed = shopClosedText(s);
+  const hasNonVeg = s.categories.some((c) => c.items.some((i) => !i.isVeg));
+  const categories = vegOnly
+    ? s.categories.map((c) => ({ ...c, items: c.items.filter((i) => i.isVeg) })).filter((c) => c.items.length > 0)
+    : s.categories;
 
   return (
     <section className="stack">
@@ -32,9 +39,18 @@ export function ShopPage() {
         {!closed && s.busy && <p className="small muted">This shop is busy, so delivery takes a little longer.</p>}
       </div>
 
-      {s.categories.length === 0 && <p className="empty">This shop has no items yet.</p>}
+      {hasNonVeg && (
+        <label className="row gap veg-switch">
+          <Switch label="Veg only" on={vegOnly} onChange={setVegOnly} />
+          <span>Veg only</span>
+        </label>
+      )}
 
-      {s.categories.map((c) => (
+      {categories.length === 0 && (
+        <p className="empty">{s.categories.length === 0 ? 'This shop has no items yet.' : 'No veg items here.'}</p>
+      )}
+
+      {categories.map((c) => (
         <div key={c.id} className="stack tight">
           <h3>{c.name}</h3>
           <div className="card list">

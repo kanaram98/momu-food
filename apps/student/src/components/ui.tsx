@@ -18,3 +18,30 @@ export const LABEL_TEXT: Record<AddressLabel, string> = {
 export const VegDot = ({ veg }: { veg: boolean }) => (
   <span className={veg ? 'veg-dot veg' : 'veg-dot nonveg'} title={veg ? 'Veg' : 'Non-veg'} />
 );
+
+/** On/off switch (same as the partner app's). */
+export function Switch({
+  on,
+  onChange,
+  label,
+  disabled,
+}: {
+  on: boolean;
+  onChange: (v: boolean) => void;
+  label: string;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      disabled={disabled}
+      className={on ? 'switch on' : 'switch'}
+      onClick={() => onChange(!on)}
+    >
+      <span className="knob" />
+    </button>
+  );
+}

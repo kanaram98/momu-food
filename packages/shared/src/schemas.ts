@@ -118,16 +118,68 @@ export const placeOrderSchema = z.object({
 });
 export type PlaceOrderInput = z.infer<typeof placeOrderSchema>;
 
+// ---------- Student app: profile (doc 01 S-AUTH-03, 04) ----------
+
+export const APP_LANGUAGES = ['en', 'hi'] as const;
+export type AppLanguage = (typeof APP_LANGUAGES)[number];
+
+/**
+ * Version of the Terms and Privacy Policy a student accepts. When the owner publishes a new
+ * version, change this and every student is asked to accept again.
+ * "draft-1" = placeholder texts; the real ones are written before Phase 8 (doc 08).
+ */
+export const TERMS_VERSION = 'draft-1';
+
+/** Name, optional second phone and language. Editing sends all three again. */
+export const profileSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .transform((v) => v.replace(/\s+/g, ' '))
+    .pipe(z.string().min(2, 'Write your name (at least 2 letters)').max(60, 'The name can have at most 60 characters')),
+  /** Empty box = no second phone. */
+  secondPhone: z
+    .union([z.literal(''), phoneSchema])
+    .optional()
+    .transform((v) => (v ? v : undefined)),
+  language: z.enum(APP_LANGUAGES).default('en'),
+});
+export type ProfileInput = z.input<typeof profileSchema>;
+export type ProfileData = z.output<typeof profileSchema>;
+
+/** First-time profile: the same, plus ticking "I accept the Terms and Privacy Policy". */
+export const profileSetupSchema = profileSchema.extend({
+  acceptTerms: z.literal(true, 'Please accept the Terms and Privacy Policy to continue'),
+});
+export type ProfileSetupData = z.output<typeof profileSetupSchema>;
+
 // ---------- Student app: shop list (doc 01 S-BRW-01) ----------
 
 /** ?lat=..&lng=.. = the pin of the address in use. Both or neither. */
-export const shopListQuerySchema = z
-  .object({
-    lat: z.coerce.number().min(-90).max(90).optional(),
-    lng: z.coerce.number().min(-180).max(180).optional(),
-  })
-  .refine((q) => (q.lat === undefined) === (q.lng === undefined), 'Send both lat and lng, or neither');
+const pinQueryFields = {
+  lat: z.coerce.number().min(-90).max(90).optional(),
+  lng: z.coerce.number().min(-180).max(180).optional(),
+};
+const bothOrNeither = (q: { lat?: number; lng?: number }) => (q.lat === undefined) === (q.lng === undefined);
+const BOTH_OR_NEITHER = 'Send both lat and lng, or neither';
+
+export const shopListQuerySchema = z.object(pinQueryFields).refine(bothOrNeither, BOTH_OR_NEITHER);
 export type ShopListQuery = z.output<typeof shopListQuerySchema>;
+
+/** Doc 01 S-BRW-02: search shop names and dish names, at least 2 letters. */
+export const SEARCH_MIN_LETTERS = 2;
+
+export const searchQuerySchema = z
+  .object({
+    q: z
+      .string()
+      .trim()
+      .min(SEARCH_MIN_LETTERS, `Type at least ${SEARCH_MIN_LETTERS} letters`)
+      .max(50, 'Search can have at most 50 characters'),
+    ...pinQueryFields,
+  })
+  .refine(bothOrNeither, BOTH_OR_NEITHER);
+export type SearchQuery = z.output<typeof searchQuerySchema>;
 
 // ---------- Student app: saved delivery addresses (doc 01 S-ADDR-01) ----------
 

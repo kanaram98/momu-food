@@ -1,5 +1,6 @@
 import { config } from 'dotenv';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { TERMS_VERSION } from '@momu/shared';
 import { PrismaClient } from '../src/generated/prisma/client';
 
 // 1. Load DATABASE_URL from the .env at the top of the repo.
@@ -128,7 +129,7 @@ async function createShop(shop: {
 /**
  * Adds test data that came after the first seed, without touching anything else:
  * map points for the two test shops (only if they have none), the test riders, the pilot
- * zone and the test student's saved addresses (only if they have none).
+ * zone and the test student's saved addresses and accepted terms (only if they have none).
  * Safe to run any number of times, also on the test server's existing data.
  */
 async function topUp() {
@@ -137,6 +138,13 @@ async function topUp() {
     const student = await prisma.user.findUnique({ where: { phone: PHONES.student } });
     if (student?.role === 'student' && (await prisma.address.count({ where: { userId: student.id } })) === 0) {
         await prisma.address.createMany({ data: STUDENT_ADDRESSES.map((a) => ({ ...a, userId: student.id })) });
+    }
+    // The test student has already accepted the current terms, so the app goes straight to Home.
+    // (Any other number gets the first-time profile screen.)
+    if (student?.role === 'student' && (await prisma.consent.count({ where: { userId: student.id } })) === 0) {
+        await prisma.consent.createMany({
+            data: (['terms', 'privacy'] as const).map((kind) => ({ userId: student.id, kind, docVersion: TERMS_VERSION })),
+        });
     }
 
     const shopPins: [string, { lat: number; lng: number }][] = [
@@ -187,6 +195,7 @@ async function main() {
     await prisma.order.deleteMany();
     await prisma.orderCounter.deleteMany();
     await prisma.session.deleteMany();
+    await prisma.consent.deleteMany();
     await prisma.address.deleteMany();
     await prisma.zone.deleteMany();
     await prisma.rider.deleteMany();

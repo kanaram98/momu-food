@@ -1,12 +1,17 @@
-import type { AddressLabel, LatLng } from '@momu/shared';
+import type { AddressLabel, AppLanguage, LatLng } from '@momu/shared';
 
 /** What the API sends back. Kept by hand to match apps/api; money is always in paise. */
 
-export interface Me {
+/** The logged-in student (doc 01 S-AUTH-03, 04). */
+export interface Profile {
   id: string;
   phone: string;
-  name: string | null; // empty until the first-time profile (Phase S1)
-  role: 'student';
+  name: string | null; // empty until the first-time profile
+  secondPhone: string | null;
+  language: AppLanguage;
+  termsVersion: string;
+  /** True until a name is given and the current Terms and Privacy Policy are accepted. */
+  needsSetup: boolean;
 }
 
 export interface Address {
@@ -39,6 +44,12 @@ export interface ShopCard {
   deliveryFeePaise: number;
 }
 
+/** In the shop list only: for the veg-only switch and the category chips (S-BRW-03). */
+export interface ShopListItem extends ShopCard {
+  hasVeg: boolean;
+  categories: string[];
+}
+
 export interface MenuItem {
   id: string;
   name: string;
@@ -46,6 +57,12 @@ export interface MenuItem {
   pricePaise: number;
   isVeg: boolean;
   inStock: boolean;
+}
+
+/** Search results (S-BRW-02): shops first, then dishes with their shop. */
+export interface SearchResult {
+  shops: ShopListItem[];
+  dishes: (MenuItem & { shop: { id: string; name: string; canOrder: boolean; delivery: ShopCard['delivery'] } })[];
 }
 
 export interface ShopMenu extends ShopCard {
