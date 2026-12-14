@@ -1,3 +1,20 @@
-# Who must review changes in each area. The owner decides; add team members per folder later,
-# for example:  /apps/rider/  @owner @rider-team-member
-* @kanaram98
+# Who reviews changes in each folder. GitHub asks these people for a review automatically.
+# When several lines match a file, the LAST one wins, so the narrow folders come after the wide ones.
+
+# Shared parts (root config, packages/, docs): either of us can review.
+*                       @kanaram98 @Vimleshkumari
+
+# Vimleshkumari: shop app, student app and the API
+/apps/partner/          @Vimleshkumari
+/apps/student/          @Vimleshkumari
+/apps/api/              @Vimleshkumari
+
+# kanaram98: rider app and admin, with their own API parts
+/apps/rider/            @kanaram98
+/apps/admin/            @kanaram98
+/apps/api/src/rider/    @kanaram98
+/apps/api/src/admin/    @kanaram98
+
+# Deployments and repo settings: the owner
+/render.yaml            @kanaram98
+/.github/               @kanaram98
