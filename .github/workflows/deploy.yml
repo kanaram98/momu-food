@@ -1,0 +1,92 @@
+name: Deploy
+# Deploys ONE app to the Render test environment. All code lives in main; each app has its
+# own deploy branch (deploy/api, deploy/partner, deploy/rider) and Render deploys an app
+# only when its branch moves. This action moves the branch, after two checks:
+#   1. the commit is part of main (code that was never merged cannot be deployed)
+#   2. the CI checks passed on that commit
+# To roll back, run it again with an older commit of main.
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: Which app to deploy
+        type: choice
+        options: [rider, partner, api, all]
+      commit:
+        description: Commit of main to deploy. Leave empty for the latest main; give an older one to roll back.
+        required: false
+        default: ''
+
+permissions:
+  contents: write # to move the deploy/* branch
+  checks: read # to see whether CI passed
+
+concurrency:
+  group: deploy # one deploy at a time
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Pick the commit
+        id: pick
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          sha=$(git rev-parse --verify --quiet "${COMMIT:-origin/main}^{commit}") || {
+            echo "::error::No commit called '$COMMIT' was found."; exit 1; }
+          if ! git merge-base --is-ancestor "$sha" origin/main; then
+            echo "::error::$sha is not part of main. Merge the pull request first; only main is deployed."
+            exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Check that CI passed on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.pick.outputs.sha }}
+        run: |
+          result=$(gh api "repos/${{ github.repository }}/commits/$SHA/check-runs?check_name=check" \
+            --jq '[.check_runs[].conclusion] | if any(. == "success") then "passed"
+                  elif any(. == null) then "running" elif length == 0 then "none" else "failed" end')
+          case "$result" in
+            passed) echo "CI passed on $SHA." ;;
+            running) echo "::error::CI is still running on this commit. Try again in a few minutes."; exit 1 ;;
+            none) echo "::error::CI never ran on this commit, so it cannot be deployed."; exit 1 ;;
+            *) echo "::error::CI failed on this commit. Fix it on main first."; exit 1 ;;
+          esac
+
+      - name: Move the deploy branch
+        env:
+          APP: ${{ inputs.app }}
+          SHA: ${{ steps.pick.outputs.sha }}
+        run: |
+          # "all": the API first, so the apps never call an API that does not exist yet.
+          if [ "$APP" = all ]; then apps="api partner rider"; else apps="$APP"; fi
+          {
+            echo "## Deployed $(git log -1 --format='%h %s' "$SHA")"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for app in $apps; do
+            old=$(git rev-parse --verify --quiet "origin/deploy/$app" || true)
+            # --force so an older commit can be deployed to roll back; the commit is always from main.
+            git push --force origin "$SHA:refs/heads/deploy/$app"
+            {
+              echo "### $app"
+              if [ -z "$old" ]; then echo "First deploy of this branch."
+              elif [ "$old" = "$SHA" ]; then echo "Already on this commit: nothing changed."
+              elif git merge-base --is-ancestor "$old" "$SHA"; then
+                echo "Changes since the last deploy:"
+                echo '```'
+                git log --oneline --no-merges "$old..$SHA" | head -40
+                echo '```'
+              else echo "Rolled back from ${old:0:7} to ${SHA:0:7}."
+              fi
+            } >> "$GITHUB_STEP_SUMMARY"
+          done
+          echo "Render deploys each app a few minutes after its branch moves." >> "$GITHUB_STEP_SUMMARY"

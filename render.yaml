@@ -6,7 +6,12 @@
 #   momu-partner  Shop app website (free static site) at https://momu-partner.onrender.com
 #   momu-rider    Rider app web preview (free static site): the Expo app's screens in a browser.
 #                 The real rider app is an Android app; the preview has no background GPS.
-# Every merge into main rebuilds what changed, so the test site always shows the latest work.
+# Each app deploys from its OWN branch: deploy/api, deploy/partner, deploy/rider.
+# All code is merged into main only. A merge into main deploys nothing by itself:
+# run the "Deploy" action on GitHub (Actions > Deploy > Run workflow), pick the app, and it
+# moves that app's deploy branch to the chosen commit of main. Render then deploys that one app.
+# Never commit to a deploy/* branch by hand.
+# This file itself is read from main, so changes to these settings apply when merged into main.
 # (The older Firebase copy of the shop site, firebase.json, still works but is no longer needed.)
 # Nothing needs to be typed in: all settings below are filled automatically.
 # TEST ONLY: fake phone numbers, OTP shown on screen. Never use it with real users or real data.
@@ -30,6 +35,7 @@ services:
   - type: web
     name: momu-api
     runtime: node
+    branch: deploy/api # deploys only when the Deploy action moves this branch
     plan: free
     region: singapore # closest free region to Jaipur
     buildCommand: >-
@@ -62,6 +68,7 @@ services:
   - type: web
     name: momu-partner
     runtime: static
+    branch: deploy/partner
     buildCommand: >-
       npx pnpm@10.34.10 install --frozen-lockfile --filter "@momu/partner..." &&
       npx pnpm@10.34.10 --filter "@momu/partner^..." build &&
@@ -88,6 +95,7 @@ services:
   - type: web
     name: momu-rider
     runtime: static
+    branch: deploy/rider
     buildCommand: >-
       npx pnpm@10.34.10 install --frozen-lockfile --filter "@momu/rider..." &&
       npx pnpm@10.34.10 --filter "@momu/rider^..." build &&
