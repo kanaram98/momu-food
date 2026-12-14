@@ -7,7 +7,7 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
-import type { OtpRequestInput, OtpVerifyInput } from '@momu/shared';
+import type { LoginApp, OtpRequestInput, OtpVerifyInput } from '@momu/shared';
 import { digits, newToken, sameHash, sha256 } from '../common/hash';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
@@ -18,7 +18,8 @@ const OTP_MAX_TRIES = 5;
 const LOCK_SEC = 15 * 60;
 const MAX_REQUESTS = 3;
 const REQUEST_WINDOW_SEC = 10 * 60;
-const SESSION_DAYS = 30;
+// Riders stay logged in for 90 days (doc 03 R-AUTH-01 [Proposal]); others 30 days.
+const SESSION_DAYS: Record<LoginApp, number> = { student: 30, partner: 30, rider: 90 };
 
 @Injectable()
 export class AuthService {
@@ -31,7 +32,9 @@ export class AuthService {
 
   /** Step 1 of login: make a 6-digit code and "send" it (printed in the console for now). */
   async requestOtp({ phone, app }: OtpRequestInput) {
-    if (app === 'partner') await this.findShopUser(phone); // only numbers Momu registered
+    // Shop and rider apps: only numbers Momu registered.
+    if (app === 'partner') await this.findShopUser(phone);
+    if (app === 'rider') await this.findRiderUser(phone);
 
     await this.refuseIfLocked(phone);
 
@@ -84,7 +87,9 @@ export class AuthService {
     const user =
       app === 'partner'
         ? await this.findShopUser(phone)
-        : await this.findOrCreateStudent(phone);
+        : app === 'rider'
+          ? await this.findRiderUser(phone)
+          : await this.findOrCreateStudent(phone);
 
     const token = newToken();
     await this.prisma.session.create({
@@ -92,7 +97,7 @@ export class AuthService {
         userId: user.id,
         tokenHash: sha256(token),
         app,
-        expiresAt: new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000),
+        expiresAt: new Date(Date.now() + SESSION_DAYS[app] * 24 * 60 * 60 * 1000),
       },
     });
     return { token, user: { id: user.id, name: user.name, role: user.role } };
@@ -125,6 +130,19 @@ export class AuthService {
     const isShopRole = user?.role === 'shop_owner' || user?.role === 'shop_staff';
     if (!user || !isShopRole || user.shopStaff.length === 0) {
       throw new ForbiddenException('This number is not registered for a shop. Call Momu to join');
+    }
+    if (user.status !== 'active') throw new ForbiddenException('This account is not active');
+    return user;
+  }
+
+  /** Riders are added by Momu (admin) after checking their documents, never by signing up. */
+  private async findRiderUser(phone: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { phone },
+      include: { rider: { select: { userId: true } } },
+    });
+    if (!user || user.role !== 'rider' || !user.rider) {
+      throw new ForbiddenException('Not registered with Momu. Call Momu to join as a rider');
     }
     if (user.status !== 'active') throw new ForbiddenException('This account is not active');
     return user;

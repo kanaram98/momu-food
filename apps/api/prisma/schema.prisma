@@ -1,6 +1,8 @@
 // Database plan for Momu. Follows doc 05 (Database), simplified for the build phase:
-// tables and columns we don't need yet (zones, map points, riders, payments, ledger,
-// photos, item options) are added in later steps.
+// tables and columns we don't need yet (zones, offers, payments, ledger, photos,
+// item options) are added in later steps.
+// Map points are plain latitude/longitude numbers for now (owner's choice, 13 Dec 2026);
+// doc 05's PostGIS map columns can replace them at full scale.
 
 generator client {
   provider     = "prisma-client"
@@ -93,6 +95,22 @@ enum ActorType {
   @@map("actor_type")
 }
 
+enum RiderState {
+  offline
+  available
+  busy
+
+  @@map("rider_state")
+}
+
+enum KycStatus {
+  pending
+  verified
+  rejected
+
+  @@map("kyc_status")
+}
+
 // ---------- People and login (doc 05 section 4.1) ----------
 
 model User {
@@ -106,6 +124,7 @@ model User {
   sessions  Session[]
   shopStaff ShopStaff[]
   orders    Order[]
+  rider     Rider?
 
   @@map("users")
 }
@@ -132,6 +151,8 @@ model Shop {
   name           String
   phone          String // shop contact, never shown to students
   addressText    String         @map("address_text")
+  lat            Float? // the shop's map point; set by the admin (empty = no rider pay or distance yet)
+  lng            Float?
   packagingPaise Int            @default(0) @map("packaging_paise")
   avgPrepMin     Int            @default(20) @map("avg_prep_min")
   status         ShopStatus     @default(pending)
@@ -224,6 +245,12 @@ model Order {
   paymentMethod    PaymentMethod      @map("payment_method")
   paymentStatus    OrderPaymentStatus @map("payment_status")
   dropSnapshot     Json               @map("drop_snapshot") // copy of the address the student typed
+  dropLat          Float?             @map("drop_lat") // the map pin (empty only on orders from before pins)
+  dropLng          Float?             @map("drop_lng")
+  tripMeters       Int?               @map("trip_meters") // shop to drop, estimated road distance
+  riderId          String?            @map("rider_id") @db.Uuid // set when a rider accepts
+  rider            Rider?             @relation(fields: [riderId], references: [userId])
+  riderPayPaise    Int                @default(0) @map("rider_pay_paise") // fixed when the rider accepts
   idempotencyKey   String             @map("idempotency_key") // stops double orders on double tap
   deliveryOtpHash  String             @map("delivery_otp_hash") // 4-digit code, stored as a hash
   studentNote      String?            @map("student_note")
@@ -239,6 +266,10 @@ model Order {
   placedAt         DateTime           @default(now()) @map("placed_at")
   acceptedAt       DateTime?          @map("accepted_at")
   readyAt          DateTime?          @map("ready_at")
+  riderAssignedAt  DateTime?          @map("rider_assigned_at")
+  pickedAt         DateTime?          @map("picked_at")
+  arrivedAt        DateTime?          @map("arrived_at") // rider reached the drop point
+  deliveredAt      DateTime?          @map("delivered_at")
   closedAt         DateTime?          @map("closed_at") // set on any final state
   cancelledBy      ActorType?         @map("cancelled_by")
   cancelReason     String?            @map("cancel_reason")
@@ -250,6 +281,7 @@ model Order {
   @@unique([studentId, idempotencyKey])
   @@index([shopId, status])
   @@index([studentId, placedAt(sort: Desc)])
+  @@index([riderId, status])
   @@map("orders")
 }
 
@@ -284,4 +316,34 @@ model OrderEvent {
 
   @@index([orderId, createdAt])
   @@map("order_events")
+}
+
+// ---------- Riders (doc 05 section 4.4) ----------
+
+// Rider details. Added by Momu (admin) after checking documents; riders never sign up.
+// Cash held is not a column: it will be the balance of the rider's ledger (Phase R4).
+model Rider {
+  userId         String     @id @map("user_id") @db.Uuid
+  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  code           String     @unique // short name shown to shops and admin, e.g. R-07
+  state          RiderState @default(offline)
+  paused         Boolean    @default(false) // set by overdue dues or by the admin
+  pauseReason    String?    @map("pause_reason")
+  bikeNo         String     @map("bike_no") // e.g. RJ14 AB 1234
+  dlNo           String     @map("dl_no") // driving licence number
+  aadhaarLast4   String?    @map("aadhaar_last4") // only the last 4 digits are kept
+  kycStatus      KycStatus  @default(pending) @map("kyc_status") // must be verified before going Available
+  upiId          String     @map("upi_id") // for daily payouts
+  emergencyPhone String     @map("emergency_phone")
+  cashLimitPaise Int        @default(200000) @map("cash_limit_paise") // ₹2,000 (doc 03)
+  trustScore     Int        @default(100) @map("trust_score") // 0-200
+  lastLat        Float?     @map("last_lat") // last known position
+  lastLng        Float?     @map("last_lng")
+  lastSeenAt     DateTime?  @map("last_seen_at")
+  createdAt      DateTime   @default(now()) @map("created_at")
+  updatedAt      DateTime   @updatedAt @map("updated_at")
+  orders         Order[]
+
+  @@index([state, paused])
+  @@map("riders")
 }
