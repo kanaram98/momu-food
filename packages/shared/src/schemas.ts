@@ -118,6 +118,47 @@ export const placeOrderSchema = z.object({
 });
 export type PlaceOrderInput = z.infer<typeof placeOrderSchema>;
 
+// ---------- Student app: saved delivery addresses (doc 01 S-ADDR-01) ----------
+
+export const ADDRESS_LABELS = ['hostel', 'pg', 'home', 'other'] as const;
+export type AddressLabel = (typeof ADDRESS_LABELS)[number];
+
+/** A student can save up to 10 addresses [Proposal]. */
+export const MAX_ADDRESSES = 10;
+
+const optionalText = (max: number, what: string) =>
+  z
+    .string()
+    .trim()
+    .max(max, `${what} can have at most ${max} characters`)
+    .optional()
+    .transform((v) => (v ? v : undefined)); // an empty box means "none"
+
+export const addressInputSchema = z.object({
+  label: z.enum(ADDRESS_LABELS).default('other'),
+  /** Building / hostel / PG name, room or flat. */
+  addressLine: z
+    .string()
+    .trim()
+    .min(3, 'Write the building and room or flat (at least 3 characters)')
+    .max(150, 'The address can have at most 150 characters'),
+  landmark: optionalText(100, 'The landmark'),
+  /** Note for the rider, e.g. "Call when you reach Gate 2". */
+  note: optionalText(200, 'The note'),
+  /** The map pin: the exact place to meet the rider (required). */
+  pin: latLngSchema,
+  /** GPS accuracy in metres when the pin came from "Use current location". */
+  pinAccuracyM: z.number().int().min(0).max(100_000).optional(),
+  /** Make this the address in use. The first saved address always becomes the default. */
+  isDefault: z.boolean().optional(),
+});
+export type AddressInput = z.input<typeof addressInputSchema>;
+export type AddressData = z.output<typeof addressInputSchema>;
+
+/** Editing sends the whole address again (the edit form always has every field). */
+export const addressUpdateSchema = addressInputSchema.omit({ isDefault: true });
+export type AddressUpdate = z.output<typeof addressUpdateSchema>;
+
 // ---------- Rider app ----------
 
 export const RIDER_STATES = ['offline', 'available', 'busy'] as const;

@@ -1,5 +1,5 @@
 // Database plan for Momu. Follows doc 05 (Database), simplified for the build phase:
-// tables and columns we don't need yet (zones, offers, payments, ledger, photos,
+// tables and columns we don't need yet (offers, payments, ledger, photos,
 // item options) are added in later steps.
 // Map points are plain latitude/longitude numbers for now (owner's choice, 13 Dec 2026);
 // doc 05's PostGIS map columns can replace them at full scale.
@@ -103,6 +103,16 @@ enum RiderState {
   @@map("rider_state")
 }
 
+// Doc 05 section 3: kinds of saved delivery address.
+enum AddressLabel {
+  hostel
+  pg
+  home
+  other
+
+  @@map("address_label")
+}
+
 enum KycStatus {
   pending
   verified
@@ -125,6 +135,7 @@ model User {
   shopStaff ShopStaff[]
   orders    Order[]
   rider     Rider?
+  addresses Address[]
 
   @@map("users")
 }
@@ -142,6 +153,48 @@ model Session {
 
   @@index([userId])
   @@map("sessions")
+}
+
+// ---------- Places (doc 05 section 4.2) ----------
+
+// Service area: a centre point and a radius. The pilot has one zone (Achrol, Amity, NIMS).
+// No-entry campuses and meeting points (doc 05, [Proposal]) come once the owner approves them.
+model Zone {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique
+  centerLat Float    @map("center_lat")
+  centerLng Float    @map("center_lng")
+  radiusM   Int      @default(10000) @map("radius_m") // 1,000-30,000
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("zones")
+}
+
+// A student's saved delivery places (doc 01 S-ADDR-01). Deleting sets active = false,
+// because old orders still point to the address.
+// Only one active default per student: a partial unique index in the migration SQL
+// (Prisma cannot describe it here).
+model Address {
+  id           String       @id @default(uuid()) @db.Uuid
+  userId       String       @map("user_id") @db.Uuid
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label        AddressLabel @default(other)
+  addressLine  String       @map("address_line") // building / hostel / PG name, room or flat
+  landmark     String?
+  lat          Float // the map pin: exact place to meet the rider
+  lng          Float
+  pinAccuracyM Int?         @map("pin_accuracy_m") // GPS accuracy when the pin was set
+  note         String? // note for the rider
+  isDefault    Boolean      @default(false) @map("is_default")
+  active       Boolean      @default(true)
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+  orders       Order[]
+
+  @@index([userId, active])
+  @@map("addresses")
 }
 
 // ---------- Shops and menus (doc 05 section 4.3) ----------
@@ -244,6 +297,8 @@ model Order {
   status           OrderStatus        @default(placed)
   paymentMethod    PaymentMethod      @map("payment_method")
   paymentStatus    OrderPaymentStatus @map("payment_status")
+  addressId        String?            @map("address_id") @db.Uuid // the saved address used (empty on older orders)
+  address          Address?           @relation(fields: [addressId], references: [id])
   dropSnapshot     Json               @map("drop_snapshot") // copy of the address the student typed
   dropLat          Float?             @map("drop_lat") // the map pin (empty only on orders from before pins)
   dropLng          Float?             @map("drop_lng")
@@ -282,6 +337,7 @@ model Order {
   @@index([shopId, status])
   @@index([studentId, placedAt(sort: Desc)])
   @@index([riderId, status])
+  @@index([addressId])
   @@map("orders")
 }
 

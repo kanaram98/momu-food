@@ -36,6 +36,32 @@ const RIDERS = [
     { phone: '+919000000033', name: 'Ajay Test', code: 'R-03', kycStatus: 'pending' as const },
 ];
 
+// The pilot service area (doc 05 "zones"): 10 km around a centre between Achrol and the
+// universities. Doc 05 says the real centre is still "to be measured"; this one is only the
+// midpoint of the two test shop pins. The admin will set the real one.
+const PILOT_ZONE = { name: 'Achrol–Amity–NIMS', centerLat: 27.1886, centerLng: 75.9645, radiusM: 10_000 };
+
+// Saved addresses for the test student (doc 01 S-ADDR-01). Fake places near the test shops.
+const STUDENT_ADDRESSES = [
+    {
+        label: 'hostel' as const,
+        addressLine: 'Test Boys Hostel B, room 214',
+        landmark: 'Outside Amity Gate 2',
+        note: 'Meet at Gate 2, riders cannot enter the campus',
+        lat: 27.1779,
+        lng: 75.9552,
+        isDefault: true,
+    },
+    {
+        label: 'pg' as const,
+        addressLine: 'Shiv Test PG, 2nd floor, room 6',
+        landmark: 'Behind Achrol bus stand',
+        lat: 27.1975,
+        lng: 75.9722,
+        isDefault: false,
+    },
+];
+
 type SeedItem = { name: string; price: number; isVeg?: boolean; inStock?: boolean; description?: string };
 
 /** Makes a shop with its owner (and staff), categories and items in one go. */
@@ -101,10 +127,18 @@ async function createShop(shop: {
 
 /**
  * Adds test data that came after the first seed, without touching anything else:
- * map points for the two test shops (only if they have none) and the test riders.
+ * map points for the two test shops (only if they have none), the test riders, the pilot
+ * zone and the test student's saved addresses (only if they have none).
  * Safe to run any number of times, also on the test server's existing data.
  */
 async function topUp() {
+    await prisma.zone.upsert({ where: { name: PILOT_ZONE.name }, update: {}, create: PILOT_ZONE });
+
+    const student = await prisma.user.findUnique({ where: { phone: PHONES.student } });
+    if (student?.role === 'student' && (await prisma.address.count({ where: { userId: student.id } })) === 0) {
+        await prisma.address.createMany({ data: STUDENT_ADDRESSES.map((a) => ({ ...a, userId: student.id })) });
+    }
+
     const shopPins: [string, { lat: number; lng: number }][] = [
         ['+919000000101', PINS.annapurna],
         ['+919000000102', PINS.chai],
@@ -142,7 +176,7 @@ async function main() {
     // so friends' test orders are not wiped each time the code is updated.
     if (process.env.SEED_IF_EMPTY === '1' && (await prisma.user.count()) > 0) {
         await topUp();
-        console.log('Database already has data: full seed skipped, test riders and shop pins checked.');
+        console.log('Database already has data: full seed skipped; test riders, shop pins, zone and student addresses checked.');
         return;
     }
 
@@ -153,6 +187,8 @@ async function main() {
     await prisma.order.deleteMany();
     await prisma.orderCounter.deleteMany();
     await prisma.session.deleteMany();
+    await prisma.address.deleteMany();
+    await prisma.zone.deleteMany();
     await prisma.rider.deleteMany();
     await prisma.shopStaff.deleteMany();
     await prisma.menuItem.deleteMany();
@@ -211,18 +247,19 @@ async function main() {
         },
     });
 
-    // 6. Test riders (and anything else added after the first seed).
+    // 6. Test riders, the pilot zone, the student's addresses (anything added after the first seed).
     await topUp();
 
     // 7. Print how many rows exist, so you know it worked.
-    const [users, riders, shops, categories, items] = await Promise.all([
+    const [users, riders, shops, categories, items, addresses] = await Promise.all([
         prisma.user.count(),
         prisma.rider.count(),
         prisma.shop.count(),
         prisma.menuCategory.count(),
         prisma.menuItem.count(),
+        prisma.address.count(),
     ]);
-    console.log(`Seeded ${users} users (${riders} riders), ${shops} shops, ${categories} categories and ${items} menu items.`);
+    console.log(`Seeded ${users} users (${riders} riders), ${shops} shops, ${categories} categories, ${items} menu items and ${addresses} saved addresses.`);
     console.log('Test logins (OTP is printed in the API console):');
     console.log(`  student app:  ${PHONES.student}`);
     console.log(`  rider app:    ${RIDERS.map((r) => `${r.phone} (${r.code}${r.kycStatus === 'pending' ? ', documents pending' : ''})`).join(', ')}`);

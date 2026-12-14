@@ -125,6 +125,49 @@ Content-Type: application/json
 GET {{api}}/orders
 Authorization: Bearer {{student}}
 
+### Where Momu delivers (no login needed): centre and radius of each zone
+GET {{api}}/zones
+
+### My saved addresses (default first). inUse = an order on the way uses it.
+GET {{api}}/addresses
+Authorization: Bearer {{student}}
+
+### Save an address. The pin must be inside a zone; the first address becomes the default.
+POST {{api}}/addresses
+Authorization: Bearer {{student}}
+Content-Type: application/json
+
+{
+  "label": "pg",
+  "addressLine": "Test PG, 1st floor, room 3",
+  "landmark": "Near Achrol bus stand",
+  "note": "Call when you reach the gate",
+  "pin": { "lat": 27.1968, "lng": 75.9716 },
+  "pinAccuracyM": 15
+}
+
+### Edit: send the whole address again. The pin can't move while an order uses the address.
+PUT {{api}}/addresses/paste-address-id
+Authorization: Bearer {{student}}
+Content-Type: application/json
+
+{ "label": "pg", "addressLine": "Test PG, 1st floor, room 4", "pin": { "lat": 27.1968, "lng": 75.9716 } }
+
+### Use this address (make it the default)
+POST {{api}}/addresses/paste-address-id/default
+Authorization: Bearer {{student}}
+
+### Delete (hidden, kept for old orders). If it was the default, the newest other one takes over.
+DELETE {{api}}/addresses/paste-address-id
+Authorization: Bearer {{student}}
+
+### Outside the zone (Jaipur city): "Sorry, we don't deliver here yet"
+POST {{api}}/addresses
+Authorization: Bearer {{student}}
+Content-Type: application/json
+
+{ "addressLine": "Room 1, City Hostel", "pin": { "lat": 26.9124, "lng": 75.7873 } }
+
 ### ---------- Rider app ----------
 ### Test riders: 9000000031 (R-01) and 9000000032 (R-02) are verified;
 ### 9000000033 (R-03) is still waiting for document checks.
