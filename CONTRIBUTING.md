@@ -38,7 +38,7 @@ doc-source/, prototype/   Design documents and screen prototypes (unchanged)
 
 ## Shared test environment (Render, free)
 
-Both of us can see the running app here. It updates by itself a few minutes after every merge into `main`.
+Both of us can see the running apps here.
 
 | What | Address |
 |---|---|
@@ -55,6 +55,25 @@ Both of us can see the running app here. It updates by itself a few minutes afte
 - Render deletes the free database after 30 days. To start again, create the database from the Blueprint again; the test data fills itself in.
 - **Test only.** Never use a real phone number, real names or real money here: anyone with the link can log in as any number.
 - Settings live in `render.yaml`. Change them there, not in the Render dashboard, so they stay in Git.
+
+### How to deploy
+
+All code is merged into `main` only. Each app deploys from its own branch, and a merge into `main` deploys nothing by itself:
+
+| App | Deploy branch | Render service |
+|---|---|---|
+| API | `deploy/api` | momu-api |
+| Shop app | `deploy/partner` | momu-partner |
+| Rider app | `deploy/rider` | momu-rider |
+
+1. Merge the pull request into `main` and wait for the CI tick on `main`.
+2. On GitHub, go to **Actions › Deploy › Run workflow**. Pick the app (`rider`, `partner`, `api` or `all`) and leave **commit** empty for the latest `main`.
+3. The action checks that the commit is on `main` and that CI passed on it, then moves that app's deploy branch. Render deploys the app a few minutes later.
+
+- If a change needs new API code, deploy `api` first and wait until it is live, then deploy the app. Choosing `all` moves the API first.
+- **Roll back:** run Deploy again and put an older commit of `main` in **commit**.
+- Never commit or open a pull request into a `deploy/*` branch. Only the Deploy action moves them.
+- Settings in `render.yaml` are read from `main`, so they apply as soon as they are merged, even before the next deploy.
 
 ## Rules
 
