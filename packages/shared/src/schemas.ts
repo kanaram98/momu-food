@@ -118,6 +118,17 @@ export const placeOrderSchema = z.object({
 });
 export type PlaceOrderInput = z.infer<typeof placeOrderSchema>;
 
+// ---------- Student app: shop list (doc 01 S-BRW-01) ----------
+
+/** ?lat=..&lng=.. = the pin of the address in use. Both or neither. */
+export const shopListQuerySchema = z
+  .object({
+    lat: z.coerce.number().min(-90).max(90).optional(),
+    lng: z.coerce.number().min(-180).max(180).optional(),
+  })
+  .refine((q) => (q.lat === undefined) === (q.lng === undefined), 'Send both lat and lng, or neither');
+export type ShopListQuery = z.output<typeof shopListQuerySchema>;
+
 // ---------- Student app: saved delivery addresses (doc 01 S-ADDR-01) ----------
 
 export const ADDRESS_LABELS = ['hostel', 'pg', 'home', 'other'] as const;

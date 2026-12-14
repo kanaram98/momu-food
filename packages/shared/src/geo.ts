@@ -32,6 +32,12 @@ export function roadMeters(a: LatLng, b: LatLng, factor: number = ROAD_FACTOR): 
   return Math.round(distanceMeters(a, b) * factor);
 }
 
+/**
+ * Momu delivers within about 10 km of a shop (doc 00: the 10 km area around Achrol), measured
+ * in a straight line. Used both for the shop list and when an order is placed.
+ */
+export const MAX_DELIVERY_METERS = 10_000;
+
 /** A service area: a centre point and a radius in metres (doc 05 "zones"). */
 export interface ZoneArea {
   center: LatLng;
