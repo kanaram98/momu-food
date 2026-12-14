@@ -125,7 +125,7 @@ Content-Type: application/json
 GET {{api}}/orders
 Authorization: Bearer {{student}}
 
-### ---------- Rider app (Phase R0: login and "me") ----------
+### ---------- Rider app ----------
 ### Test riders: 9000000031 (R-01) and 9000000032 (R-02) are verified;
 ### 9000000033 (R-03) is still waiting for document checks.
 
@@ -147,3 +147,24 @@ Content-Type: application/json
 ### My rider profile and state (canGoAvailable = documents verified and not paused)
 GET {{api}}/rider/me
 Authorization: Bearer {{rider}}
+
+### Go Available (needs a location), Busy or Offline. Riders with documents pending can't go Available.
+PATCH {{api}}/rider/state
+Authorization: Bearer {{rider}}
+Content-Type: application/json
+
+{ "state": "available", "location": { "lat": 27.1772, "lng": 75.9562 } }
+
+### Location update (kept only while Available; the app sends one every 45 seconds)
+POST {{api}}/rider/location
+Authorization: Bearer {{rider}}
+Content-Type: application/json
+
+{ "lat": 27.1775, "lng": 75.9565, "accuracyM": 15 }
+
+### Report an accident or a problem (goes to the server log until the admin app exists)
+POST {{api}}/rider/sos
+Authorization: Bearer {{rider}}
+Content-Type: application/json
+
+{ "kind": "problem", "note": "TEST: shop closed", "location": { "lat": 27.1772, "lng": 75.9562 } }
