@@ -4,6 +4,8 @@
 #   momu-db     PostgreSQL (free; Render deletes free databases after 30 days - fine for testing)
 #   momu-redis  Redis-compatible Key Value (free) for OTPs and rate limits
 #   momu-partner  Shop app website (free static site) at https://momu-partner.onrender.com
+#   momu-rider    Rider app web preview (free static site): the Expo app's screens in a browser.
+#                 The real rider app is an Android app; the preview has no background GPS.
 # Every merge into main rebuilds what changed, so the test site always shows the latest work.
 # (The older Firebase copy of the shop site, firebase.json, still works but is no longer needed.)
 # Nothing needs to be typed in: all settings below are filled automatically.
@@ -49,8 +51,8 @@ services:
           type: keyvalue
           name: momu-redis
           property: connectionString
-      - key: CORS_ORIGINS # the shop website addresses (Render, and the older Firebase copy)
-        value: https://momu-partner.onrender.com,https://momu-test.web.app,https://momu-test.firebaseapp.com
+      - key: CORS_ORIGINS # the websites that call the API (shop app, rider preview, older Firebase copy)
+        value: https://momu-partner.onrender.com,https://momu-rider.onrender.com,https://momu-test.web.app,https://momu-test.firebaseapp.com
       - key: SEED_IF_EMPTY # fill the test data only the first time
         value: "1"
       - key: OTP_MODE # test only: show the OTP in the app (fake numbers only)
@@ -80,4 +82,30 @@ services:
       - key: VITE_API_URL # the API above (Render added "-ymfk": "momu-api" was taken)
         value: https://momu-api-ymfk.onrender.com
       - key: VITE_TEST_MODE # shows the fake test numbers on the login screen
+        value: "1"
+
+  # Rider app web preview (Expo for web). For looking at the screens; riders use the Android app.
+  - type: web
+    name: momu-rider
+    runtime: static
+    buildCommand: >-
+      npx pnpm@10.34.10 install --frozen-lockfile --filter "@momu/rider..." &&
+      npx pnpm@10.34.10 --filter "@momu/rider^..." build &&
+      npx pnpm@10.34.10 --filter @momu/rider build:web
+    staticPublishPath: apps/rider/dist
+    routes:
+      - type: rewrite # one page app: always serve index.html
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /_expo/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /index.html
+        name: Cache-Control
+        value: no-cache
+    envVars:
+      - key: EXPO_PUBLIC_API_URL # the API above
+        value: https://momu-api-ymfk.onrender.com
+      - key: EXPO_PUBLIC_TEST_MODE # fake test numbers on the login screen; calls are never dialled
         value: "1"

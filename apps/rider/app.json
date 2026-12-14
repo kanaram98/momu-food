@@ -7,8 +7,35 @@
     "userInterfaceStyle": "light",
     "android": {
       "package": "com.momufoods.rider",
-      "adaptiveIcon": { "backgroundColor": "#14492F" }
+      "adaptiveIcon": {
+        "backgroundColor": "#14492F"
+      },
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "POST_NOTIFICATIONS"
+      ]
     },
-    "ios": { "supportsTablet": false }
+    "ios": {
+      "supportsTablet": false
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-font",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Momu Rider uses your location only while you are Available or on a Momu order, to offer you nearby orders."
+        }
+      ],
+      "expo-notifications"
+    ],
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "name": "Momu Rider (test preview)",
+      "themeColor": "#14492F",
+      "backgroundColor": "#F6F7F3"
+    }
   }
 }

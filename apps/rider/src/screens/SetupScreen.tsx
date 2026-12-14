@@ -1,0 +1,160 @@
+import { useCallback, useEffect, useState } from 'react';
+import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
+import * as IntentLauncher from 'expo-intent-launcher';
+import * as Location from 'expo-location';
+import * as Notifications from 'expo-notifications';
+import { colors, radius } from '@momu/tokens';
+import { load, save } from '../storage';
+import { useMe } from '../queries';
+import { Banner, Body, Button, Card, font, Screen, TopBar } from '../ui';
+
+const onAndroid = Platform.OS === 'android';
+const onWeb = Platform.OS === 'web';
+const TICKS_KEY = 'momu.rider.setup';
+
+type StepId = 'location' | 'notifications' | 'battery' | 'autostart';
+interface Step {
+  id: StepId;
+  title: string;
+  help: string;
+  action: string;
+}
+
+const STEPS: Step[] = [
+  { id: 'location', title: 'Allow location', help: 'Used only while Available or on a Momu order', action: 'Allow' },
+  { id: 'notifications', title: 'Allow notifications', help: 'So order offers can reach you', action: 'Allow' },
+  { id: 'battery', title: 'Turn off battery saving', help: 'For Momu Rider only. Find Momu Rider, choose “Don’t optimise”', action: 'Open' },
+  {
+    id: 'autostart',
+    title: 'Allow auto-start',
+    help: 'Xiaomi, Realme, Vivo, Oppo: Settings → Apps → Momu Rider → Auto-start on. Samsung: Battery → “Never sleeping apps”',
+    action: 'I did this',
+  },
+];
+
+/**
+ * First-time setup (prototype Rider-Setup): documents status and the phone settings that
+ * let offers reach the rider while the Zomato app is open.
+ * Location and notifications are checked for real. Battery saving and auto-start can't be
+ * read by an app on every phone brand, so the rider ticks them after doing them.
+ * "Allow all the time" location and the offer sound test come with Phases R5 and R2.
+ */
+export function SetupScreen({ onDone, onBack }: { onDone: () => void; onBack?: () => void }) {
+  const me = useMe();
+  const [done, setDone] = useState<Record<StepId, boolean>>({
+    location: false,
+    notifications: false,
+    battery: !onAndroid, // only Android phones have these settings
+    autostart: !onAndroid,
+  });
+
+  const refresh = useCallback(async () => {
+    const ticks = JSON.parse((await load(TICKS_KEY)) ?? '{}') as Partial<Record<StepId, boolean>>;
+    const loc = await Location.getForegroundPermissionsAsync().catch(() => null);
+    const notif = onWeb ? null : await Notifications.getPermissionsAsync().catch(() => null);
+    setDone((d) => ({
+      ...d,
+      location: loc?.status === 'granted',
+      notifications: onWeb ? true : notif?.status === 'granted',
+      battery: onAndroid ? !!ticks.battery : true,
+      autostart: onAndroid ? !!ticks.autostart : true,
+    }));
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+    // Check again when the rider comes back from the phone's settings.
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && void refresh());
+    return () => sub.remove();
+  }, [refresh]);
+
+  async function tick(id: StepId) {
+    const ticks = JSON.parse((await load(TICKS_KEY)) ?? '{}') as Record<string, boolean>;
+    await save(TICKS_KEY, JSON.stringify({ ...ticks, [id]: true }));
+  }
+
+  async function act(step: Step) {
+    if (step.id === 'location') await Location.requestForegroundPermissionsAsync().catch(() => null);
+    if (step.id === 'notifications') await Notifications.requestPermissionsAsync().catch(() => null);
+    if (step.id === 'battery') {
+      await IntentLauncher.startActivityAsync(IntentLauncher.ActivityAction.IGNORE_BATTERY_OPTIMIZATION_SETTINGS).catch(() => null);
+      await tick('battery');
+    }
+    if (step.id === 'autostart') await tick('autostart');
+    await refresh();
+  }
+
+  const left = STEPS.filter((x) => !done[x.id]).length;
+  const verified = me.data?.kycStatus === 'verified';
+  const ready = verified && left === 0;
+
+  return (
+    <Screen header={<TopBar title="Get ready to ride" onBack={onBack} />}>
+      {me.data && (
+        <Card style={{ backgroundColor: verified ? colors.greenTint : colors.amberTint }}>
+          <Text style={[st.kycTitle, { color: verified ? colors.deepGreen : colors.amberInk }]}>
+            {verified ? 'Documents verified ✓' : me.data.kycStatus === 'rejected' ? 'Documents not accepted' : 'Documents being checked'}
+          </Text>
+          <Body style={{ color: verified ? colors.deepGreen : colors.amberInk, fontSize: 13 }}>
+            {verified
+              ? 'Momu has checked your papers. You can go Available.'
+              : me.data.kycStatus === 'rejected'
+                ? 'Please call Momu about your documents.'
+                : 'Momu is checking your papers. You can look around, but you can’t go Available yet.'}
+          </Body>
+          <Body style={{ color: verified ? colors.deepGreen : colors.amberInk, fontSize: 12 }}>
+            Driving licence · Aadhaar · bike number · UPI ID · emergency contact
+          </Body>
+        </Card>
+      )}
+
+      <Body>Phone settings, so offers reach you even while the Zomato app is open:</Body>
+
+      {STEPS.map((step, i) => {
+        const ok = done[step.id];
+        const notHere = !onAndroid && (step.id === 'battery' || step.id === 'autostart');
+        return (
+          <Card key={step.id} style={st.step}>
+            <View style={[st.mark, ok ? st.markOk : null]}>
+              <Text style={[st.markText, ok ? { color: '#FFFFFF' } : null]}>{ok ? '✓' : String(i + 1)}</Text>
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={st.stepTitle}>{step.title}</Text>
+              <Body muted style={{ fontSize: 12, lineHeight: 16 }}>
+                {notHere ? 'Only needed on Android phones' : onWeb && step.id === 'notifications' ? 'Not needed in the web preview' : step.help}
+              </Body>
+            </View>
+            {!ok && <Button label={step.action} onPress={() => void act(step)} style={st.stepButton} />}
+          </Card>
+        );
+      })}
+
+      {onWeb && <Banner>Web preview: the real phone settings are checked in the Android app.</Banner>}
+
+      <Button
+        label={ready ? 'All set · go to home' : !verified ? 'Go to home (Available stays locked)' : `Finish the ${left} setting${left === 1 ? '' : 's'} left`}
+        kind={ready || !verified ? 'primary' : 'secondary'}
+        onPress={onDone}
+        disabled={verified && left > 0}
+      />
+    </Screen>
+  );
+}
+
+const st = StyleSheet.create({
+  kycTitle: { fontFamily: font.bold, fontSize: 16 },
+  step: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  mark: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    borderWidth: 2,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  markOk: { backgroundColor: colors.green, borderColor: colors.green },
+  markText: { fontFamily: font.bold, fontSize: 13, color: colors.muted },
+  stepTitle: { fontFamily: font.semibold, fontSize: 14, color: colors.ink },
+  stepButton: { minHeight: 40, paddingHorizontal: 12, borderRadius: radius.sm },
+});

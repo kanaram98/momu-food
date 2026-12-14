@@ -10,7 +10,7 @@ apps/
   student/   Student PWA (React + Vite)          pnpm --filter @momu/student dev  → http://localhost:5173
   admin/     Admin panel (React + Vite)          pnpm --filter @momu/admin dev    → http://localhost:5174
   partner/   Shop app "Momu Partner" (React+Vite) pnpm --filter @momu/partner dev → http://localhost:5175
-  rider/     Rider app "Momu Rider" (Expo)       pnpm --filter @momu/rider dev
+  rider/     Rider app "Momu Rider" (Expo)       pnpm --filter @momu/rider dev (phone) or web (browser preview)
 packages/
   shared/    Types, order statuses, bill calculator (used by every app and the API)
   tokens/    Colours and fonts from the prototypes
@@ -41,10 +41,11 @@ Both of us can see the running app here. It updates by itself a few minutes afte
 | What | Address |
 |---|---|
 | Shop app | https://momu-partner.onrender.com |
+| Rider app (web preview of the Android app) | https://momu-rider.onrender.com |
 | API health check | https://momu-api-ymfk.onrender.com/v1/health |
 
 - Log in with a fake test number: `9000000011` (shop owner), `9000000012` (staff), `9000000021` (another shop). The OTP is shown on the screen.
-- Rider test numbers (rider app, from Phase R1): `9000000031` (R-01) and `9000000032` (R-02) are verified; `9000000033` (R-03) still has documents pending. The student test number is `9000000001`.
+- Rider test numbers (rider app): `9000000031` (R-01) and `9000000032` (R-02) are verified; `9000000033` (R-03) still has documents pending. The student test number is `9000000001`.
 - No student app yet? Place a test order from your PC, then accept it in the shop app within 3 minutes:
   `pnpm --filter @momu/api test-order -- --api https://momu-api-ymfk.onrender.com` (options: `--shop annapurna|chai`, `--to amity|achrol|nims`). It prints the order number and the 4-digit delivery code.
 - The API sleeps after 15 minutes with no use, so the first call after that takes about a minute.
