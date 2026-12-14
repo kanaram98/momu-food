@@ -125,3 +125,26 @@ export type RiderState = (typeof RIDER_STATES)[number];
 
 export const KYC_STATUSES = ['pending', 'verified', 'rejected'] as const;
 export type KycStatus = (typeof KYC_STATUSES)[number];
+
+/** Home switch. Going Available needs the phone's current location (doc 03 R-STATE-01). */
+export const riderStateSchema = z
+  .object({ state: z.enum(RIDER_STATES), location: latLngSchema.optional() })
+  .refine((v) => v.state !== 'available' || v.location, {
+    message: 'Turn on location to go Available',
+    path: ['location'],
+  });
+export type RiderStateInput = z.infer<typeof riderStateSchema>;
+
+/** A location update from the rider app. */
+export const riderLocationSchema = latLngSchema.extend({
+  accuracyM: z.number().int().min(0).max(100_000).optional(),
+});
+export type RiderLocationInput = z.infer<typeof riderLocationSchema>;
+
+/** Help screen: report an accident or a problem. Momu gets the last location at once. */
+export const riderSosSchema = z.object({
+  kind: z.enum(['accident', 'problem']),
+  note: z.string().trim().max(300).optional(),
+  location: latLngSchema.optional(),
+});
+export type RiderSosInput = z.infer<typeof riderSosSchema>;

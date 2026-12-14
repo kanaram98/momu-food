@@ -1,0 +1,13 @@
+/** ₹1,23,456 style (Indian grouping), whole rupees. Works the same on every phone. */
+export function rupees(paise: number): string {
+  const r = Math.round(paise / 100);
+  const s = String(Math.abs(r));
+  const last3 = s.slice(-3);
+  const rest = s.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',');
+  return `${r < 0 ? '-' : ''}₹${rest ? `${rest},${last3}` : last3}`;
+}
+
+/** +919000000031 -> "+91 ••••• •0031" (shows only the last 4 digits). */
+export const maskPhone = (phone: string) => `+91 ••••• •${phone.slice(-4)}`;
+
+export const firstName = (name: string | null) => (name ?? 'Rider').split(' ')[0] ?? 'Rider';
