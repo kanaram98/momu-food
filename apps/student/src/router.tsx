@@ -4,6 +4,7 @@ import { getToken } from './api';
 import { AppShell } from './components/AppShell';
 import { ErrorBox, Spinner } from './components/ui';
 import { AccountPage } from './pages/AccountPage';
+import { AddressesPage } from './pages/AddressesPage';
 import { HomePage } from './pages/HomePage';
 import { LegalPage } from './pages/LegalPage';
 import { LoginPage } from './pages/LoginPage';
@@ -24,6 +25,10 @@ function SetupDone() {
   if (profile.error) return <ErrorBox error={profile.error} />;
   return profile.data.needsSetup ? <Navigate to="/welcome" replace /> : <AppShell />;
 }
+
+const loadAddressForm = async () => ({
+  Component: (await import('./pages/AddressFormPage')).AddressFormPage,
+});
 
 const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
@@ -49,6 +54,10 @@ const routes: RouteObject[] = [
       { path: 'shops/:id', element: <ShopPage /> },
       { path: 'orders', element: <OrdersPage /> },
       { path: 'account', element: <AccountPage /> },
+      { path: 'addresses', element: <AddressesPage /> },
+      // The map (Leaflet) is downloaded only when this screen opens, so the rest of the app stays small.
+      { path: 'addresses/new', lazy: loadAddressForm },
+      { path: 'addresses/:id', lazy: loadAddressForm },
     ],
   },
   { path: '*', element: <Navigate to="/" replace /> },

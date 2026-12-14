@@ -69,3 +69,11 @@ export interface ShopMenu extends ShopCard {
   packagingPaise: number;
   categories: { id: string; name: string; items: MenuItem[] }[];
 }
+
+/** A service area: centre point and radius in metres. */
+export interface Zone {
+  id: string;
+  name: string;
+  center: LatLng;
+  radiusM: number;
+}
