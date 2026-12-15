@@ -14,7 +14,9 @@ import {
   distanceMeters,
   FINAL_STATUSES,
   MAX_DELIVERY_METERS,
+  minutesAway,
   ORDER_RULES,
+  riderSpot,
   roadMeters,
   SHOP_ACTIVE_STATUSES,
   STUDENT_CANCEL_REASONS,
@@ -41,6 +43,8 @@ const STUDENT_ORDER = {
   paymentMethod: true,
   paymentStatus: true,
   dropSnapshot: true,
+  dropLat: true,
+  dropLng: true,
   tripMeters: true,
   studentNote: true,
   prepMin: true,
@@ -56,6 +60,7 @@ const STUDENT_ORDER = {
   acceptedAt: true,
   readyAt: true,
   riderAssignedAt: true,
+  riderAtShopAt: true,
   pickedAt: true,
   arrivedAt: true,
   deliveredAt: true,
@@ -65,8 +70,10 @@ const STUDENT_ORDER = {
   changeAskedAt: true,
   cancelledBy: true,
   cancelReason: true,
-  shop: { select: { id: true, name: true } },
-  rider: { select: { code: true, user: { select: { name: true, phone: true } } } },
+  shop: { select: { id: true, name: true, lat: true, lng: true } },
+  rider: {
+    select: { code: true, lastLat: true, lastLng: true, lastSeenAt: true, user: { select: { name: true, phone: true } } },
+  },
   items: {
     orderBy: { id: 'asc' },
     select: {
@@ -486,7 +493,10 @@ export class OrdersService {
       items: order.items.map((i) => ({ ...i, options: (i.options ?? []) as unknown as ChosenOption[] })),
       deliveryCode,
       /** The rider, with a phone to call, only while the order is on its way (S-ORD-03). */
-      rider: live && rider ? { name: rider.user.name?.split(' ')[0] ?? rider.code, phone: rider.user.phone, code: rider.code } : null,
+      rider:
+        live && rider
+          ? { name: rider.user.name?.split(' ')[0] ?? rider.code, phone: rider.user.phone, code: rider.code, ...riderOnMap(order) }
+          : null,
       /** Past the time promised at order time (S-ORD-03 "Running late"). */
       late: live && !!order.promisedAt && order.promisedAt.getTime() < now,
       /** The student must answer the shop's item change before this (S-ORD-05). */
@@ -512,4 +522,23 @@ export class OrdersService {
     });
     return order ? this.forStudent(order) : null;
   }
+}
+
+/**
+ * The rider on the student's live map while the order is on its way: going to the shop, then
+ * coming to the student. Minutes to the shop before pick up, to the student's pin after. The
+ * place is shared only during the order, never after it ends.
+ */
+function riderOnMap(order: StudentOrderRow) {
+  const spot = order.rider ? riderSpot(order.rider) : null;
+  if (!spot) return { location: null, goingTo: null, etaMin: null };
+  const picked = order.status === 'picked_up';
+  const shop = order.shop.lat != null && order.shop.lng != null ? { lat: order.shop.lat, lng: order.shop.lng } : null;
+  const drop = order.dropLat != null && order.dropLng != null ? { lat: order.dropLat, lng: order.dropLng } : null;
+  const target = picked ? (order.arrivedAt ? null : drop) : order.riderAtShopAt ? null : shop;
+  return {
+    location: { lat: spot.lat, lng: spot.lng, at: spot.at },
+    goingTo: picked ? ('you' as const) : ('shop' as const),
+    etaMin: target ? minutesAway(spot, target) : null,
+  };
 }
