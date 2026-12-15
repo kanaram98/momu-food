@@ -1,7 +1,11 @@
+import { useState } from 'react';
+import { photoFor } from './foodPhotos';
+
 /**
- * Picture placeholders until shops can upload food photos: a warm gradient picked from the
- * name (the same name always gets the same colours), a food icon guessed from the words, and
- * the first letter. Made in code, so there are no image files to download.
+ * Food pictures until shops can upload their own photos: a sample photo matched from the words
+ * (foodPhotos.ts). Under it, and instead of it while it loads, if it fails or when no photo
+ * matches: a warm gradient picked from the name, a food icon guessed from the words, and the
+ * first letter.
  */
 
 /** Gradient pairs in Momu's Violet + Mango palette, with warm food colours (saffron, tomato, chai). */
@@ -70,16 +74,39 @@ export function FoodArt({
   hint = [],
   className = '',
   letter = true,
+  photo = true,
+  veg = false,
 }: {
   name: string;
   hint?: (string | null | undefined)[];
   className?: string;
   letter?: boolean;
+  /** false = always the drawn picture. */
+  photo?: boolean;
+  /** A veg dish: never show a photo with meat or egg. */
+  veg?: boolean;
 }) {
+  const src = photo ? photoFor(name, hint, veg) : null;
+  const [shown, setShown] = useState<string | null>(null); // the src that has loaded
+  const [failed, setFailed] = useState<string | null>(null);
+  const showPhoto = !!src && failed !== src;
+  const loaded = showPhoto && shown === src;
+
   return (
     <div className={`food-art ${className}`} style={{ background: gradientFor(name) }} aria-hidden>
-      <span className="food-art-icon">{foodIcon(name, ...hint)}</span>
-      {letter && <span className="food-art-letter">{name.trim().charAt(0).toUpperCase()}</span>}
+      {!loaded && <span className="food-art-icon">{foodIcon(name, ...hint)}</span>}
+      {!loaded && letter && <span className="food-art-letter">{name.trim().charAt(0).toUpperCase()}</span>}
+      {showPhoto && (
+        <img
+          className={loaded ? 'food-photo loaded' : 'food-photo'}
+          src={src}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          onLoad={() => setShown(src)}
+          onError={() => setFailed(src)}
+        />
+      )}
     </div>
   );
 }

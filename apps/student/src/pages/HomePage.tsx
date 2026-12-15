@@ -266,7 +266,7 @@ function SearchResults({
                 to={`/shops/${d.shop.id}`}
                 className={d.inStock && d.shop.canOrder ? 'item-row' : 'item-row out'}
               >
-                <FoodArt name={d.name} className="thumb small-thumb" letter={false} />
+                <FoodArt name={d.name} className="thumb small-thumb" letter={false} veg={d.isVeg} />
                 <div className="grow">
                   <div className="row gap">
                     <VegDot veg={d.isVeg} />
