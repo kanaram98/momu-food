@@ -1,7 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { LatLng, RiderState } from '@momu/shared';
 import { api } from './api';
-import type { Area, RiderMe, Work } from './types';
+import type { Area, HistoryPage, RiderMe, Work } from './types';
 
 /** All API reads and writes of the rider app, in one place. */
 
@@ -88,3 +88,12 @@ export const callNumber = (id: string, to: 'shop' | 'student') =>
 
 export const reportProblem = (id: string, body: { kind: string; note?: string }) =>
   api<{ received: boolean }>(`/rider/orders/${id}/problem`, { method: 'POST', body });
+
+/** History (doc 03 R-HIS-01): 20 past orders at a time, newest first. */
+export const useHistory = () =>
+  useInfiniteQuery({
+    queryKey: ['history'],
+    queryFn: ({ pageParam }) => api<HistoryPage>(`/rider/history${pageParam ? `?before=${encodeURIComponent(pageParam)}` : ''}`),
+    initialPageParam: '',
+    getNextPageParam: (last) => last.nextBefore ?? undefined,
+  });
