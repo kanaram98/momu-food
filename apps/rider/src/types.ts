@@ -102,3 +102,23 @@ export interface Work {
   orders: ActiveOrder[];
   cancelled: CancelledNotice[];
 }
+
+/** A finished order in History and on the Money tab (GET /v1/rider/history, /earnings). No student details. */
+export interface PastOrder {
+  id: string;
+  orderNo: string;
+  status: 'delivered' | 'undelivered' | 'cancelled';
+  closedAt: string;
+  shopName: string;
+  dropArea: string | null;
+  tripMeters: number | null;
+  payPaise: number;
+  /** Cash taken from the student on this order (cash on delivery). */
+  cashCollectedPaise: number;
+}
+
+/** GET /v1/rider/history: newest first; `nextBefore` asks for the next page, null at the end. */
+export interface HistoryPage {
+  orders: PastOrder[];
+  nextBefore: string | null;
+}

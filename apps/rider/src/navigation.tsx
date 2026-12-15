@@ -10,6 +10,7 @@ import { usePresence } from './presence';
 import { useLiveWork, useMe } from './queries';
 import { HeadingScreen } from './screens/HeadingScreen';
 import { HelpScreen } from './screens/HelpScreen';
+import { HistoryScreen } from './screens/HistoryScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { OfferSheet } from './screens/OfferSheet';
 import { OrderScreen } from './screens/OrderScreen';
@@ -32,7 +33,7 @@ const Stack = createNativeStackNavigator<RootStack>();
 const Tab = createBottomTabNavigator<Tabs>();
 const SETUP_SEEN = 'momu.rider.setupSeen';
 
-/** Money and History arrive in Phase R4; the tabs are already where the prototype has them. */
+/** Money arrives in Phase R4; the tab is already where the prototype has it. */
 function Later({ title, what, icon }: { title: string; what: string; icon: IconName }) {
   return (
     <Screen header={<TopBar title={title} />}>
@@ -86,7 +87,7 @@ function MainTabs() {
       <Tab.Screen name="Money">
         {() => <Later title="Money" icon="wallet-outline" what="Today’s and this week’s earnings, cash with you, and the daily result (“Momu pays you” or “Pay Momu”)." />}
       </Tab.Screen>
-      <Tab.Screen name="History">{() => <Later title="History" icon="clipboard-text-clock-outline" what="Your past deliveries with date, shop and pay." />}</Tab.Screen>
+      <Tab.Screen name="History" component={HistoryScreen} />
       <Tab.Screen name="Profile">{() => <ProfileScreen onSetup={() => nav.navigate('Setup')} />}</Tab.Screen>
     </Tab.Navigator>
     {/* A new offer pops up over every screen. */}
