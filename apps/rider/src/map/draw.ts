@@ -33,8 +33,8 @@ function momuDraw(L, map, layer, d) {
   layer.clearLayers();
   var pts = [];
   if (d.area) {
-    L.circle([d.area.lat, d.area.lng], { radius: d.area.radiusM, color: '${colors.green}', weight: 1.5,
-      dashArray: '5 6', fillColor: '${colors.green}', fillOpacity: 0.08, interactive: false }).addTo(layer);
+    L.circle([d.area.lat, d.area.lng], { radius: d.area.radiusM, color: '${colors.brand}', weight: 1.5,
+      dashArray: '5 6', fillColor: '${colors.brand}', fillOpacity: 0.08, interactive: false }).addTo(layer);
     // Bounds from the centre and size (the circle can't measure itself before the map has a view).
     var b = L.latLng(d.area.lat, d.area.lng).toBounds(d.area.radiusM * 2);
     pts.push(b.getNorthEast(), b.getSouthWest());
@@ -52,7 +52,7 @@ function momuDraw(L, map, layer, d) {
     line.push([m.lat, m.lng]);
   });
   if (d.line && line.length > 1) {
-    L.polyline(line, { color: '${colors.deepGreen}', weight: 4, opacity: 0.85, dashArray: '1 9', lineCap: 'round', interactive: false }).addTo(layer);
+    L.polyline(line, { color: '${colors.brandDeep}', weight: 4, opacity: 0.85, dashArray: '1 9', lineCap: 'round', interactive: false }).addTo(layer);
   }
   var pad = { paddingTopLeft: [36, 36 + (d.padTop || 0)], paddingBottomRight: [36, 36 + (d.padBottom || 0)], maxZoom: 16 };
   if (pts.length > 1) map.fitBounds(L.latLngBounds(pts), pad);
@@ -67,7 +67,7 @@ export const MAP_CSS = `
 .mm-pin { width: 34px; height: 34px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); margin: 0 0 6px 0;
   display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 8px rgba(0,0,0,.35); border: 3px solid #fff; box-sizing: border-box; }
 .mm-pin span { width: 10px; height: 10px; border-radius: 50%; background: #fff; }
-.mm-shop { background: ${colors.green}; }
+.mm-shop { background: ${colors.brand}; }
 .mm-shop span { border-radius: 2px; }
 .mm-drop { background: ${colors.ink}; }
 .mm-me { position: relative; width: 28px; height: 28px; }

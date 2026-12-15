@@ -102,21 +102,21 @@ export function SetupScreen({ onDone, onBack }: { onDone: () => void; onBack?: (
   return (
     <Screen header={<TopBar title="Get ready to ride" onBack={onBack} />}>
       {me.data && (
-        <Card style={{ backgroundColor: verified ? colors.greenTint : colors.amberTint }}>
+        <Card style={{ backgroundColor: verified ? colors.brandTint : colors.amberTint }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Icon name={verified ? 'shield-check' : me.data.kycStatus === 'rejected' ? 'shield-alert-outline' : 'shield-search'} size={26} color={verified ? colors.deepGreen : colors.amberInk} />
-            <Text style={[st.kycTitle, { color: verified ? colors.deepGreen : colors.amberInk }]}>
+            <Icon name={verified ? 'shield-check' : me.data.kycStatus === 'rejected' ? 'shield-alert-outline' : 'shield-search'} size={26} color={verified ? colors.brandDeep : colors.amberInk} />
+            <Text style={[st.kycTitle, { color: verified ? colors.brandDeep : colors.amberInk }]}>
               {verified ? 'Documents verified' : me.data.kycStatus === 'rejected' ? 'Documents not accepted' : 'Documents being checked'}
             </Text>
           </View>
-          <Body style={{ color: verified ? colors.deepGreen : colors.amberInk, fontSize: 13 }}>
+          <Body style={{ color: verified ? colors.brandDeep : colors.amberInk, fontSize: 13 }}>
             {verified
               ? 'Momu has checked your papers. You can go Available.'
               : me.data.kycStatus === 'rejected'
                 ? 'Please call Momu about your documents.'
                 : 'Momu is checking your papers. You can look around, but you can’t go Available yet.'}
           </Body>
-          <Body style={{ color: verified ? colors.deepGreen : colors.amberInk, fontSize: 12 }}>
+          <Body style={{ color: verified ? colors.brandDeep : colors.amberInk, fontSize: 12 }}>
             Driving licence · Aadhaar · bike number · UPI ID · emergency contact
           </Body>
         </Card>
@@ -129,14 +129,14 @@ export function SetupScreen({ onDone, onBack }: { onDone: () => void; onBack?: (
         const notHere = !onAndroid && (step.id === 'battery' || step.id === 'autostart');
         return (
           <Card key={step.id} style={st.step}>
-            <IconBadge name={step.icon} bg={ok ? colors.greenTint : colors.background} color={ok ? colors.deepGreen : colors.muted} />
+            <IconBadge name={step.icon} bg={ok ? colors.brandTint : colors.background} color={ok ? colors.brandDeep : colors.muted} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={st.stepTitle}>{step.title}</Text>
               <Body muted style={{ fontSize: 12, lineHeight: 16 }}>
                 {notHere ? 'Only needed on Android phones' : onWeb && step.id === 'notifications' ? 'Not needed in the web preview' : step.help}
               </Body>
             </View>
-            {ok ? <Icon name="check-circle" size={26} color={colors.green} /> : <Button label={step.action} small onPress={() => void act(step)} style={st.stepButton} />}
+            {ok ? <Icon name="check-circle" size={26} color={colors.success} /> : <Button label={step.action} small onPress={() => void act(step)} style={st.stepButton} />}
           </Card>
         );
       })}

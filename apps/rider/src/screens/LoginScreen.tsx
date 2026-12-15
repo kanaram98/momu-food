@@ -68,10 +68,10 @@ export function LoginScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={st.inner}>
         <View style={st.brand}>
           <View style={[st.mark, shadowStrong]}>
-            <Icon name="moped" size={40} color={colors.deepGreen} />
+            <Icon name="moped" size={40} color={colors.brandDeep} />
           </View>
           <Text style={st.logo}>
-            Momu <Text style={{ color: colors.yellow }}>Rider</Text>
+            Momu <Text style={{ color: colors.accent }}>Rider</Text>
           </Text>
           <Text style={st.tag}>Extra money on the same roads. Paid every day.</Text>
           <Text style={st.tagHi}>उसी रास्ते पर, ज़्यादा कमाई</Text>
@@ -79,7 +79,7 @@ export function LoginScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
             <View style={st.perks}>
               {PERKS.map(([icon, text]) => (
                 <View key={text} style={st.perk}>
-                  <Icon name={icon} size={16} color={colors.yellow} />
+                  <Icon name={icon} size={16} color={colors.accent} />
                   <Text style={st.perkText}>{text}</Text>
                 </View>
               ))}
@@ -93,7 +93,7 @@ export function LoginScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
               <Text style={st.label}>Your phone number · मोबाइल नंबर</Text>
               <View style={st.phoneRow}>
                 <View style={st.prefixBox}>
-                  <Icon name="phone" size={18} color={colors.deepGreen} />
+                  <Icon name="phone" size={18} color={colors.brandDeep} />
                   <Text style={st.prefix}>+91</Text>
                 </View>
                 <TextInput
@@ -101,7 +101,7 @@ export function LoginScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
                   onChangeText={(t) => setPhone(t.replace(/\D/g, '').slice(0, 10))}
                   keyboardType="number-pad"
                   placeholder="10-digit number"
-                  placeholderTextColor="#9AA59E"
+                  placeholderTextColor="#9B98AE"
                   style={[st.input, { flex: 1, minWidth: 0 }]}
                   autoFocus
                   accessibilityLabel="Phone number"
@@ -132,7 +132,7 @@ export function LoginScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
                 onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))}
                 keyboardType="number-pad"
                 placeholder="••••••"
-                placeholderTextColor="#9AA59E"
+                placeholderTextColor="#9B98AE"
                 style={[st.input, st.otp]}
                 autoFocus
                 textContentType="oneTimeCode"
@@ -162,17 +162,17 @@ export function LoginScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
 }
 
 const st = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.deepGreen },
+  root: { flex: 1, backgroundColor: colors.brandDeep },
   inner: { flex: 1, padding: 20, justifyContent: 'center', gap: 20 },
   brand: { alignItems: 'center', gap: 4 },
-  mark: { width: 76, height: 76, borderRadius: 24, backgroundColor: colors.yellow, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
+  mark: { width: 76, height: 76, borderRadius: 24, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
   perks: { marginTop: 14, gap: 8, alignSelf: 'stretch', paddingHorizontal: 24 },
   perk: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   perkText: { fontFamily: font.semibold, fontSize: 14, color: '#FFFFFF' },
-  prefixBox: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 4, height: 52, paddingHorizontal: 12, borderRadius: radius.md, backgroundColor: colors.greenTint },
+  prefixBox: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 4, height: 52, paddingHorizontal: 12, borderRadius: radius.md, backgroundColor: colors.brandTint },
   logo: { fontFamily: font.title, fontSize: 38, lineHeight: 46, color: '#FFFFFF' },
   tag: { fontFamily: font.semibold, fontSize: 15, color: '#FFFFFF', textAlign: 'center' },
-  tagHi: { fontFamily: font.regular, fontSize: 14, color: '#D5E6DB' },
+  tagHi: { fontFamily: font.regular, fontSize: 14, color: '#D6CEFF' },
   label: { fontFamily: font.semibold, fontSize: 14, color: colors.ink },
   phoneRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   prefix: { fontFamily: font.bold, fontSize: 18, color: colors.ink },
@@ -188,6 +188,6 @@ const st = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   otp: { letterSpacing: 10, textAlign: 'center', fontSize: 24 },
-  link: { color: colors.green, fontFamily: font.bold },
-  join: { fontFamily: font.regular, fontSize: 14, color: '#D5E6DB', textAlign: 'center' },
+  link: { color: colors.brand, fontFamily: font.bold },
+  join: { fontFamily: font.regular, fontSize: 14, color: '#D6CEFF', textAlign: 'center' },
 });

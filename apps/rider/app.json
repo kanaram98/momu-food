@@ -8,7 +8,7 @@
     "android": {
       "package": "com.momufoods.rider",
       "adaptiveIcon": {
-        "backgroundColor": "#14492F"
+        "backgroundColor": "#2A1B6E"
       },
       "permissions": [
         "ACCESS_COARSE_LOCATION",
@@ -35,8 +35,8 @@
       "bundler": "metro",
       "output": "single",
       "name": "Momu Rider (test preview)",
-      "themeColor": "#14492F",
-      "backgroundColor": "#F6F7F3"
+      "themeColor": "#2A1B6E",
+      "backgroundColor": "#F6F5FB"
     }
   }
 }

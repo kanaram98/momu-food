@@ -97,7 +97,7 @@ export function HelpScreen({ onBack }: { onBack: () => void }) {
 
       <Card style={{ gap: 10 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Icon name="message-alert-outline" size={22} color={colors.deepGreen} />
+          <Icon name="message-alert-outline" size={22} color={colors.brandDeep} />
           <Text style={st.rowText}>Report a problem</Text>
         </View>
         <TextInput
@@ -107,7 +107,7 @@ export function HelpScreen({ onBack }: { onBack: () => void }) {
             setProblemSent(false);
           }}
           placeholder="What happened? (shop closed, bike problem …)"
-          placeholderTextColor="#9AA59E"
+          placeholderTextColor="#9B98AE"
           multiline
           style={st.input}
         />
@@ -140,7 +140,7 @@ const st = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    boxShadow: '0 2px 12px rgba(20, 45, 32, 0.10)',
+    boxShadow: '0 2px 12px rgba(42, 27, 110, 0.10)',
   },
   rowText: { fontFamily: font.bold, fontSize: 16, color: colors.ink },
   input: {

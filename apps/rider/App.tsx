@@ -17,7 +17,7 @@ import { LoginScreen } from './src/screens/LoginScreen';
 import { Loading } from './src/ui';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } });
-const theme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: colors.background, primary: colors.green } };
+const theme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: colors.background, primary: colors.brand } };
 
 /** Momu Rider: Login, or the signed-in screens (Setup, Home, Profile, Help …). */
 export default function App() {

@@ -37,7 +37,7 @@ export function ProfileScreen({ onSetup }: { onSetup: () => void }) {
           <Text style={st.name}>{r.name ?? 'Rider'}</Text>
           <Text style={st.headSub}>{`Rider ${r.code} · ${maskPhone(r.phone)}`}</Text>
         </View>
-        <Icon name="moped" size={30} color={colors.yellow} />
+        <Icon name="moped" size={30} color={colors.accent} />
       </View>
 
       <Card style={{ gap: 0, paddingVertical: 4 }}>
@@ -53,7 +53,7 @@ export function ProfileScreen({ onSetup }: { onSetup: () => void }) {
 
       <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Icon name="map-marker-check-outline" size={20} color={colors.deepGreen} />
+          <Icon name="map-marker-check-outline" size={20} color={colors.brandDeep} />
           <Text style={st.cardTitle}>How Momu uses your location</Text>
         </View>
         <Body muted style={{ fontSize: 13 }}>
@@ -71,17 +71,17 @@ export function ProfileScreen({ onSetup }: { onSetup: () => void }) {
 }
 
 const st = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.deepGreen, borderRadius: 20, padding: 18 },
-  headSub: { fontFamily: font.regular, fontSize: 13, color: '#CFE3D6' },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.brandDeep, borderRadius: 20, padding: 18 },
+  headSub: { fontFamily: font.regular, fontSize: 13, color: '#D6CEFF' },
   avatar: {
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: colors.yellow,
+    backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { fontFamily: font.bold, fontSize: 22, color: colors.deepGreen },
+  avatarText: { fontFamily: font.bold, fontSize: 22, color: colors.brandDeep },
   name: { fontFamily: font.title, fontSize: 22, lineHeight: 26, color: '#FFFFFF' },
   cardTitle: { fontFamily: font.semibold, fontSize: 14, color: colors.ink },
 });
