@@ -3,6 +3,7 @@
  * or image files. Decorative: screen readers read the text next to them instead.
  */
 const PATHS = {
+  menu: 'M7 3v7M5 3v5a2 2 0 0 0 4 0V3M7 12v9M17 21V3c-2 1-3.5 3.5-3.5 7.5 0 2.5 1.5 3.5 3.5 3.5',
   home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',
   orders: 'M6 3h12a1 1 0 0 1 1 1v17l-3-2-2 2-2-2-2 2-2-2-3 2V4a1 1 0 0 1 1-1zM9 8h6M9 12h6M9 16h3',
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',

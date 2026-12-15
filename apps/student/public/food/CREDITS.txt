@@ -1,0 +1,129 @@
+Momu student app: sample food photos
+
+These photos are samples for illustration until shops add their own. They come from
+Wikimedia Commons and were resized and cropped to 640x480. Each file keeps its licence.
+
+bakery.jpg
+  "Chai and Veg Puff" by Rijushna Gogoi
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Chai_and_Veg_Puff.jpg
+
+biryani.jpg
+  "Biryani Home" by Shyamveer.singh1982
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Biryani_Home.jpg
+
+burger.jpg
+  "Cultivated hamburger, 2013" by Mosa Meat
+  Licence: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Cultivated_hamburger,_2013.jpg
+
+chai.jpg
+  "Masala Chai" by Miansari66
+  Licence: Public domain
+  Original: https://commons.wikimedia.org/wiki/File:Masala_Chai.JPG
+
+chicken.jpg
+  "Tandoori chicken Indian" by pelican
+  Licence: CC BY-SA 2.0 (https://creativecommons.org/licenses/by-sa/2.0)
+  Original: https://commons.wikimedia.org/wiki/File:Tandoori_chicken_Indian.jpg
+
+cold-coffee.jpg
+  "Iced coffee gm" by Gnangcomapp
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Iced_coffee_gm.jpg
+
+dal-baati.jpg
+  "Dal bati churma" by Munnaramgurjar
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Dal_bati_churma.jpg
+
+dosa.jpg
+  "Masala dosa 01" by Marajozkee
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Masala_dosa_01.jpg
+
+egg.jpg
+  "Spicy egg bhurji @ the eggfactory" by Praveen from Bangalore, India
+  Licence: CC BY 2.0 (https://creativecommons.org/licenses/by/2.0)
+  Original: https://commons.wikimedia.org/wiki/File:Spicy_egg_bhurji_@_the_eggfactory.jpg
+
+fries.jpg
+  "French Fries" by StockSnap
+  Licence: CC0 (http://creativecommons.org/publicdomain/zero/1.0/deed.en)
+  Original: https://commons.wikimedia.org/wiki/File:French_Fries.JPG
+
+ice-cream.jpg
+  "Kulfi de pistatxo" by Francesc Fort
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Kulfi_de_pistatxo.jpg
+
+lassi.jpg
+  "Lassi 1" by Gaurav Dhwaj Khadka
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Lassi_1.jpg
+
+momo.jpg
+  "Veg Momos 2" by Ganesh Mohan T
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Veg_Momos_2.jpg
+
+noodles.jpg
+  "Chow mein 1" by Gaurav Dhwaj Khadka
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Chow_mein_1.jpg
+
+paneer-curry.jpg
+  "Paneer butter masala 2" by Gannu03
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Paneer_butter_masala_2.jpg
+
+paratha.jpg
+  "Keema Paratha by Preeti Tamilarasan" by Preeti Tamilarasan
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Keema_Paratha_by_Preeti_Tamilarasan.jpg
+
+pasta.jpg
+  "Penne Arrabbiata" by Petar Milošević
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Penne_Arrabbiata.jpg
+
+pizza.jpg
+  "Eq it-na pizza-margherita sep2005 sml" by Valerio Capello at English Wikipedia
+  Licence: CC BY-SA 3.0 (http://creativecommons.org/licenses/by-sa/3.0/)
+  Original: https://commons.wikimedia.org/wiki/File:Eq_it-na_pizza-margherita_sep2005_sml.jpg
+
+roll.jpg
+  "Paneer kathi roll homemade" by Shafana jasmine
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Paneer_kathi_roll_homemade.jpg
+
+salad.jpg
+  "Mixed Green Salad (15977106804)" by Prayitno / Thank you for (12 millions +) view from Los Angeles, USA
+  Licence: CC BY 2.0 (https://creativecommons.org/licenses/by/2.0)
+  Original: https://commons.wikimedia.org/wiki/File:Mixed_Green_Salad_(15977106804).jpg
+
+samosa.jpg
+  "Vegetarian Samosa" by Ralbahitha
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Vegetarian_Samosa.jpg
+
+sandwich.jpg
+  "Vegetable Sandwich 2" by Ganesh Mohan T
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Vegetable_Sandwich_2.jpg
+
+sweets.jpg
+  "Two Gulab Jamun in a plate 01" by Suyash.dwivedi
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Two_Gulab_Jamun_in_a_plate_01.jpg
+
+thali.jpg
+  "Veg Thali Meals" by Vis M
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Veg_Thali_Meals.jpg
+
+thali-2.jpg
+  "Traditional Bengali Thali (veg)" by Chaitali Sarkar
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Traditional_Bengali_Thali_(veg).jpg

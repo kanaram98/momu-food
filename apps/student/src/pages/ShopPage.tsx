@@ -1,9 +1,12 @@
 import { Link, useParams } from 'react-router';
 import { AddToCart, money } from '../components/cart';
 import { FoodArt, gradientFor } from '../components/FoodArt';
+import { photoFor } from '../components/foodPhotos';
 import { Icon } from '../components/icons';
+import { MenuButton, sectionId } from '../components/MenuButton';
 import { ShopTags, shopClosedText } from '../components/ShopTags';
 import { ErrorBox, Spinner, VegDot } from '../components/ui';
+import { useCart } from '../cart';
 import { useVegOnly } from '../prefs';
 import { useAddressInUse, useShop } from '../queries';
 
@@ -17,6 +20,7 @@ export function ShopPage() {
   const address = useAddressInUse();
   const shop = useShop(id, address.data?.pin, !address.isPending);
   const [vegOnly, setVegOnly] = useVegOnly();
+  const cart = useCart();
 
   if (shop.isPending) return <Spinner />;
   if (shop.error) return <ErrorBox error={shop.error} />;
@@ -30,7 +34,8 @@ export function ShopPage() {
 
   return (
     <section className="stack shop-page">
-      <div className="shop-hero" style={{ background: gradientFor(s.name) }}>
+      <div className={photoFor(s.name, catNames) ? 'shop-hero has-photo' : 'shop-hero'} style={{ background: gradientFor(s.name) }}>
+        <FoodArt name={s.name} hint={catNames} className="cover-art" letter={false} />
         <Link to="/" className="round-btn" aria-label="All shops">
           <Icon name="back" />
         </Link>
@@ -80,7 +85,7 @@ export function ShopPage() {
                 key={c.id}
                 type="button"
                 className="chip"
-                onClick={() => document.getElementById(`cat-${c.id}`)?.scrollIntoView({ behavior: 'smooth' })}
+                onClick={() => document.getElementById(sectionId(c.id))?.scrollIntoView({ behavior: 'smooth' })}
               >
                 {c.name}
               </button>
@@ -97,7 +102,7 @@ export function ShopPage() {
       )}
 
       {categories.map((c) => (
-        <div key={c.id} id={`cat-${c.id}`} className="menu-section">
+        <div key={c.id} id={sectionId(c.id)} className="menu-section">
           <h3 className="section-title">
             {c.name} <span className="muted count">({c.items.length})</span>
           </h3>
@@ -111,7 +116,7 @@ export function ShopPage() {
                   {i.description && <p className="dish-desc">{i.description}</p>}
                 </div>
                 <div className="dish-side">
-                  <FoodArt name={i.name} hint={[c.name, s.name]} className="dish-art" letter={false} />
+                  <FoodArt name={i.name} hint={[c.name, s.name]} className="dish-art" letter={false} veg={i.isVeg} />
                   <div className="dish-add">
                     {!i.inStock ? (
                       <span className="sold-out">Sold out</span>
@@ -127,6 +132,13 @@ export function ShopPage() {
           </div>
         </div>
       ))}
+
+      <p className="hint photo-note">
+        Photos are samples for illustration, not this shop's own food.
+      </p>
+
+      {/* Bottom right: jump to a menu section. Sits above the cart bar when the cart has items. */}
+      <MenuButton sections={categories.map((c) => ({ id: c.id, name: c.name, count: c.items.length }))} lifted={!!cart} />
     </section>
   );
 }
