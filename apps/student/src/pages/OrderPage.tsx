@@ -12,6 +12,7 @@ import { PushPrompt } from '../components/PushPrompt';
 import { ReorderButton } from '../components/ReorderButton';
 import { STATUS_EMOJI, STATUS_TEXT, statusTone, whenText } from '../components/orderStatus';
 import { Icon } from '../components/icons';
+import { LiveRider } from '../components/LiveRider';
 import { ErrorBox, LABEL_TEXT, Spinner, VegDot, timeLeft, useNow } from '../components/ui';
 import type { Order } from '../types';
 import { logRiderCall, useAnswerChange, useCancelOrder, useOrder } from '../queries';
@@ -151,6 +152,8 @@ export function OrderPage() {
           {answer.error && <p className="error-box">{errorText(answer.error)}</p>}
         </div>
       )}
+
+      {live && <LiveRider order={o} now={now} />}
 
       <OrderSteps order={o} />
 
