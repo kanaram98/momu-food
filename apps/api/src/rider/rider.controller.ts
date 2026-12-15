@@ -1,10 +1,11 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import {
   riderAtPlaceSchema,
   riderCallSchema,
   riderCancelSchema,
   riderDeliverSchema,
   riderHeadingSchema,
+  riderHistoryQuerySchema,
   riderLocationSchema,
   riderPickupSchema,
   riderProblemSchema,
@@ -15,6 +16,7 @@ import {
   type RiderCancelInput,
   type RiderDeliverInput,
   type RiderHeadingInput,
+  type RiderHistoryQuery,
   type RiderProblemInput,
   type RiderLocationInput,
   type RiderSosInput,
@@ -25,6 +27,7 @@ import type { AuthUser } from '../auth/auth.types';
 import { CurrentUser, Roles } from '../auth/decorators';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { RiderDeliveryService } from './rider-delivery.service';
+import { RiderMoneyService } from './rider-money.service';
 import { RiderWorkService } from './rider-work.service';
 import { RiderService } from './rider.service';
 
@@ -40,6 +43,7 @@ export class RiderController {
     private readonly rider: RiderService,
     private readonly work: RiderWorkService,
     private readonly delivery: RiderDeliveryService,
+    private readonly money: RiderMoneyService,
   ) {}
 
   @Get('me') // GET /v1/rider/me
@@ -89,6 +93,18 @@ export class RiderController {
   @Patch('heading') // PATCH /v1/rider/heading  { areaId | null }
   heading(@CurrentUser() user: AuthUser, @Body(new ZodValidationPipe(riderHeadingSchema)) body: RiderHeadingInput) {
     return this.rider.setHeading(user.id, body);
+  }
+
+  // ---------- Money and History (doc 03 section 5.5) ----------
+
+  @Get('earnings') // GET /v1/rider/earnings  -> today (with each order), this week day by day, cash held
+  earnings(@CurrentUser() user: AuthUser) {
+    return this.money.earnings(user.id);
+  }
+
+  @Get('history') // GET /v1/rider/history?before=&limit=  -> { orders, nextBefore }
+  history(@CurrentUser() user: AuthUser, @Query(new ZodValidationPipe(riderHistoryQuerySchema)) q: RiderHistoryQuery) {
+    return this.money.history(user.id, q);
   }
 
   // ---------- Delivery steps (doc 03 section 5.4). Each returns the rider's work. ----------
