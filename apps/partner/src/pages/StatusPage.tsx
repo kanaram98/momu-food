@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { errorText } from '../api';
+import { Icon } from '../components/icons';
 import { ErrorBox, Spinner, Switch, clock } from '../components/ui';
 import { useMe, useUpdateStatus } from '../queries';
 
@@ -18,12 +19,16 @@ export function StatusPage() {
   return (
     <section className="stack">
       <Link to="/more" className="back">
-        ← More
+        <Icon name="back" size={18} /> More
       </Link>
       <h2>Shop status</h2>
 
-      <div className="card row between">
-        <div>
+      <div className="settings-grid">
+      <div className="card row gap setting">
+        <span className={s.isOpen ? 'set-icon on' : 'set-icon'}>
+          <Icon name="power" />
+        </span>
+        <div className="grow">
           <strong>{s.isOpen ? 'Open' : 'Closed'}</strong>
           <p className="muted small">
             {s.isOpen ? 'Students can order from you now.' : 'Students see your shop greyed out.'}
@@ -32,8 +37,13 @@ export function StatusPage() {
         <Switch label="Shop open" on={s.isOpen} onChange={(isOpen) => update.mutate({ isOpen })} />
       </div>
 
-      <div className="card stack">
-        <strong>Busy mode</strong>
+      <div className="card stack setting">
+        <div className="row gap">
+          <span className={s.busy ? 'set-icon warn' : 'set-icon'}>
+            <Icon name="fire" />
+          </span>
+          <strong>Busy mode</strong>
+        </div>
         <p className="muted small">Students see a longer delivery time. Use it instead of rejecting orders.</p>
         <p className="small">{s.busy ? `Busy: +${s.busy.extraMin} min until ${clock(s.busy.until)}` : 'Busy mode is off.'}</p>
         <p className="label">Add to cooking time</p>
@@ -62,8 +72,11 @@ export function StatusPage() {
         )}
       </div>
 
-      <div className="card row between">
-        <div>
+      <div className="card row gap setting wrap">
+        <span className="set-icon">
+          <Icon name="gauge" />
+        </span>
+        <div className="grow">
           <strong>Most orders at one time</strong>
           <p className="muted small">When this many are open, new orders wait until you finish one.</p>
         </div>
@@ -84,6 +97,7 @@ export function StatusPage() {
             +
           </button>
         </div>
+      </div>
       </div>
       {update.error && <p className="error-box">{errorText(update.error)}</p>}
     </section>

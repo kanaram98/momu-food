@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { api, errorText, getToken, IS_DEMO, setToken } from '../api';
+import { Icon } from '../components/icons';
 
 /** Shop-Login screen: phone number, then the 6-digit OTP. */
 export function LoginPage() {
@@ -49,11 +50,28 @@ export function LoginPage() {
 
   return (
     <div className="login">
-      <div className="login-card">
+      <div className="login-side">
+        <span className="logo-mark big" aria-hidden>
+          M
+        </span>
         <h1 className="brand big">
           Momu <span>Partner</span>
         </h1>
-        <p className="muted">Orders from students near you, at a lower commission.</p>
+        <p>Orders from students near you, at a lower commission.</p>
+        <ul className="login-points">
+          <li>
+            <Icon name="bell" /> New orders show up by themselves
+          </li>
+          <li>
+            <Icon name="menu" /> Switch items in or out of stock in one tap
+          </li>
+          <li>
+            <Icon name="bike" /> Momu riders pick up from your counter
+          </li>
+        </ul>
+      </div>
+      <div className="login-card">
+        <h2>{step === 'phone' ? 'Log in to your shop' : 'Enter the OTP'}</h2>
 
         {step === 'phone' ? (
           <form onSubmit={sendOtp} className="stack">

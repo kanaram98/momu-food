@@ -6,7 +6,7 @@ import { LoginPage } from './pages/LoginPage';
 import { MenuPage } from './pages/MenuPage';
 import { MorePage } from './pages/MorePage';
 import { OrderDetailPage } from './pages/OrderDetailPage';
-import { OrdersPage } from './pages/OrdersPage';
+import { NoOrderChosen, OrdersPage } from './pages/OrdersPage';
 import { StatusPage } from './pages/StatusPage';
 
 /** Screens that need a login: without a saved token, go to /login. */
@@ -20,8 +20,15 @@ const routes: RouteObject[] = [
     element: <RequireLogin />,
     children: [
       { index: true, element: <Navigate to="/orders" replace /> },
-      { path: 'orders', element: <OrdersPage /> },
-      { path: 'orders/:id', element: <OrderDetailPage /> },
+      // List and the chosen order side by side on a tablet or computer; one at a time on a phone.
+      {
+        path: 'orders',
+        element: <OrdersPage />,
+        children: [
+          { index: true, element: <NoOrderChosen /> },
+          { path: ':id', element: <OrderDetailPage /> },
+        ],
+      },
       { path: 'menu', element: <MenuPage /> },
       { path: 'earnings', element: <EarningsPage /> },
       { path: 'more', element: <MorePage /> },
