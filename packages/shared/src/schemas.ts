@@ -413,3 +413,10 @@ export type RiderCancelInput = z.infer<typeof riderCancelSchema>;
 export const RIDER_PROBLEMS = ['shop_closed', 'food_late', 'wrong_packet', 'other'] as const;
 export const riderProblemSchema = z.object({ kind: z.enum(RIDER_PROBLEMS), note: z.string().trim().max(300).optional() });
 export type RiderProblemInput = z.infer<typeof riderProblemSchema>;
+
+/** History screen (doc 03 R-HIS-01): newest first, 20 at a time; `before` = the last one's time. */
+export const riderHistoryQuerySchema = z.object({
+  before: z.iso.datetime().optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+export type RiderHistoryQuery = z.infer<typeof riderHistoryQuerySchema>;

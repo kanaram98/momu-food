@@ -1,6 +1,7 @@
 import { ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import {
   RIDER_RULES,
+  startOfIndiaDay,
   type RiderHeadingInput,
   type RiderLocationInput,
   type RiderSosInput,
@@ -8,14 +9,6 @@ import {
 } from '@momu/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { cashHeld, headingActive, RIDER_ACTIVE } from './rider-data';
-
-/** Start of today in India (UTC+5:30), as a Date. */
-function startOfIndiaDay(now = new Date()): Date {
-  const IST_MS = 330 * 60_000;
-  const india = new Date(now.getTime() + IST_MS);
-  india.setUTCHours(0, 0, 0, 0);
-  return new Date(india.getTime() - IST_MS);
-}
 
 @Injectable()
 export class RiderService {
