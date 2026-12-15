@@ -4,14 +4,26 @@ import { formatINR } from '@momu/shared';
 import { Icon } from '../components/icons';
 import { ErrorBox, STATUS_TEXT, Spinner, clock, day, timeLeft, useNow } from '../components/ui';
 import { useOrders } from '../queries';
-import type { ShopOrder } from '../types';
+import type { HistoryFilter, ShopOrder } from '../types';
+import { useSetupProgress } from './SetupPage';
 
 /** The order of the groups on the "Now" list, with their headings. */
 const GROUPS = [
   { status: 'placed', title: 'New: answer now', icon: 'bell' },
   { status: 'accepted', title: 'Preparing', icon: 'fire' },
   { status: 'ready', title: 'Ready for the rider', icon: 'bike' },
+  { status: 'picked_up', title: 'Picked up (last hour)', icon: 'check' },
 ] as const;
+
+/** Late: still cooking after the promised time, or packed and waiting for a rider for 10+ minutes. */
+export function isLate(o: ShopOrder, now: number) {
+  if (o.status === 'accepted' && o.readyBy) return new Date(o.readyBy).getTime() < now;
+  if (o.status === 'ready' && o.readyAt) return now - new Date(o.readyAt).getTime() > 10 * 60_000;
+  return false;
+}
+
+/** Today in India as YYYY-MM-DD. */
+const todayIndia = () => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
 
 /**
  * Shop-Home: orders to work on (oldest first, grouped New / Preparing / Ready), or past orders.
@@ -20,10 +32,13 @@ const GROUPS = [
 export function OrdersPage() {
   const { id } = useParams();
   const [view, setView] = useState<'active' | 'history'>('active');
-  const orders = useOrders(view);
+  const [filter, setFilter] = useState<HistoryFilter>({});
+  const orders = useOrders(view, filter);
   const now = useNow();
+  const setup = useSetupProgress();
   const list = orders.data ?? [];
   const count = (s: string) => list.filter((o) => o.status === s).length;
+  const filtered = !!(filter.q || filter.from || filter.to);
 
   return (
     <section className={id ? 'orders-split has-detail' : 'orders-split'}>
@@ -40,9 +55,21 @@ export function OrdersPage() {
           </div>
         </div>
 
+        {view === 'active' && setup.done < setup.total && (
+          <Link to="/setup" className="banner amber row gap setup-nudge">
+            <Icon name="bell" />
+            <span className="grow">
+              <b>Set up this device</b> so you never miss an order ({setup.done} of {setup.total} done)
+            </span>
+            <Icon name="right" />
+          </Link>
+        )}
+
+        {view === 'history' && <HistorySearch filter={filter} onChange={setFilter} />}
+
         {view === 'active' && orders.data && (
           <div className="tally">
-            {GROUPS.map((g) => (
+            {GROUPS.slice(0, 3).map((g) => (
               <div key={g.status} className={`tally-box ${g.status}`}>
                 <strong>{count(g.status)}</strong>
                 <span>{STATUS_TEXT[g.status]}</span>
@@ -58,7 +85,9 @@ export function OrdersPage() {
             <span className="empty-icon">
               <Icon name={view === 'active' ? 'bell' : 'orders'} size={30} />
             </span>
-            <strong>{view === 'active' ? 'No orders right now' : 'No past orders yet'}</strong>
+            <strong>
+              {view === 'active' ? 'No orders right now' : filtered ? 'No orders match' : 'No past orders yet'}
+            </strong>
             {view === 'active' && <span>New orders appear here by themselves.</span>}
           </div>
         )}
@@ -94,6 +123,69 @@ export function OrdersPage() {
   );
 }
 
+/** History: search by order number and choose dates (doc 02 P-ORD-11). */
+function HistorySearch({ filter, onChange }: { filter: HistoryFilter; onChange: (f: HistoryFilter) => void }) {
+  const [q, setQ] = useState(filter.q ?? '');
+  const today = todayIndia();
+  const daysAgo = (n: number) => new Date(Date.now() + 330 * 60_000 - n * 86_400_000).toISOString().slice(0, 10);
+  const quick = [
+    { label: 'Today', from: today, to: today },
+    { label: 'Yesterday', from: daysAgo(1), to: daysAgo(1) },
+    { label: 'Last 7 days', from: daysAgo(6), to: today },
+  ];
+  return (
+    <div className="history-search card">
+      <form
+        className="find"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onChange({ ...filter, q: q.trim() || undefined });
+        }}
+      >
+        <Icon name="search" size={18} />
+        <input
+          type="search"
+          placeholder="Order number, e.g. 004"
+          aria-label="Search by order number"
+          value={q}
+          onChange={(e) => {
+            setQ(e.target.value);
+            if (!e.target.value) onChange({ ...filter, q: undefined });
+          }}
+        />
+      </form>
+      <div className="pills">
+        {quick.map((d) => (
+          <button
+            key={d.label}
+            className={filter.from === d.from && filter.to === d.to ? 'chip on' : 'chip'}
+            onClick={() => onChange({ ...filter, from: d.from, to: d.to })}
+          >
+            {d.label}
+          </button>
+        ))}
+        <label className="chip date-chip">
+          From <input type="date" max={today} value={filter.from ?? ''} onChange={(e) => onChange({ ...filter, from: e.target.value || undefined })} />
+        </label>
+        <label className="chip date-chip">
+          To <input type="date" max={today} value={filter.to ?? ''} onChange={(e) => onChange({ ...filter, to: e.target.value || undefined })} />
+        </label>
+        {(filter.q || filter.from || filter.to) && (
+          <button
+            className="chip clear"
+            onClick={() => {
+              setQ('');
+              onChange({});
+            }}
+          >
+            <Icon name="x" size={14} /> Clear
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /** Right side when no order is open (tablet and computer only). */
 export function NoOrderChosen() {
   return (
@@ -116,12 +208,14 @@ function ago(iso: string, now: number) {
 }
 
 function OrderCard({ o, now, chosen }: { o: ShopOrder; now: number; chosen: boolean }) {
-  const count = o.items.reduce((n, i) => n + i.qty, 0);
+  const lines = o.items.filter((i) => !i.removedAt);
+  const count = lines.reduce((n, i) => n + i.qty, 0);
   const live = ['placed', 'accepted', 'ready'].includes(o.status);
+  const late = isLate(o, now);
   return (
     <Link
       to={`/orders/${o.id}`}
-      className={`order-card status-${o.status}${chosen ? ' chosen' : ''}`}
+      className={`order-card status-${o.status}${late ? ' late' : ''}${chosen ? ' chosen' : ''}`}
       aria-current={chosen ? 'true' : undefined}
     >
       <div className="row between">
@@ -135,9 +229,10 @@ function OrderCard({ o, now, chosen }: { o: ShopOrder; now: number; chosen: bool
         )}
       </div>
       <div className="order-items">
-        {o.items.map((i) => (
-          <span key={i.name}>
+        {lines.map((i) => (
+          <span key={i.id} className={i.removeAsked ? 'struck' : undefined}>
             <b>{i.qty} ×</b> {i.name}
+            {i.options.length > 0 && <span className="muted"> ({i.options.map((x) => x.name).join(', ')})</span>}
           </span>
         ))}
       </div>
@@ -147,9 +242,26 @@ function OrderCard({ o, now, chosen }: { o: ShopOrder; now: number; chosen: bool
         </span>
         <span>{live ? ago(o.placedAt, now) : `${day(o.placedAt)} ${clock(o.placedAt)}`}</span>
       </div>
-      {o.status === 'accepted' && o.readyBy && (
+      {late && (
+        <span className="small late-flag">
+          <Icon name="clock" size={14} /> {o.status === 'accepted' ? 'Late: past the ready time' : 'Waiting for a rider for 10+ min'}
+        </span>
+      )}
+      {o.status === 'accepted' && o.readyBy && !late && (
         <span className="small ready-by">
           <Icon name="fire" size={14} /> Ready by {clock(o.readyBy)}
+          {o.extraPrepMin > 0 && ' (+' + o.extraPrepMin + ' min)'}
+        </span>
+      )}
+      {o.changeAskedAt && (
+        <span className="small note-flag">
+          <Icon name="clock" size={14} /> Waiting for the student to OK the change
+        </span>
+      )}
+      {o.rider && live && (
+        <span className="small rider-flag">
+          <Icon name="bike" size={14} /> {o.rider.name} ({o.rider.code}) ·{' '}
+          {o.rider.atShop ? 'at the shop' : o.rider.etaMin ? `${o.rider.etaMin} min away` : 'on the way'}
         </span>
       )}
       {o.studentNote && live && (

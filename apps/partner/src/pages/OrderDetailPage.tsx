@@ -4,7 +4,9 @@ import { formatINR } from '@momu/shared';
 import { errorText } from '../api';
 import { Icon } from '../components/icons';
 import { ErrorBox, STATUS_TEXT, Spinner, VegDot, clock, timeLeft, useNow } from '../components/ui';
-import { useAccept, useMe, useOrder, useReady, useReject } from '../queries';
+import { useAccept, useMe, useMoreTime, useOrder, useReady, useReject, useRemoveItems, useRiderTook } from '../queries';
+import type { ShopOrder } from '../types';
+import { isLate } from './OrdersPage';
 
 const PREP_CHOICES = [10, 15, 20, 30, 45];
 const REJECT_REASONS = [
@@ -23,7 +25,11 @@ export function OrderDetailPage() {
   const accept = useAccept();
   const reject = useReject();
   const ready = useReady();
+  const moreTime = useMoreTime();
+  const removeItems = useRemoveItems();
+  const riderTook = useRiderTook();
   const [prep, setPrep] = useState<number | null>(null);
+  const [removing, setRemoving] = useState<string[] | null>(null);
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
@@ -32,9 +38,14 @@ export function OrderDetailPage() {
   if (order.error) return <ErrorBox error={order.error} />;
   const o = order.data;
   const prepMin = prep ?? me.data?.avgPrepMin ?? 20;
-  const actionError = accept.error ?? reject.error ?? ready.error;
+  const actionError = accept.error ?? reject.error ?? ready.error ?? moreTime.error ?? removeItems.error ?? riderTook.error;
 
-  const count = o.items.reduce((n, i) => n + i.qty, 0);
+  const lines = o.items.filter((i) => !i.removedAt);
+  const removed = o.items.filter((i) => i.removedAt);
+  const count = lines.reduce((n, i) => n + i.qty, 0);
+  const late = isLate(o, now);
+  const pick = (id: string) =>
+    setRemoving((r) => (r ? (r.includes(id) ? r.filter((x) => x !== id) : [...r, id]) : [id]));
 
   return (
     <section className="detail">
@@ -50,6 +61,7 @@ export function OrderDetailPage() {
             <span className="small">
               For <b>{o.studentFirstName}</b> · placed {clock(o.placedAt)} ·{' '}
               {o.paymentMethod === 'cod' ? 'Cash on delivery (rider collects)' : 'Paid online'}
+              {o.acceptedBy && <> · accepted by {o.acceptedBy}</>}
             </span>
           </div>
           <span className={`pill big status-${o.status}`}>{STATUS_TEXT[o.status]}</span>
@@ -62,12 +74,35 @@ export function OrderDetailPage() {
             </span>
             <span>Amount</span>
           </div>
-          {o.items.map((i) => (
-            <div key={i.name} className="ticket-line">
+          {lines.map((i) => (
+            <div key={i.id} className={i.removeAsked ? 'ticket-line struck-line' : 'ticket-line'}>
+              {removing && (
+                <input
+                  type="checkbox"
+                  className="pick"
+                  aria-label={`Remove ${i.name}`}
+                  checked={removing.includes(i.id)}
+                  onChange={() => pick(i.id)}
+                />
+              )}
               <span className="qty">{i.qty}×</span>
               <VegDot veg={i.isVeg} />
-              <span className="grow">{i.name}</span>
+              <span className="grow">
+                <span className="line-name">{i.name}</span>
+                {i.options.length > 0 && (
+                  <span className="line-options">{i.options.map((x) => x.name).join(' · ')}</span>
+                )}
+                {i.removeAsked && <span className="line-options urgent">Asked to remove: out of stock</span>}
+              </span>
               <span>{formatINR(i.linePaise)}</span>
+            </div>
+          ))}
+          {removed.map((i) => (
+            <div key={i.id} className="ticket-line removed-line">
+              <span className="qty">{i.qty}×</span>
+              <span className="grow">
+                {i.name} <span className="pill">Removed</span>
+              </span>
             </div>
           ))}
           {o.studentNote && (
@@ -156,7 +191,54 @@ export function OrderDetailPage() {
         </div>
       )}
 
-      {o.status === 'accepted' && (
+      {late && (
+        <p className="banner red row gap">
+          <Icon name="clock" />
+          <span>
+            {o.status === 'accepted'
+              ? 'This order is late. Pack it as soon as you can, or tap “Need 10 more min”.'
+              : 'Packed for 10+ minutes and no rider yet. Momu is looking for one.'}
+          </span>
+        </p>
+      )}
+
+      {o.rider && ['accepted', 'ready', 'picked_up'].includes(o.status) && <RiderBox o={o} />}
+
+      {o.status === 'accepted' && o.changeAnswerBy && (
+        <p className="urgent-box">
+          <Icon name="clock" />
+          <span>
+            Waiting for {o.studentFirstName} to OK the change: <b>{timeLeft(o.changeAnswerBy, now)}</b> left. If there is
+            no answer, the order is cancelled.
+          </span>
+        </p>
+      )}
+
+      {o.status === 'accepted' && removing && (
+        <div className="card action">
+          <p className="label">Tick the items that ran out</p>
+          <p className="small muted">
+            {o.studentFirstName} is asked to OK the order without them, or cancel. You can’t remove every item: reject
+            the order instead.
+          </p>
+          <div className="row gap action-row">
+            <button className="btn ghost big" onClick={() => setRemoving(null)}>
+              Go back
+            </button>
+            <button
+              className="btn danger grow big"
+              disabled={removing.length === 0 || removing.length >= lines.length || removeItems.isPending}
+              onClick={() =>
+                removeItems.mutate({ id: o.id, itemIds: removing }, { onSuccess: () => setRemoving(null) })
+              }
+            >
+              Ask to remove {removing.length || ''} item{removing.length === 1 ? '' : 's'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {o.status === 'accepted' && !removing && (
         <div className="card action">
           {o.readyBy && o.acceptedAt && (
             <div className="prep">
@@ -172,15 +254,54 @@ export function OrderDetailPage() {
             </div>
           )}
           {/* Packing photo before Ready is [Approved] in the docs; it comes with photo upload. */}
-          <button className="btn primary big" disabled={ready.isPending} onClick={() => ready.mutate(o.id)}>
+          <button
+            className="btn primary big"
+            disabled={ready.isPending || !!o.changeAskedAt}
+            onClick={() => ready.mutate(o.id)}
+          >
             <Icon name="bag" /> {ready.isPending ? 'Saving…' : 'Food is packed: mark ready'}
           </button>
+          <div className="row gap action-row">
+            <button
+              className="btn grow"
+              disabled={o.extraPrepMin > 0 || moreTime.isPending}
+              onClick={() => moreTime.mutate(o.id)}
+              title={o.extraPrepMin > 0 ? 'Already added once' : undefined}
+            >
+              <Icon name="clock" size={18} /> {o.extraPrepMin > 0 ? `+${o.extraPrepMin} min added` : 'Need 10 more min'}
+            </button>
+            <button
+              className="btn grow danger"
+              disabled={!!o.changeAskedAt || lines.length < 2}
+              onClick={() => setRemoving([])}
+              title={lines.length < 2 ? 'Only one item in this order: send a report from Help' : undefined}
+            >
+              <Icon name="x" size={18} /> Item out of stock
+            </button>
+          </div>
         </div>
       )}
 
       {o.status === 'ready' && (
-        <p className="banner row gap">
-          <Icon name="bike" /> Ready. Waiting for the rider to pick it up.
+        <div className="card action">
+          <p className="row gap">
+            <Icon name="bike" />{' '}
+            <span className="grow">
+              {o.rider ? `Packed. ${o.rider.name} is coming for it.` : 'Packed. Waiting for a rider to take the order.'}
+            </span>
+          </p>
+          {o.rider && (
+            <button className="btn big" disabled={riderTook.isPending} onClick={() => riderTook.mutate(o.id)}>
+              <Icon name="check" /> Rider took the order
+            </button>
+          )}
+          {o.rider && <p className="small muted">Tap this only if the rider left with the food but forgot to tap Picked up.</p>}
+        </div>
+      )}
+
+      {o.status === 'picked_up' && o.pickedAt && (
+        <p className="banner success row gap">
+          <Icon name="check" /> Picked up at {clock(o.pickedAt)}. On the way to {o.studentFirstName}.
         </p>
       )}
       {o.cancelReason && <p className="banner">{o.cancelReason}</p>}
@@ -189,6 +310,33 @@ export function OrderDetailPage() {
         <Icon name="info" size={16} /> The student's phone number, address and delivery code are never shown to the shop.
       </p>
     </section>
+  );
+}
+
+/** The rider coming for the order: name, short code and how far (doc 02 P-ORD-05). */
+function RiderBox({ o }: { o: ShopOrder }) {
+  const r = o.rider!;
+  return (
+    <div className="card row gap rider-box">
+      <span className="rider-avatar" aria-hidden>
+        {r.name.slice(0, 1)}
+      </span>
+      <span className="grow">
+        <strong className="block">
+          {r.name} <span className="muted small">· {r.code}</span>
+        </strong>
+        <span className="small muted">
+          {o.status === 'picked_up'
+            ? 'Has the food'
+            : r.atShop
+              ? 'At your shop now'
+              : r.etaMin
+                ? `About ${r.etaMin} min away`
+                : 'On the way to your shop'}
+        </span>
+      </span>
+      {r.atShop && o.status !== 'picked_up' && <span className="pill status-ready">At shop</span>}
+    </div>
   );
 }
 

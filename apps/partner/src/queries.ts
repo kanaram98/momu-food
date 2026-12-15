@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './api';
-import type { MenuCategory, ShopMe, ShopOrder } from './types';
+import type { ItemOptionsInput, ItemUpdateInput, ShopProfileInput } from '@momu/shared';
+import type { HistoryFilter, MenuCategory, ShopMe, ShopOrder } from './types';
 
 /** All API reads and writes of the shop app, in one place. */
 
@@ -9,13 +10,16 @@ export const useMe = () =>
 
 export const useMenu = () => useQuery({ queryKey: ['menu'], queryFn: () => api<MenuCategory[]>('/partner/menu') });
 
-/** New orders show up by asking every 5 seconds (live alerts come later with push). */
-export const useOrders = (view: 'active' | 'history') =>
-  useQuery({
-    queryKey: ['orders', view],
-    queryFn: () => api<ShopOrder[]>(`/partner/orders?view=${view}`),
+/** New orders show up by asking every 5 seconds. History can be searched (P-ORD-11). */
+export const useOrders = (view: 'active' | 'history', filter: HistoryFilter = {}) => {
+  const params = new URLSearchParams({ view });
+  if (view === 'history') for (const [k, v] of Object.entries(filter)) if (v) params.set(k, v);
+  return useQuery({
+    queryKey: ['orders', view, view === 'history' ? filter : null],
+    queryFn: () => api<ShopOrder[]>(`/partner/orders?${params}`),
     refetchInterval: view === 'active' ? 5_000 : false,
   });
+};
 
 export const useOrder = (id: string) =>
   useQuery({ queryKey: ['order', id], queryFn: () => api<ShopOrder>(`/partner/orders/${id}`), refetchInterval: 5_000 });
@@ -53,6 +57,28 @@ export const useAddItem = () =>
     [['menu']],
   );
 
+export const useUpdateItem = () =>
+  useWrite(
+    ({ id, ...body }: ItemUpdateInput & { id: string }) => api(`/partner/items/${id}`, { method: 'PATCH', body }),
+    [['menu']],
+  );
+
+export const useSetItemOptions = () =>
+  useWrite(
+    ({ id, groups }: ItemOptionsInput & { id: string }) =>
+      api(`/partner/items/${id}/options`, { method: 'PUT', body: { groups } }),
+    [['menu']],
+  );
+
+export const useOrderCategories = () =>
+  useWrite((ids: string[]) => api('/partner/categories/order', { method: 'POST', body: { ids } }), [['menu']]);
+
+export const useUpdateProfile = () =>
+  useWrite((body: ShopProfileInput) => api('/partner/shop/profile', { method: 'PATCH', body }), [['me']]);
+
+export const useReportProblem = () =>
+  useWrite((text: string) => api('/partner/problems', { method: 'POST', body: { text } }), []);
+
 export const useRemoveItem = () =>
   useWrite((id: string) => api(`/partner/items/${id}`, { method: 'DELETE' }), [['menu']]);
 
@@ -84,3 +110,16 @@ export const useReject = () =>
 
 export const useReady = () =>
   useWrite((id: string) => api(`/partner/orders/${id}/ready`, { method: 'POST' }), [...orderLists, ['order']]);
+
+export const useMoreTime = () =>
+  useWrite((id: string) => api(`/partner/orders/${id}/more-time`, { method: 'POST' }), [...orderLists, ['order']]);
+
+export const useRemoveItems = () =>
+  useWrite(
+    ({ id, itemIds }: { id: string; itemIds: string[] }) =>
+      api(`/partner/orders/${id}/remove-items`, { method: 'POST', body: { itemIds } }),
+    [...orderLists, ['order']],
+  );
+
+export const useRiderTook = () =>
+  useWrite((id: string) => api(`/partner/orders/${id}/picked-up`, { method: 'POST' }), [...orderLists, ['order']]);

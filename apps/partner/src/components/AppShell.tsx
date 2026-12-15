@@ -1,7 +1,10 @@
+import { useMemo } from 'react';
 import { NavLink, Outlet } from 'react-router';
+import { clockText } from '@momu/shared';
+import { unlockSound, useNewOrderAlert, useSoundReady, useWakeLock } from '../alerts';
 import { errorText, IS_DEMO } from '../api';
 import { DemoBar } from './DemoBar';
-import { useMe, useUpdateStatus } from '../queries';
+import { useMe, useOrders, useUpdateStatus } from '../queries';
 import { Icon, type IconName } from './icons';
 import { Switch, clock } from './ui';
 
@@ -21,6 +24,16 @@ export function AppShell() {
   const status = useUpdateStatus();
   const shop = me.data;
   const openCount = shop?.openOrders ?? 0;
+  // The active list is asked for here too (same cache as the Orders screen), so a new order
+  // rings on every screen, not only on Orders.
+  const active = useOrders('active');
+  const newOrders = useMemo(
+    () => (active.data ?? []).filter((o) => o.status === 'placed').map((o) => ({ id: o.id, orderNo: o.orderNo })),
+    [active.data],
+  );
+  useNewOrderAlert(newOrders);
+  useWakeLock();
+  const soundOn = useSoundReady();
 
   const openSwitch = shop && (
     <label className={shop.isOpen ? 'open-toggle on' : 'open-toggle'}>
@@ -87,10 +100,33 @@ export function AppShell() {
 
       <main className="content">
         {IS_DEMO && <DemoBar />}
+        {!soundOn && !IS_DEMO && (
+          <button className="banner amber row gap sound-off" onClick={() => void unlockSound(true)}>
+            <Icon name="bell" />
+            <span className="grow">
+              <b>Order sound is off.</b> Tap here to turn it on.
+            </span>
+          </button>
+        )}
+        {newOrders.length > 0 && (
+          <p className="banner new-order row gap" role="alert">
+            <Icon name="bell" />
+            <span>
+              <b>
+                {newOrders.length} new order{newOrders.length === 1 ? '' : 's'}
+              </b>
+              : accept or reject to stop the ring
+            </span>
+          </p>
+        )}
         {status.error && <p className="error-box">{errorText(status.error)}</p>}
         {shop && !shop.isOpen && (
           <p className="banner red row gap">
-            <Icon name="power" /> <span>Closed: students can't order from you right now.</span>
+            <Icon name="power" />{' '}
+            <span>
+              Closed: students can't order from you right now.
+              {shop.openTime && shop.closeTime && ` Your hours: ${clockText(shop.openTime)} to ${clockText(shop.closeTime)}.`}
+            </span>
           </p>
         )}
         {shop?.busy && (

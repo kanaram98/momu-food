@@ -7,12 +7,17 @@ import {
   acceptOrderSchema,
   canMoveOrder,
   categoryCreateSchema,
+  categoryOrderSchema,
   categoryUpdateSchema,
+  itemOptionsSchema,
   itemCreateSchema,
   itemUpdateSchema,
   otpRequestSchema,
   otpVerifySchema,
+  problemReportSchema,
   rejectOrderSchema,
+  removeItemsSchema,
+  shopProfileSchema,
   shopStatusSchema,
   stockSchema,
   SHOP_ACTIVE_STATUSES,
@@ -20,7 +25,7 @@ import {
 } from '@momu/shared';
 import type { ZodType } from 'zod';
 import { ApiError, type ApiOptions } from '../api';
-import type { MenuCategory, MenuItem, ShopMe, ShopOrder } from '../types';
+import type { MenuCategory, MenuItem, OptionGroup, ShopMe, ShopOrder } from '../types';
 
 const MIN = 60_000;
 const id = () => crypto.randomUUID();
@@ -41,10 +46,24 @@ const otps = new Map<string, string>(); // phone -> code
 let orderNo = 40;
 let lastAutoOrder = Date.now();
 
+/** Sample options, like the test server's (Size on rolls, add-ons on cold coffee). */
+const SAMPLE_OPTIONS: Record<string, () => OptionGroup[]> = {
+  'Paneer roll': () => [
+    { id: id(), name: 'Size', minSelect: 1, maxSelect: 1, choices: [{ id: id(), name: 'Regular', pricePaise: 0 }, { id: id(), name: 'Large', pricePaise: rs(30) }] },
+  ],
+  'Cold coffee': () => [
+    {
+      id: id(), name: 'Add-ons', minSelect: 0, maxSelect: 2,
+      choices: [{ id: id(), name: 'Ice cream', pricePaise: rs(25) }, { id: id(), name: 'Chocolate syrup', pricePaise: rs(15) }],
+    },
+  ],
+};
+
 function addShop(name: string, addressText: string, menu: Record<string, [string, number, boolean?, boolean?][]>) {
   const shop: Shop = {
     id: id(), name, phone: '+919000000100', addressText, status: 'active', isOpen: true,
     packagingPaise: rs(15), avgPrepMin: 20, maxOpenOrders: null, busyUntil: null, busyExtraMin: 0,
+    openTime: null, closeTime: null,
   };
   shops.push(shop);
   menus.set(
@@ -53,6 +72,7 @@ function addShop(name: string, addressText: string, menu: Record<string, [string
       id: id(), name: cat, sort: i, active: true,
       items: items.map(([n, price, isVeg = true, inStock = true], j) => ({
         id: id(), name: n, description: null, pricePaise: rs(price), isVeg, inStock, sort: j,
+        optionGroups: SAMPLE_OPTIONS[n]?.() ?? [],
       })),
     })),
   );
@@ -83,14 +103,21 @@ function makeOrder(shopId: string, placedAt: number, status: OrderStatus = 'plac
   const chosen = [...inStock].sort(() => Math.random() - 0.5).slice(0, 1 + Math.floor(Math.random() * 3));
   const items = chosen.map((i) => {
     const qty = Math.random() < 0.3 ? 2 : 1;
-    return { name: i.name, isVeg: i.isVeg, unitPaise: i.pricePaise, qty, linePaise: i.pricePaise * qty };
+    const options = i.optionGroups.flatMap((g) => (g.minSelect > 0 || Math.random() < 0.5 ? [g.choices[g.choices.length - 1]!] : []));
+    const unit = i.pricePaise + options.reduce((n, c) => n + c.pricePaise, 0);
+    return {
+      id: id(), name: i.name, isVeg: i.isVeg, unitPaise: unit, qty, linePaise: unit * qty,
+      options: options.map((c) => ({ name: c.name, pricePaise: c.pricePaise })), removeAsked: false, removedAt: null,
+    };
   });
   const shop = shops.find((s) => s.id === shopId)!;
   const o: Order = {
     id: id(), shopId, orderNo: `MF-DEMO-${String(++orderNo).padStart(3, '0')}`, status, paymentMethod: Math.random() < 0.5 ? 'cod' : 'online',
-    studentNote: pick(NOTES), prepMin: null, itemsPaise: items.reduce((s, i) => s + i.linePaise, 0),
-    packagingPaise: shop.packagingPaise, placedAt: iso(placedAt), acceptedAt: null, readyAt: null, closedAt: null,
-    cancelledBy: null, cancelReason: null, studentFirstName: pick(STUDENTS), answerBy: null, readyBy: null, items,
+    studentNote: pick(NOTES), prepMin: null, extraPrepMin: 0, itemsPaise: items.reduce((s, i) => s + i.linePaise, 0),
+    packagingPaise: shop.packagingPaise, placedAt: iso(placedAt), acceptedAt: null, readyAt: null,
+    riderAssignedAt: null, riderAtShopAt: null, pickedAt: null, closedAt: null, changeAskedAt: null, changeAnswerBy: null,
+    cancelledBy: null, cancelReason: null, studentFirstName: pick(STUDENTS), acceptedBy: null, rider: null,
+    answerBy: null, readyBy: null, items,
   };
   orders.unshift(o);
   return o;
@@ -104,7 +131,12 @@ for (const s of [annapurna, chai]) {
   const missed = makeOrder(s.id, now - 60 * MIN, 'expired');
   Object.assign(missed, { cancelledBy: 'system', cancelReason: 'Shop did not answer in 3 minutes', closedAt: iso(now - 57 * MIN) });
   const cooking = makeOrder(s.id, now - 7 * MIN, 'accepted');
-  Object.assign(cooking, { prepMin: 15, acceptedAt: iso(now - 6 * MIN) });
+  Object.assign(cooking, { prepMin: 15, acceptedAt: iso(now - 6 * MIN), acceptedBy: 'Ramesh' });
+  const packed = makeOrder(s.id, now - 25 * MIN, 'ready');
+  Object.assign(packed, {
+    prepMin: 15, acceptedAt: iso(now - 24 * MIN), readyAt: iso(now - 8 * MIN), acceptedBy: 'Ramesh',
+    riderAssignedAt: iso(now - 6 * MIN), rider: { name: 'Sunil', code: 'R-01', atShop: false, etaMin: 3 },
+  });
   makeOrder(s.id, now - 20_000);
 }
 
@@ -127,6 +159,18 @@ function tick() {
       Object.assign(o, { status: 'expired', closedAt: iso(now), cancelledBy: 'system', cancelReason: 'Shop did not answer in 3 minutes' });
     }
   }
+  for (const o of orders) {
+    // The demo student says OK to a removed item after 8 seconds.
+    if (o.changeAskedAt && now - new Date(o.changeAskedAt).getTime() > 8_000) {
+      for (const i of o.items) if (i.removeAsked && !i.removedAt) i.removedAt = iso(now);
+      o.itemsPaise = o.items.filter((i) => !i.removedAt).reduce((n, i) => n + i.linePaise, 0);
+      Object.assign(o, { changeAskedAt: null, changeAnswerBy: null });
+    }
+    // A demo rider takes a packed order about a minute later.
+    if (o.status === 'ready' && !o.rider && o.readyAt && now - new Date(o.readyAt).getTime() > MIN) {
+      Object.assign(o, { riderAssignedAt: iso(now), rider: { name: pick(['Sunil', 'Vikas']), code: pick(['R-01', 'R-02']), atShop: false, etaMin: 4 } });
+    }
+  }
   for (const s of shops) if (s.busyUntil && s.busyUntil < now) Object.assign(s, { busyUntil: null, busyExtraMin: 0 });
 }
 
@@ -135,7 +179,8 @@ function view(o: Order): ShopOrder {
   return {
     ...rest,
     answerBy: o.status === 'placed' ? iso(new Date(o.placedAt).getTime() + 3 * MIN) : null,
-    readyBy: o.acceptedAt && o.prepMin ? iso(new Date(o.acceptedAt).getTime() + o.prepMin * MIN) : null,
+    readyBy: o.acceptedAt && o.prepMin ? iso(new Date(o.acceptedAt).getTime() + (o.prepMin + o.extraPrepMin) * MIN) : null,
+    changeAnswerBy: o.changeAskedAt ? iso(new Date(o.changeAskedAt).getTime() + 3 * MIN) : null,
   };
 }
 
@@ -228,6 +273,35 @@ export async function mockApi(path: string, options: ApiOptions, token: string |
     return clone(shopView(shop, link.role));
   }
 
+  if (r === 'PATCH /partner/shop/profile') {
+    ownerOnly();
+    Object.assign(shop, check(shopProfileSchema, body));
+    return clone(shopView(shop, link.role));
+  }
+  if (r === 'POST /partner/problems') {
+    check(problemReportSchema, body);
+    return { ok: true };
+  }
+  if (r === 'POST /partner/categories/order') {
+    ownerOnly();
+    const { ids } = check(categoryOrderSchema, body);
+    ids.forEach((cid, i) => {
+      const c = menu.find((x) => x.id === cid);
+      if (c) c.sort = i;
+    });
+    menu.sort((a, b) => a.sort - b.sort);
+    return { ok: true };
+  }
+  if ((m = r.match(/^PUT \/partner\/items\/([\w-]+)\/options$/))) {
+    ownerOnly();
+    const it = findItem(m[1]!);
+    it.optionGroups = check(itemOptionsSchema, body).groups.map((g) => ({
+      id: id(), name: g.name, minSelect: g.minSelect, maxSelect: g.maxSelect,
+      choices: g.choices.map((c) => ({ id: id(), name: c.name, pricePaise: c.pricePaise })),
+    }));
+    return clone(it);
+  }
+
   if (r === 'GET /partner/menu') {
     return clone(menu.map((c) => ({ ...c, items: [...c.items].sort((a, b) => a.sort - b.sort) })));
   }
@@ -252,7 +326,7 @@ export async function mockApi(path: string, options: ApiOptions, token: string |
     if (!cat) throw new ApiError(404, 'Category not found');
     const it: MenuItem = {
       id: id(), name: input.name, description: input.description ?? null, pricePaise: input.pricePaise,
-      isVeg: input.isVeg, inStock: input.inStock, sort: cat.items.length,
+      isVeg: input.isVeg, inStock: input.inStock, sort: cat.items.length, optionGroups: [],
     };
     cat.items.push(it);
     return clone(it);
@@ -270,7 +344,13 @@ export async function mockApi(path: string, options: ApiOptions, token: string |
   if ((m = r.match(/^PATCH \/partner\/items\/([\w-]+)$/))) {
     ownerOnly();
     const it = findItem(m[1]!);
-    Object.assign(it, check(itemUpdateSchema, body));
+    const { categoryId, ...changes } = check(itemUpdateSchema, body);
+    Object.assign(it, changes);
+    const to = categoryId && menu.find((c) => c.id === categoryId);
+    if (to && !to.items.includes(it)) {
+      for (const c of menu) c.items = c.items.filter((i) => i !== it);
+      to.items.push(it);
+    }
     return clone(it);
   }
   if ((m = r.match(/^DELETE \/partner\/items\/([\w-]+)$/))) {
@@ -288,8 +368,16 @@ export async function mockApi(path: string, options: ApiOptions, token: string |
       lastAutoOrder = Date.now();
       makeOrder(shop.id, Date.now());
     }
+    const params = new URLSearchParams(query);
+    const q = params.get('q')?.toUpperCase();
+    const from = params.get('from');
+    const to = params.get('to');
+    const day = (o: Order) => new Date(new Date(o.placedAt).getTime() + 330 * MIN).toISOString().slice(0, 10);
+    const onBoard = (o: Order) =>
+      SHOP_ACTIVE_STATUSES.includes(o.status) || (o.status === 'picked_up' && !!o.pickedAt && Date.now() - new Date(o.pickedAt).getTime() < 60 * MIN);
     const list = orders
-      .filter((o) => o.shopId === shop.id && SHOP_ACTIVE_STATUSES.includes(o.status) === active)
+      .filter((o) => o.shopId === shop.id && onBoard(o) === active)
+      .filter((o) => active || ((!q || o.orderNo.includes(q)) && (!from || day(o) >= from) && (!to || day(o) <= to)))
       .sort((a, b) => (active ? 1 : -1) * (new Date(a.placedAt).getTime() - new Date(b.placedAt).getTime()));
     return clone(list.map(view));
   }
@@ -297,7 +385,7 @@ export async function mockApi(path: string, options: ApiOptions, token: string |
   if ((m = r.match(/^POST \/partner\/orders\/([\w-]+)\/accept$/))) {
     const o = findOrder(m[1]!);
     const { prepMin } = check(acceptOrderSchema, body);
-    move(o, 'accepted', { prepMin, acceptedAt: iso(Date.now()) });
+    move(o, 'accepted', { prepMin, acceptedAt: iso(Date.now()), acceptedBy: link.role === 'owner' ? 'Ramesh' : 'Suresh' });
     return clone(view(o));
   }
   if ((m = r.match(/^POST \/partner\/orders\/([\w-]+)\/reject$/))) {
@@ -312,7 +400,31 @@ export async function mockApi(path: string, options: ApiOptions, token: string |
   }
   if ((m = r.match(/^POST \/partner\/orders\/([\w-]+)\/ready$/))) {
     const o = findOrder(m[1]!);
+    if (o.changeAskedAt) throw new ApiError(409, 'Wait for the student to answer the item change first');
     move(o, 'ready', { readyAt: iso(Date.now()) });
+    return clone(view(o));
+  }
+  if ((m = r.match(/^POST \/partner\/orders\/([\w-]+)\/more-time$/))) {
+    const o = findOrder(m[1]!);
+    if (o.status !== 'accepted') throw new ApiError(409, 'Only while you are preparing the order');
+    if (o.extraPrepMin > 0) throw new ApiError(409, 'You already added time to this order');
+    o.extraPrepMin = 10;
+    return clone(view(o));
+  }
+  if ((m = r.match(/^POST \/partner\/orders\/([\w-]+)\/remove-items$/))) {
+    const o = findOrder(m[1]!);
+    const { itemIds } = check(removeItemsSchema, body);
+    const left = o.items.filter((i) => !i.removedAt);
+    if (o.status !== 'accepted') throw new ApiError(409, 'Items can be removed only while you are preparing the order');
+    if (itemIds.length >= left.length) throw new ApiError(409, 'You can’t remove every item. Reject the order instead');
+    for (const i of o.items) if (itemIds.includes(i.id)) i.removeAsked = true;
+    o.changeAskedAt = iso(Date.now());
+    return clone(view(o));
+  }
+  if ((m = r.match(/^POST \/partner\/orders\/([\w-]+)\/picked-up$/))) {
+    const o = findOrder(m[1]!);
+    if (!o.rider) throw new ApiError(409, 'No rider has this order yet');
+    move(o, 'picked_up', { pickedAt: iso(Date.now()) });
     return clone(view(o));
   }
 
