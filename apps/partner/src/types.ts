@@ -13,6 +13,24 @@ export interface ShopMe {
   busy: { extraMin: number; until: string } | null;
   staffRole: 'owner' | 'staff';
   openOrders: number;
+  /** Opening hours, "HH:MM" India time; empty = not set (doc 02 P-PROF-01). */
+  openTime: string | null;
+  closeTime: string | null;
+}
+
+export interface OptionChoice {
+  id: string;
+  name: string;
+  pricePaise: number;
+}
+
+/** e.g. Size (choose 1): Half / Full; Add-ons (up to 3). */
+export interface OptionGroup {
+  id: string;
+  name: string;
+  minSelect: number;
+  maxSelect: number;
+  choices: OptionChoice[];
 }
 
 export interface MenuItem {
@@ -23,6 +41,7 @@ export interface MenuItem {
   isVeg: boolean;
   inStock: boolean;
   sort: number;
+  optionGroups: OptionGroup[];
 }
 
 export interface MenuCategory {
@@ -51,16 +70,47 @@ export interface ShopOrder {
   paymentMethod: 'cod' | 'online';
   studentNote: string | null;
   prepMin: number | null;
+  /** "Need more time": 0 or 10. */
+  extraPrepMin: number;
   itemsPaise: number;
   packagingPaise: number;
   placedAt: string;
   acceptedAt: string | null;
   readyAt: string | null;
+  riderAssignedAt: string | null;
+  riderAtShopAt: string | null;
+  pickedAt: string | null;
   closedAt: string | null;
+  /** Items were removed and the student has not answered yet. */
+  changeAskedAt: string | null;
+  changeAnswerBy: string | null;
   cancelledBy: string | null;
   cancelReason: string | null;
   studentFirstName: string;
+  /** First name of the staff member who accepted it. */
+  acceptedBy: string | null;
+  rider: { name: string; code: string; atShop: boolean; etaMin: number | null } | null;
   answerBy: string | null;
   readyBy: string | null;
-  items: { name: string; isVeg: boolean; unitPaise: number; qty: number; linePaise: number }[];
+  items: OrderLine[];
+}
+
+export interface OrderLine {
+  id: string;
+  name: string;
+  isVeg: boolean;
+  unitPaise: number;
+  qty: number;
+  linePaise: number;
+  options: { name: string; pricePaise: number }[];
+  /** The shop asked to remove it (out of stock). */
+  removeAsked: boolean;
+  /** Removed with the student's OK. */
+  removedAt: string | null;
+}
+
+export interface HistoryFilter {
+  q?: string;
+  from?: string;
+  to?: string;
 }

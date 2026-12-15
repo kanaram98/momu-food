@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { formatINR, rupees } from '@momu/shared';
 import { errorText } from '../api';
 import { Icon } from '../components/icons';
+import { ItemEditor } from '../components/ItemEditor';
 import { ErrorBox, Spinner, Switch, VegDot } from '../components/ui';
 import {
   useAddCategory,
@@ -9,11 +10,12 @@ import {
   useAllInStock,
   useMe,
   useMenu,
+  useOrderCategories,
   useRemoveItem,
   useSetStock,
   useUpdateCategory,
 } from '../queries';
-import type { MenuCategory } from '../types';
+import type { MenuCategory, MenuItem } from '../types';
 
 /** Shop-Menu: stock switches for everyone; adding items and categories for the owner. */
 export function MenuPage() {
@@ -22,6 +24,8 @@ export function MenuPage() {
   const allIn = useAllInStock();
   const [adding, setAdding] = useState(false);
   const [find, setFind] = useState('');
+  const [editing, setEditing] = useState<MenuItem | null>(null);
+  const order = useOrderCategories();
   const isOwner = me.data?.staffRole === 'owner';
 
   if (menu.isPending) return <Spinner />;
@@ -83,35 +87,109 @@ export function MenuPage() {
       {adding && isOwner && <AddItemForm categories={menu.data} onDone={() => setAdding(false)} />}
 
       {words && shown.length === 0 && <p className="empty">No item named “{find.trim()}”.</p>}
+      {order.error && <p className="error-box">{errorText(order.error)}</p>}
       <div className="menu-grid">
-        {shown.map((c) => (
-          <CategoryBlock key={c.id} c={c} isOwner={isOwner} />
-        ))}
+        {shown.map((c) => {
+          const at = menu.data.findIndex((x) => x.id === c.id);
+          // Move a category up or down: the whole new order is sent (P-MENU-01).
+          const move = (by: -1 | 1) => {
+            const ids = menu.data.map((x) => x.id);
+            [ids[at], ids[at + by]] = [ids[at + by]!, ids[at]!];
+            order.mutate(ids);
+          };
+          return (
+            <CategoryBlock
+              key={c.id}
+              c={c}
+              isOwner={isOwner}
+              onEdit={setEditing}
+              onMove={words ? undefined : move}
+              first={at === 0}
+              last={at === menu.data.length - 1}
+            />
+          );
+        })}
       </div>
+      {editing && <ItemEditor item={editing} categories={menu.data} onClose={() => setEditing(null)} />}
 
       {isOwner && <AddCategory />}
     </section>
   );
 }
 
-function CategoryBlock({ c, isOwner }: { c: MenuCategory; isOwner: boolean }) {
+function CategoryBlock({
+  c,
+  isOwner,
+  onEdit,
+  onMove,
+  first,
+  last,
+}: {
+  c: MenuCategory;
+  isOwner: boolean;
+  onEdit: (item: MenuItem) => void;
+  onMove?: (by: -1 | 1) => void;
+  first: boolean;
+  last: boolean;
+}) {
   const setStock = useSetStock();
   const remove = useRemoveItem();
   const updateCat = useUpdateCategory();
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState<string | null>(null);
   const error = setStock.error ?? remove.error ?? updateCat.error;
 
   return (
     <div className={c.active ? 'category card' : 'category card hidden-cat'}>
       <div className="row between cat-head">
-        <h3>
-          {c.name} <span className="muted small">({c.items.length})</span>{' '}
-          {!c.active && <span className="pill">Hidden from students</span>}
-        </h3>
-        {isOwner && (
-          <button className="btn link small" onClick={() => updateCat.mutate({ id: c.id, active: !c.active })}>
-            <Icon name={c.active ? 'eyeOff' : 'eye'} size={16} /> {c.active ? 'Hide' : 'Show'}
-          </button>
+        {renaming !== null ? (
+          <form
+            className="row gap grow"
+            onSubmit={(e) => {
+              e.preventDefault();
+              updateCat.mutate({ id: c.id, name: renaming.trim() }, { onSuccess: () => setRenaming(null) });
+            }}
+          >
+            <input
+              className="input grow"
+              aria-label="Category name"
+              value={renaming}
+              maxLength={40}
+              autoFocus
+              onChange={(e) => setRenaming(e.target.value)}
+            />
+            <button className="btn small primary" disabled={renaming.trim().length < 2 || updateCat.isPending}>
+              Save
+            </button>
+            <button type="button" className="btn small" onClick={() => setRenaming(null)}>
+              Cancel
+            </button>
+          </form>
+        ) : (
+          <h3>
+            {c.name} <span className="muted small">({c.items.length})</span>{' '}
+            {!c.active && <span className="pill">Hidden from students</span>}
+          </h3>
+        )}
+        {isOwner && renaming === null && (
+          <div className="row cat-tools">
+            {onMove && (
+              <>
+                <button className="icon-btn plain" aria-label={`Move ${c.name} up`} disabled={first} onClick={() => onMove(-1)}>
+                  <Icon name="up" size={18} />
+                </button>
+                <button className="icon-btn plain" aria-label={`Move ${c.name} down`} disabled={last} onClick={() => onMove(1)}>
+                  <Icon name="down" size={18} />
+                </button>
+              </>
+            )}
+            <button className="icon-btn plain" aria-label={`Rename ${c.name}`} onClick={() => setRenaming(c.name)}>
+              <Icon name="edit" size={18} />
+            </button>
+            <button className="btn link small" onClick={() => updateCat.mutate({ id: c.id, active: !c.active })}>
+              <Icon name={c.active ? 'eyeOff' : 'eye'} size={16} /> {c.active ? 'Hide' : 'Show'}
+            </button>
+          </div>
         )}
       </div>
       {error && <p className="error-box">{errorText(error)}</p>}
@@ -127,6 +205,11 @@ function CategoryBlock({ c, isOwner }: { c: MenuCategory; isOwner: boolean }) {
                 <b className="price">{formatINR(it.pricePaise)}</b>
                 {it.description ? ` · ${it.description}` : ''}
               </div>
+              {it.optionGroups.length > 0 && (
+                <div className="small opt-summary">
+                  <Icon name="layers" size={14} /> {it.optionGroups.map((g) => `${g.name}: ${g.choices.map((x) => x.name).join('/')}`).join(' · ')}
+                </div>
+              )}
             </div>
             <span className={it.inStock ? 'small stock-label' : 'small stock-label out'}>
               {it.inStock ? 'In stock' : 'Out'}
@@ -136,6 +219,11 @@ function CategoryBlock({ c, isOwner }: { c: MenuCategory; isOwner: boolean }) {
               on={it.inStock}
               onChange={(inStock) => setStock.mutate({ id: it.id, inStock })}
             />
+            {isOwner && (
+              <button className="icon-btn plain" title="Edit item" aria-label={`Edit ${it.name}`} onClick={() => onEdit(it)}>
+                <Icon name="edit" size={18} />
+              </button>
+            )}
             {isOwner && (
               <button
                 className={confirmId === it.id ? 'btn small danger' : 'icon-btn'}

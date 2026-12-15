@@ -9,21 +9,31 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
   UseGuards,
 } from '@nestjs/common';
 import {
   acceptOrderSchema,
   categoryCreateSchema,
+  categoryOrderSchema,
   categoryUpdateSchema,
   itemCreateSchema,
+  itemOptionsSchema,
   itemUpdateSchema,
+  orderHistoryQuerySchema,
+  problemReportSchema,
   rejectOrderSchema,
+  removeItemsSchema,
+  shopProfileSchema,
   shopStatusSchema,
   stockSchema,
   type ItemCreateInput,
+  type ItemOptionsInput,
   type ItemUpdateInput,
+  type OrderHistoryQuery,
   type RejectOrderInput,
+  type ShopProfileInput,
   type ShopStatusInput,
 } from '@momu/shared';
 import { AuthGuard } from '../auth/auth.guard';
@@ -63,6 +73,18 @@ export class PartnerController {
     return this.shop.updateStatus(a.shopId, body);
   }
 
+  @Patch('shop/profile') // PATCH /v1/partner/shop/profile  { openTime?, closeTime?, avgPrepMin? } (owner)
+  async updateProfile(@CurrentUser() user: AuthUser, @Body(new ZodValidationPipe(shopProfileSchema)) body: ShopProfileInput) {
+    const a = await this.access.ownerOnly(user.id);
+    return this.shop.updateProfile(a.shopId, body);
+  }
+
+  @Post('problems') // POST /v1/partner/problems  { text }: Help > Report a problem
+  async reportProblem(@CurrentUser() user: AuthUser, @Body(new ZodValidationPipe(problemReportSchema)) body: { text: string }) {
+    const a = await this.access.forUser(user.id);
+    return this.shop.reportProblem(a.shopId, user.id, body.text);
+  }
+
   // ---------- Menu ----------
 
   @Get('menu')
@@ -75,6 +97,14 @@ export class PartnerController {
   async createCategory(@CurrentUser() user: AuthUser, @Body(new ZodValidationPipe(categoryCreateSchema)) body: { name: string }) {
     const a = await this.access.ownerOnly(user.id);
     return this.shop.createCategory(a.shopId, body.name);
+  }
+
+  // Before 'categories/:id' so "order" is not read as an id.
+  @Post('categories/order') // { ids }: the new order, top first
+  @HttpCode(200)
+  async orderCategories(@CurrentUser() user: AuthUser, @Body(new ZodValidationPipe(categoryOrderSchema)) body: { ids: string[] }) {
+    const a = await this.access.ownerOnly(user.id);
+    return this.shop.orderCategories(a.shopId, body.ids);
   }
 
   @Patch('categories/:id')
@@ -111,6 +141,16 @@ export class PartnerController {
     return this.shop.updateItem(a.shopId, id, body);
   }
 
+  @Put('items/:id/options') // { groups: [{ name, minSelect, maxSelect, choices: [{ name, pricePaise }] }] }
+  async setItemOptions(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(itemOptionsSchema)) body: ItemOptionsInput,
+  ) {
+    const a = await this.access.ownerOnly(user.id);
+    return this.shop.setItemOptions(a.shopId, id, body);
+  }
+
   @Patch('items/:id/stock') // staff can do this too
   async setStock(
     @CurrentUser() user: AuthUser,
@@ -129,11 +169,15 @@ export class PartnerController {
 
   // ---------- Orders ----------
 
-  @Get('orders') // GET /v1/partner/orders?view=active|history
-  async listOrders(@CurrentUser() user: AuthUser, @Query('view') view = 'active') {
+  @Get('orders') // GET /v1/partner/orders?view=active|history&q=&from=YYYY-MM-DD&to=YYYY-MM-DD
+  async listOrders(
+    @CurrentUser() user: AuthUser,
+    @Query('view') view = 'active',
+    @Query(new ZodValidationPipe(orderHistoryQuerySchema)) filter: OrderHistoryQuery,
+  ) {
     if (view !== 'active' && view !== 'history') throw new BadRequestException('view must be active or history');
     const a = await this.access.forUser(user.id);
-    return this.orders.list(a.shopId, view);
+    return this.orders.list(a.shopId, view, filter);
   }
 
   @Get('orders/:id')
@@ -169,5 +213,30 @@ export class PartnerController {
   async ready(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
     const a = await this.access.forUser(user.id);
     return this.orders.ready(a.shopId, user.id, id);
+  }
+
+  @Post('orders/:id/more-time') // "Need 10 more min" (once per order)
+  @HttpCode(200)
+  async moreTime(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    const a = await this.access.forUser(user.id);
+    return this.orders.moreTime(a.shopId, user.id, id);
+  }
+
+  @Post('orders/:id/remove-items') // { itemIds }: out of stock, the student must approve
+  @HttpCode(200)
+  async removeItems(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(removeItemsSchema)) body: { itemIds: string[] },
+  ) {
+    const a = await this.access.forUser(user.id);
+    return this.orders.removeItems(a.shopId, user.id, id, body.itemIds);
+  }
+
+  @Post('orders/:id/picked-up') // "Rider took the order"
+  @HttpCode(200)
+  async riderTookOrder(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    const a = await this.access.forUser(user.id);
+    return this.orders.riderTookOrder(a.shopId, user.id, id);
   }
 }

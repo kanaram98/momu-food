@@ -138,9 +138,15 @@ async function createShop(shop: {
 /**
  * Adds test data that came after the first seed, without touching anything else:
  * map points for the two test shops (only if they have none), the test riders, the "Heading to"
- * areas, the pilot zone and the test student's saved addresses and accepted terms (only if they have none).
+ * areas, the pilot zone, sample item options and the test student's saved addresses and accepted terms (only if they have none).
  * Safe to run any number of times, also on the test server's existing data.
  */
+/** Item name -> one option group: [choice name, extra rupees]. */
+const SAMPLE_OPTIONS: [string, { name: string; minSelect: number; maxSelect: number; choices: [string, number][] }][] = [
+    ['Paneer roll', { name: 'Size', minSelect: 1, maxSelect: 1, choices: [['Regular', 0], ['Large', 30]] }],
+    ['Cold coffee', { name: 'Add-ons', minSelect: 0, maxSelect: 2, choices: [['Ice cream', 25], ['Chocolate syrup', 15], ['Extra shot', 20]] }],
+];
+
 async function topUp() {
     await prisma.zone.upsert({ where: { name: PILOT_ZONE.name }, update: {}, create: PILOT_ZONE });
 
@@ -165,6 +171,26 @@ async function topUp() {
     }
 
     await prisma.area.createMany({ data: AREAS, skipDuplicates: true }); // never changes existing areas
+
+    // Sample options (doc 01 S-BRW-05) on two items of each test shop, only if the item never had any.
+    for (const [phone] of shopPins) {
+        for (const [itemName, group] of SAMPLE_OPTIONS) {
+            const item = await prisma.menuItem.findFirst({
+                where: { name: itemName, shop: { phone } },
+                include: { _count: { select: { optionGroups: true } } },
+            });
+            if (!item || item._count.optionGroups > 0) continue;
+            await prisma.optionGroup.create({
+                data: {
+                    itemId: item.id,
+                    name: group.name,
+                    minSelect: group.minSelect,
+                    maxSelect: group.maxSelect,
+                    choices: { create: group.choices.map(([name, rupees], sort) => ({ name, pricePaise: rupees * 100, sort })) },
+                },
+            });
+        }
+    }
 
     for (const r of RIDERS) {
         const existing = await prisma.user.findUnique({ where: { phone: r.phone } });
@@ -208,12 +234,17 @@ async function main() {
     await prisma.order.deleteMany();
     await prisma.orderCounter.deleteMany();
     await prisma.session.deleteMany();
+    await prisma.pushSubscription.deleteMany();
+    await prisma.studentDue.deleteMany();
+    await prisma.problemReport.deleteMany();
     await prisma.consent.deleteMany();
     await prisma.address.deleteMany();
     await prisma.zone.deleteMany();
     await prisma.rider.deleteMany();
     await prisma.area.deleteMany();
     await prisma.shopStaff.deleteMany();
+    await prisma.optionChoice.deleteMany();
+    await prisma.optionGroup.deleteMany();
     await prisma.menuItem.deleteMany();
     await prisma.menuCategory.deleteMany();
     await prisma.shop.deleteMany();

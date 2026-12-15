@@ -14,6 +14,7 @@ import { sameHash } from '../common/hash';
 import { deliveryCodeHash } from '../orders/delivery-code';
 import { OrderStatusService } from '../orders/order-status.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { PushService } from '../push/push.service';
 import { NEEDS_RIDER, RIDER_ACTIVE } from './rider-data';
 import { RiderWorkService } from './rider-work.service';
 
@@ -44,6 +45,7 @@ export class RiderDeliveryService {
     private readonly prisma: PrismaService,
     private readonly status: OrderStatusService,
     private readonly work: RiderWorkService,
+    private readonly push: PushService,
   ) {}
 
   /** The rider's own active order, or 404. */
@@ -118,6 +120,7 @@ export class RiderDeliveryService {
       const m = this.near(input.location, { lat: o.dropLat, lng: o.dropLng }, 'the delivery point');
       await this.prisma.order.update({ where: { id }, data: { arrivedAt: new Date() } });
       await Promise.all([this.event(id, userId, 'rider_arrived', { distanceM: m }), this.seen(userId, input.location)]);
+      void this.push.toStudent(id, 'Your rider is here', 'Meet the rider at your pin with your delivery code');
     }
     return this.work.work(userId);
   }

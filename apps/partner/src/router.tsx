@@ -2,11 +2,14 @@ import { createBrowserRouter, createMemoryRouter, Navigate, type RouteObject } f
 import { getToken, IS_DEMO } from './api';
 import { AppShell } from './components/AppShell';
 import { EarningsPage } from './pages/EarningsPage';
+import { HelpPage } from './pages/HelpPage';
 import { LoginPage } from './pages/LoginPage';
 import { MenuPage } from './pages/MenuPage';
 import { MorePage } from './pages/MorePage';
 import { OrderDetailPage } from './pages/OrderDetailPage';
 import { NoOrderChosen, OrdersPage } from './pages/OrdersPage';
+import { SetupPage } from './pages/SetupPage';
+import { ShopProfilePage } from './pages/ShopProfilePage';
 import { StatusPage } from './pages/StatusPage';
 
 /** Screens that need a login: without a saved token, go to /login. */
@@ -33,6 +36,9 @@ const routes: RouteObject[] = [
       { path: 'earnings', element: <EarningsPage /> },
       { path: 'more', element: <MorePage /> },
       { path: 'status', element: <StatusPage /> },
+      { path: 'profile', element: <ShopProfilePage /> },
+      { path: 'setup', element: <SetupPage /> },
+      { path: 'help', element: <HelpPage /> },
     ],
   },
   { path: '*', element: <Navigate to="/" replace /> },

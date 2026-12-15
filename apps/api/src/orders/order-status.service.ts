@@ -2,6 +2,7 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import { canMoveOrder, isFinished, type OrderActor } from '@momu/shared';
 import type { OrderStatus, Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { PushService } from '../push/push.service';
 
 interface StatusChange {
   orderId: string;
@@ -25,6 +26,16 @@ const STEP_TIME: Partial<Record<OrderStatus, 'acceptedAt' | 'readyAt' | 'pickedA
   delivered: 'deliveredAt',
 };
 
+/** The student's push alert for each step (doc 01 S-NOTIF-01). */
+const STUDENT_ALERT: Partial<Record<OrderStatus, [string, string]>> = {
+  accepted: ['Order accepted', 'The shop is cooking your food'],
+  ready: ['Food is packed', 'Waiting for the rider to pick it up'],
+  picked_up: ['On the way', 'Your rider has the food'],
+  delivered: ['Delivered', 'Enjoy your food!'],
+  rejected: ['Order not accepted', 'The shop couldn’t take your order. You pay nothing'],
+  expired: ['Order not accepted', 'The shop didn’t answer in time. You pay nothing'],
+};
+
 /**
  * The only place that changes an order's status.
  * - Checks the change is allowed (doc 05 section 5, rules in @momu/shared).
@@ -34,10 +45,13 @@ const STEP_TIME: Partial<Record<OrderStatus, 'acceptedAt' | 'readyAt' | 'pickedA
  */
 @Injectable()
 export class OrderStatusService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly push: PushService,
+  ) {}
 
   async change(c: StatusChange) {
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       const order = await tx.order.findFirst({
         where: { id: c.orderId, ...(c.shopId ? { shopId: c.shopId } : {}), ...(c.riderId ? { riderId: c.riderId } : {}) },
         select: { status: true },
@@ -75,5 +89,10 @@ export class OrderStatusService {
       });
       return { from, to: c.to };
     });
+    // Alerts go out after the change is saved, and never for the student's own action.
+    const alert = STUDENT_ALERT[c.to];
+    if (alert && c.actor !== 'student') void this.push.toStudent(c.orderId, alert[0], alert[1]);
+    else if (c.to === 'cancelled' && c.actor !== 'student') void this.push.toStudent(c.orderId, 'Order cancelled', 'Open the app to see why');
+    return result;
   }
 }

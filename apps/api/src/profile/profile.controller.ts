@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Ip, Patch, Post, UseGuards } from '@nestjs/common';
-import { profileSchema, profileSetupSchema, type ProfileData, type ProfileSetupData } from '@momu/shared';
+import { deleteAccountSchema, profileSchema, profileSetupSchema, type ProfileData, type ProfileSetupData } from '@momu/shared';
 import { AuthGuard } from '../auth/auth.guard';
 import type { AuthUser } from '../auth/auth.types';
 import { CurrentUser, Roles } from '../auth/decorators';
@@ -13,7 +13,7 @@ import { ProfileService } from './profile.service';
 export class ProfileController {
   constructor(private readonly profile: ProfileService) {}
 
-  @Get() // GET /v1/profile  -> { phone, name, secondPhone, language, needsSetup, termsVersion }
+  @Get() // GET /v1/profile  -> { phone, name, secondPhone, language, status, statusReason, dues, duesPaise, needsSetup, termsVersion }
   get(@CurrentUser() user: AuthUser) {
     return this.profile.get(user.id);
   }
@@ -31,5 +31,11 @@ export class ProfileController {
   @Patch() // PATCH /v1/profile  { name, secondPhone?, language }
   update(@CurrentUser() user: AuthUser, @Body(new ZodValidationPipe(profileSchema)) body: ProfileData) {
     return this.profile.update(user.id, body);
+  }
+
+  @Post('delete') // POST /v1/profile/delete  { code }: ask for an OTP first (POST /v1/auth/otp/request)
+  @HttpCode(200)
+  remove(@CurrentUser() user: AuthUser, @Body(new ZodValidationPipe(deleteAccountSchema)) body: { code: string }) {
+    return this.profile.deleteAccount(user.id, body.code);
   }
 }

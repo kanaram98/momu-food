@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { formatINR } from '@momu/shared';
+import { clockText, formatINR } from '@momu/shared';
 import { logout } from '../api';
 import { Icon } from '../components/icons';
 import { ErrorBox, Spinner } from '../components/ui';
@@ -36,6 +36,10 @@ export function MorePage() {
           <span>Usual cooking time</span>
         </div>
         <div className="stat">
+          <strong>{s.openTime && s.closeTime ? `${clockText(s.openTime)}–${clockText(s.closeTime)}` : 'Not set'}</strong>
+          <span>Opening hours</span>
+        </div>
+        <div className="stat">
           <strong>{s.maxOpenOrders ?? 'No limit'}</strong>
           <span>Most orders at one time</span>
         </div>
@@ -51,15 +55,36 @@ export function MorePage() {
           </span>
           <Icon name="right" />
         </Link>
-        <div className="item-row muted">
+        <Link to="/profile" className="item-row link-row">
+          <span className="set-icon">
+            <Icon name="clock" />
+          </span>
+          <span className="grow">
+            <strong className="block">Shop profile</strong>
+            <span className="small muted">Opening hours and usual cooking time</span>
+          </span>
+          <Icon name="right" />
+        </Link>
+        <Link to="/setup" className="item-row link-row">
+          <span className="set-icon">
+            <Icon name="bell" />
+          </span>
+          <span className="grow">
+            <strong className="block">Set up this device</strong>
+            <span className="small muted">Order sound, notifications, keep the screen on</span>
+          </span>
+          <Icon name="right" />
+        </Link>
+        <Link to="/help" className="item-row link-row">
           <span className="set-icon">
             <Icon name="help" />
           </span>
           <span className="grow">
-            <strong className="block">Complaints, reports and help</strong>
-            <span className="small">Coming later</span>
+            <strong className="block">Help</strong>
+            <span className="small muted">Common questions and Report a problem</span>
           </span>
-        </div>
+          <Icon name="right" />
+        </Link>
       </div>
       <button className="btn danger" onClick={() => void logout()}>
         <Icon name="logout" /> Log out
