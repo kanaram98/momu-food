@@ -1,6 +1,8 @@
 import { Link } from 'react-router';
 import { formatINR, isFinished } from '@momu/shared';
-import { STATUS_TEXT, statusTone, whenText } from '../components/orderStatus';
+import { FoodArt } from '../components/FoodArt';
+import { Icon } from '../components/icons';
+import { STATUS_SHORT, STATUS_TEXT, statusTone, whenText } from '../components/orderStatus';
 import { ErrorBox, Spinner } from '../components/ui';
 import { useOrders } from '../queries';
 import type { Order } from '../types';
@@ -21,16 +23,18 @@ export function OrdersPage() {
     <section className="stack">
       <h2>Your orders</h2>
       {orders.data.length === 0 && (
-        <>
-          <p className="empty">No orders yet.</p>
+        <div className="empty big-empty">
+          <span className="empty-icon">🧾</span>
+          <h3>No orders yet</h3>
+          <p>Your orders will show up here.</p>
           <Link to="/" className="btn primary">
             Find food
           </Link>
-        </>
+        </div>
       )}
       {live.length > 0 && (
         <>
-          <h3>On the way</h3>
+          <h3 className="section-title">On the way</h3>
           <div className="cards">
             {live.map((o) => (
               <OrderCard key={o.id} order={o} />
@@ -40,7 +44,7 @@ export function OrdersPage() {
       )}
       {past.length > 0 && (
         <>
-          <h3>Past orders</h3>
+          <h3 className="section-title">Past orders</h3>
           <div className="cards">
             {past.map((o) => (
               <OrderCard key={o.id} order={o} />
@@ -54,17 +58,32 @@ export function OrdersPage() {
 
 function OrderCard({ order: o }: { order: Order }) {
   const count = o.items.reduce((n, i) => n + i.qty, 0);
+  const tone = statusTone(o.status);
   return (
-    <Link to={`/orders/${o.id}`} className="card stack tight link-card order-card">
-      <div className="row between">
-        <strong>{o.shop.name}</strong>
-        <span className={`status-pill ${statusTone(o.status)}`}>{o.status.replace('_', ' ')}</span>
+    <Link to={`/orders/${o.id}`} className={`card order-card ${tone}`}>
+      <div className="row gap">
+        <FoodArt name={o.shop.name} className="thumb small-thumb" />
+        <div className="grow stack tight">
+          <strong>{o.shop.name}</strong>
+          <span className="small muted">
+            {whenText(o.placedAt)} · {formatINR(o.grandTotalPaise)}
+          </span>
+        </div>
+        <span className={`status-pill ${tone}`}>{STATUS_SHORT[o.status]}</span>
       </div>
-      <span className="small">{STATUS_TEXT[o.status]}</span>
-      <span className="small muted">
-        {count} {count === 1 ? 'item' : 'items'} · {formatINR(o.grandTotalPaise)} · {whenText(o.placedAt)}
-      </span>
-      {o.deliveryCode && <span className="small">Delivery code: {o.deliveryCode}</span>}
+      <div className="order-items small">
+        {o.items.map((i) => `${i.qty} × ${i.name}`).join(', ')}
+      </div>
+      <div className="row between order-foot">
+        <span className="small">
+          {tone === 'live' ? STATUS_TEXT[o.status] : `${count} ${count === 1 ? 'item' : 'items'}`}
+        </span>
+        {o.deliveryCode ? (
+          <span className="code-chip">Code {o.deliveryCode}</span>
+        ) : (
+          <Icon name="right" className="muted" />
+        )}
+      </div>
     </Link>
   );
 }

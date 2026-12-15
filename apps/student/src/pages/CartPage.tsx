@@ -4,6 +4,8 @@ import { formatINR } from '@momu/shared';
 import { ApiError, errorText } from '../api';
 import { cartActions, useCart } from '../cart';
 import { BillCard, money, Stepper } from '../components/cart';
+import { FoodArt } from '../components/FoodArt';
+import { Icon } from '../components/icons';
 import { ErrorBox, LABEL_TEXT, Spinner, VegDot } from '../components/ui';
 import { useAddressInUse, usePlaceOrder, useQuote } from '../queries';
 
@@ -64,11 +66,14 @@ export function CartPage() {
   if (!cart) {
     return (
       <section className="stack">
-        <h2>Your cart</h2>
-        <p className="empty">Your cart is empty.</p>
-        <Link to="/" className="btn primary">
-          Find food
-        </Link>
+        <div className="empty big-empty">
+          <span className="empty-icon">🛍️</span>
+          <h2>Your cart is empty</h2>
+          <p>Add something tasty from a shop near you.</p>
+          <Link to="/" className="btn primary">
+            Find food
+          </Link>
+        </div>
       </section>
     );
   }
@@ -103,10 +108,16 @@ export function CartPage() {
 
   return (
     <section className="stack">
-      <Link to={`/shops/${cart.shopId}`} className="back">
-        ← {cart.shopName}
+      <Link to={`/shops/${cart.shopId}`} className="page-head">
+        <span className="round-btn small" aria-hidden>
+          <Icon name="back" />
+        </span>
+        <FoodArt name={cart.shopName} className="thumb tiny-thumb" />
+        <span className="grow">
+          <strong className="block">{cart.shopName}</strong>
+          <span className="small muted">Your cart</span>
+        </span>
       </Link>
-      <h2>Your cart</h2>
 
       {priceNotice && <p className="banner amber">{priceNotice}</p>}
 
@@ -121,9 +132,7 @@ export function CartPage() {
                 {gone ? (
                   <div className="small out-text">{UNAVAILABLE_TEXT[gone]}</div>
                 ) : (
-                  <div className="small muted">
-                    {money(l.pricePaise)} × {l.qty} = {money(l.pricePaise * l.qty)}
-                  </div>
+                  <div className="small muted">{money(l.pricePaise)} each</div>
                 )}
               </div>
               {gone ? (
@@ -131,18 +140,25 @@ export function CartPage() {
                   Remove
                 </button>
               ) : (
-                <Stepper qty={l.qty} label={l.name} onChange={(n) => cartActions.setQty(l.menuItemId, n)} />
+                <div className="line-end">
+                  <Stepper qty={l.qty} label={l.name} onChange={(n) => cartActions.setQty(l.menuItemId, n)} />
+                  <span className="line-total">{money(l.pricePaise * l.qty)}</span>
+                </div>
               )}
             </div>
           );
         })}
         <Link to={`/shops/${cart.shopId}`} className="add-more">
-          + Add more items
+          <Icon name="plus" size={18} /> Add more items
         </Link>
       </div>
 
-      <label className="field">
-        Note for the shop (optional)
+      <label className="card note-card">
+        <span className="row gap">
+          <Icon name="note" />
+          <strong>Cooking note for the shop</strong>
+          <span className="muted small">(optional)</span>
+        </span>
         <textarea
           className="input"
           maxLength={200}
@@ -150,45 +166,52 @@ export function CartPage() {
           value={cart.note}
           onChange={(e) => cartActions.setNote(e.target.value)}
         />
-        <span className="small muted">{cart.note.length}/200</span>
+        <span className="small muted counter">{cart.note.length}/200</span>
       </label>
 
-      <div className="card stack tight">
-        <div className="row between">
-          <strong>Deliver to</strong>
-          <Link to={a ? '/addresses?back=/cart' : '/addresses/new?back=/cart'} className="btn link small">
-            {a ? 'Change' : 'Add an address'}
-          </Link>
+      <div className="card row gap info-row">
+        <span className="info-icon">
+          <Icon name="pin" />
+        </span>
+        <div className="grow stack tight">
+          {address.isPending ? (
+            <Spinner />
+          ) : a ? (
+            <>
+              <strong>Delivering to {LABEL_TEXT[a.label]}</strong>
+              <span className="small muted">
+                {a.addressLine}
+                {a.landmark && ` · Near ${a.landmark}`}
+              </span>
+            </>
+          ) : (
+            <>
+              <strong>Where should the rider meet you?</strong>
+              <span className="small muted">Add the address where you'll meet the rider.</span>
+            </>
+          )}
         </div>
-        {address.isPending ? (
-          <Spinner />
-        ) : a ? (
-          <>
-            <span>
-              <span className="pill">{LABEL_TEXT[a.label]}</span> {a.addressLine}
-            </span>
-            {a.landmark && <span className="small muted">Near {a.landmark}</span>}
-          </>
-        ) : (
-          <span className="small muted">Add the address where you'll meet the rider.</span>
-        )}
+        <Link to={a ? '/addresses?back=/cart' : '/addresses/new?back=/cart'} className="btn link small">
+          {a ? 'Change' : 'Add'}
+        </Link>
       </div>
 
       {quote.error && <ErrorBox error={quote.error} />}
       {!q && !quote.error && <Spinner />}
       {q && <BillCard bill={q.bill} tripMeters={q.tripMeters} />}
 
-      <div className="card stack tight">
-        <strong>Payment</strong>
-        <label className="row gap pay-option">
-          <input type="radio" name="pay" checked readOnly />
-          <span className="grow">
-            Cash on delivery
-            <span className="block small muted">Pay the rider in cash when the food arrives.</span>
-          </span>
-        </label>
-        <span className="small muted">Paying online in the app comes later.</span>
+      <div className="card row gap info-row">
+        <span className="info-icon">
+          <Icon name="cash" />
+        </span>
+        <div className="grow stack tight">
+          <strong>Cash on delivery</strong>
+          <span className="small muted">Pay the rider in cash when the food arrives. Paying online comes later.</span>
+        </div>
+        <Icon name="check" className="ok-tick" />
       </div>
+
+      <p className="hint center">You can cancel for free until the shop accepts your order.</p>
 
       {q?.problems.map((p) => (
         <p key={p.code} className="banner amber">
@@ -197,10 +220,16 @@ export function CartPage() {
       ))}
       {place.error && <p className="error-box">{errorText(place.error)}</p>}
 
-      <button type="button" className="btn primary place-btn" disabled={placeDisabled} onClick={placeOrder}>
-        {place.isPending ? 'Placing your order…' : q ? `Place order · ${formatINR(q.bill.total)}` : 'Place order'}
-      </button>
-      <p className="hint">You can cancel for free until the shop accepts your order.</p>
+      <div className="checkout-bar">
+        <span className="checkout-total">
+          <strong>{q ? formatINR(q.bill.total) : '…'}</strong>
+          <span className="small">Total to pay</span>
+        </span>
+        <button type="button" className="btn primary place-btn" disabled={placeDisabled} onClick={placeOrder}>
+          {place.isPending ? 'Placing your order…' : 'Place order'}
+          {!place.isPending && <Icon name="right" />}
+        </button>
+      </div>
     </section>
   );
 }

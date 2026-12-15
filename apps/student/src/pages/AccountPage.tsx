@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { logout } from '../api';
 import { ProfileForm } from '../components/ProfileForm';
+import { Icon, type IconName } from '../components/icons';
 import { ErrorBox, Spinner } from '../components/ui';
 import { useAddresses, useProfile, useUpdateProfile } from '../queries';
 
@@ -18,8 +19,6 @@ export function AccountPage() {
 
   return (
     <section className="stack">
-      <h2>Account</h2>
-
       {profile.isPending ? (
         <Spinner />
       ) : profile.error ? (
@@ -44,39 +43,58 @@ export function AccountPage() {
           </p>
         </div>
       ) : (
-        <div className="card stack tight">
-          <div className="row between">
-            <strong>{profile.data.name}</strong>
-            <button
-              type="button"
-              className="btn link"
-              onClick={() => {
-                update.reset();
-                setEditing(true);
-              }}
-            >
-              Edit
-            </button>
+        <div className="profile-card">
+          <span className="avatar big">{profile.data.name?.trim().charAt(0).toUpperCase() || '?'}</span>
+          <div className="grow stack tight">
+            <strong className="profile-name">{profile.data.name}</strong>
+            <span className="small">{profile.data.phone}</span>
+            {profile.data.secondPhone && <span className="small">Second phone: {profile.data.secondPhone}</span>}
+            <span className="small">Language: {profile.data.language === 'hi' ? 'हिन्दी' : 'English'}</span>
           </div>
-          <span className="muted small">{profile.data.phone}</span>
-          {profile.data.secondPhone && <span className="muted small">Second phone: {profile.data.secondPhone}</span>}
-          <span className="muted small">Language: {profile.data.language === 'hi' ? 'हिन्दी' : 'English'}</span>
+          <button
+            type="button"
+            className="round-btn"
+            aria-label="Edit profile"
+            onClick={() => {
+              update.reset();
+              setEditing(true);
+            }}
+          >
+            <Icon name="edit" />
+          </button>
         </div>
       )}
 
-      <Link to="/addresses" className="card row between link-card">
-        <span>
-          <strong>My addresses</strong>
-          <span className="small muted block">
-            {addresses.isPending ? '…' : count === 0 ? 'None saved yet' : `${count} saved`}
-          </span>
-        </span>
-        <span aria-hidden>→</span>
-      </Link>
+      <div className="card list menu-rows">
+        <MenuRow
+          to="/addresses"
+          icon="pin"
+          title="My addresses"
+          sub={addresses.isPending ? '…' : count === 0 ? 'None saved yet' : `${count} saved`}
+        />
+        <MenuRow to="/orders" icon="orders" title="Your orders" sub="On the way and past orders" />
+        <MenuRow to="/terms" icon="info" title="Terms" sub="Rules for using Momu" />
+        <MenuRow to="/privacy" icon="lock" title="Privacy Policy" sub="What we keep and why" />
+      </div>
 
-      <button className="btn danger" onClick={() => void logout()}>
-        Log out
+      <button className="btn danger row gap center-row" onClick={() => void logout()}>
+        <Icon name="logout" /> Log out
       </button>
     </section>
+  );
+}
+
+function MenuRow({ to, icon, title, sub }: { to: string; icon: IconName; title: string; sub: string }) {
+  return (
+    <Link to={to} className="item-row menu-row">
+      <span className="info-icon">
+        <Icon name={icon} />
+      </span>
+      <span className="grow">
+        <strong className="block">{title}</strong>
+        <span className="small muted">{sub}</span>
+      </span>
+      <Icon name="right" className="muted" />
+    </Link>
   );
 }
