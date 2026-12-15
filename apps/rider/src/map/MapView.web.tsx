@@ -54,7 +54,7 @@ export function MapView({ marks, line, area, padBottom, padTop, interactive = tr
   }, [key, interactive]);
 
   return (
-    <View style={[{ overflow: 'hidden', backgroundColor: '#E8ECE6' }, style]} accessibilityLabel="Map">
+    <View style={[{ overflow: 'hidden', backgroundColor: '#ECEAF3' }, style]} accessibilityLabel="Map">
       <div ref={box} style={{ position: 'absolute', inset: 0 }} />
     </View>
   );

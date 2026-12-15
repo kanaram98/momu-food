@@ -20,7 +20,7 @@ const INFO: Record<RiderState, { chip: string; title: string; note: string; colo
     chip: 'Available',
     title: 'Looking for orders near you',
     note: 'Keep the app open. A new order rings with the Momu sound.',
-    color: colors.green,
+    color: colors.brand,
     text: '#FFFFFF',
     icon: 'motorbike',
   },
@@ -28,7 +28,7 @@ const INFO: Record<RiderState, { chip: string; title: string; note: string; colo
     chip: 'Busy',
     title: 'Busy: no new offers',
     note: 'Any Momu order you carry continues. Tap Available when you are free.',
-    color: colors.yellow,
+    color: colors.accent,
     text: colors.ink,
     icon: 'pause-circle-outline',
   },
@@ -125,7 +125,7 @@ export function HomeScreen() {
             <Text style={st.avatarText}>{firstName(r.name).charAt(0)}</Text>
           </Pressable>
           <View style={[st.chip, shadowStrong, { backgroundColor: chip.color }]}>
-            <View style={[st.chipDot, { backgroundColor: r.state === 'available' || order ? colors.yellow : chip.text }]} />
+            <View style={[st.chipDot, { backgroundColor: r.state === 'available' || order ? colors.accent : chip.text }]} />
             <Text style={[st.chipText, { color: chip.text }]}>{setState.isPending ? 'Changing…' : chip.chip}</Text>
           </View>
           <SosButton onPress={() => navigation.navigate('Help')} raised />
@@ -199,7 +199,7 @@ export function HomeScreen() {
               <Text style={st.headingValue}>{r.heading ? `${r.heading.name} · until ${clock(r.heading.until)}` : 'Not set: offers from all sides'}</Text>
             </View>
             <Text style={st.headingAction}>{r.heading ? 'Change' : 'Set'}</Text>
-            <Icon name="chevron-right" size={22} color={colors.green} />
+            <Icon name="chevron-right" size={22} color={colors.brand} />
           </Pressable>
         )}
 
@@ -221,7 +221,7 @@ export function HomeScreen() {
             </View>
             <Text style={st.big}>{rupees(r.cashHeldPaise)}</Text>
             <View style={st.bar}>
-              <View style={[st.barFill, { width: `${cashShare * 100}%`, backgroundColor: cashShare >= 0.8 ? colors.red : colors.green }]} />
+              <View style={[st.barFill, { width: `${cashShare * 100}%`, backgroundColor: cashShare >= 0.8 ? colors.red : colors.brand }]} />
             </View>
             <Body muted style={{ fontSize: 12 }}>
               of {rupees(r.cashLimitPaise)} limit
@@ -253,7 +253,7 @@ export function HomeScreen() {
                 setPretend(on);
                 void setTestLocation(on);
               }}
-              trackColor={{ true: colors.green, false: colors.border }}
+              trackColor={{ true: colors.brand, false: colors.border }}
               thumbColor="#FFFFFF"
               accessibilityLabel="Pretend to be in Achrol"
             />
@@ -287,7 +287,7 @@ function OrderCard({ order, onOpen }: { order: ActiveOrder; onOpen: () => void }
         <Pill label={rupees(order.payPaise)} tone="dark" />
       </View>
       <View style={st.orderPlace}>
-        <Icon name={picked ? 'map-marker' : 'storefront'} size={18} color={colors.yellow} />
+        <Icon name={picked ? 'map-marker' : 'storefront'} size={18} color={colors.accent} />
         <View style={{ flex: 1 }}>
           <Text style={st.orderPlaceName}>{picked ? (order.drop.area ?? order.drop.line) : order.shop.name}</Text>
           <Text style={st.orderPlaceLine} numberOfLines={1}>
@@ -315,7 +315,7 @@ const st = StyleSheet.create({
   overlay: { position: 'absolute', left: 0, right: 0, top: 0 },
   overlayRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingTop: 8, gap: 10 },
   avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontFamily: font.bold, fontSize: 18, color: colors.deepGreen },
+  avatarText: { fontFamily: font.bold, fontSize: 18, color: colors.brandDeep },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: radius.pill, paddingHorizontal: 16, height: 40 },
   chipDot: { width: 10, height: 10, borderRadius: 5 },
   chipText: { fontFamily: font.bold, fontSize: 15 },
@@ -324,7 +324,7 @@ const st = StyleSheet.create({
   handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border, marginBottom: 4 },
   hello: { fontFamily: font.title, fontSize: 24, lineHeight: 30, color: colors.ink },
   sub: { fontFamily: font.regular, fontSize: 13, color: colors.muted, marginTop: -2 },
-  segment: { flexDirection: 'row', backgroundColor: '#E7EBE7', borderRadius: 18, padding: 4, gap: 4 },
+  segment: { flexDirection: 'row', backgroundColor: '#ECEAF5', borderRadius: 18, padding: 4, gap: 4 },
   segItem: { flex: 1, height: 56, borderRadius: 14, alignItems: 'center', justifyContent: 'center', gap: 2 },
   segText: { fontFamily: font.bold, fontSize: 13 },
   stateLine: { paddingHorizontal: 4, gap: 2 },
@@ -337,16 +337,16 @@ const st = StyleSheet.create({
   heading: { backgroundColor: colors.surface, borderRadius: 18, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
   headingLabel: { fontFamily: font.regular, fontSize: 12, color: colors.muted },
   headingValue: { fontFamily: font.semibold, fontSize: 15, color: colors.ink },
-  headingAction: { fontFamily: font.bold, fontSize: 14, color: colors.green },
+  headingAction: { fontFamily: font.bold, fontSize: 14, color: colors.brand },
   place: { fontFamily: font.semibold, fontSize: 16, color: colors.ink },
-  orderCard: { backgroundColor: colors.deepGreen, borderRadius: 20, padding: 16, gap: 12 },
+  orderCard: { backgroundColor: colors.brandDeep, borderRadius: 20, padding: 16, gap: 12 },
   orderTitle: { fontFamily: font.title, fontSize: 20, lineHeight: 24, color: '#FFFFFF' },
-  orderSub: { fontFamily: font.regular, fontSize: 12, color: '#CFE3D6' },
+  orderSub: { fontFamily: font.regular, fontSize: 12, color: '#D6CEFF' },
   orderPlace: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 14, padding: 12 },
   orderPlaceName: { fontFamily: font.semibold, fontSize: 15, color: '#FFFFFF' },
-  orderPlaceLine: { fontFamily: font.regular, fontSize: 13, color: '#CFE3D6' },
-  orderNote: { fontFamily: font.regular, fontSize: 13, lineHeight: 18, color: '#E6F0EA' },
-  orderGo: { height: 48, borderRadius: 14, backgroundColor: colors.yellow, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  orderPlaceLine: { fontFamily: font.regular, fontSize: 13, color: '#D6CEFF' },
+  orderNote: { fontFamily: font.regular, fontSize: 13, lineHeight: 18, color: '#E9E4FF' },
+  orderGo: { height: 48, borderRadius: 14, backgroundColor: colors.accent, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   orderGoText: { fontFamily: font.bold, fontSize: 16, color: colors.ink },
   bar: { height: 6, borderRadius: 3, backgroundColor: colors.line, overflow: 'hidden' },
   barFill: { height: 6, borderRadius: 3 },

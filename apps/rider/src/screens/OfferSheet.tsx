@@ -88,7 +88,7 @@ export function OfferSheet({ offer, onAccepted }: { offer: Offer | null; onAccep
             <Text style={st.hindi}>नया ऑर्डर</Text>
           </View>
           {!ended && (
-            <View style={[st.timer, { borderColor: urgent ? '#FF8A65' : colors.yellow }]} accessibilityLabel={`${left} seconds left to accept`}>
+            <View style={[st.timer, { borderColor: urgent ? '#FF8A65' : colors.accent }]} accessibilityLabel={`${left} seconds left to accept`}>
               <Text style={st.timerText}>{left}</Text>
               <Text style={st.timerUnit}>sec</Text>
             </View>
@@ -96,7 +96,7 @@ export function OfferSheet({ offer, onAccepted }: { offer: Offer | null; onAccep
         </View>
         {!ended && (
           <View style={st.track}>
-            <View style={[st.trackFill, { width: `${(left / 30) * 100}%`, backgroundColor: urgent ? '#FF8A65' : colors.yellow }]} />
+            <View style={[st.trackFill, { width: `${(left / 30) * 100}%`, backgroundColor: urgent ? '#FF8A65' : colors.accent }]} />
           </View>
         )}
 
@@ -112,7 +112,7 @@ export function OfferSheet({ offer, onAccepted }: { offer: Offer | null; onAccep
                 <View style={{ alignItems: 'flex-end', flexShrink: 1, gap: 2 }}>
                   {o.drop.tripMeters != null && (
                     <View style={st.metric}>
-                      <Icon name="map-marker-distance" size={16} color={colors.deepGreen} />
+                      <Icon name="map-marker-distance" size={16} color={colors.brandDeep} />
                       <Text style={st.metricText}>{formatDistance(o.drop.tripMeters)} trip</Text>
                     </View>
                   )}
@@ -122,7 +122,7 @@ export function OfferSheet({ offer, onAccepted }: { offer: Offer | null; onAccep
 
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {o.routeMatch && (
-                  <View style={[st.badge, { backgroundColor: '#FFF6D9' }]}>
+                  <View style={[st.badge, { backgroundColor: '#FFF3D6' }]}>
                     <Icon name="navigation-variant" size={14} color={colors.amberInk} />
                     <Text style={[st.badgeText, { color: colors.amberInk }]}>On your route{o.routeArea ? ` to ${o.routeArea}` : ''}</Text>
                   </View>
@@ -133,16 +133,16 @@ export function OfferSheet({ offer, onAccepted }: { offer: Offer | null; onAccep
                     <Text style={[st.badgeText, { color: colors.redInk }]}>Collect {rupees(o.cashToCollectPaise)} cash</Text>
                   </View>
                 ) : (
-                  <View style={[st.badge, { backgroundColor: colors.greenTint }]}>
-                    <Icon name="check-circle-outline" size={14} color={colors.deepGreen} />
-                    <Text style={[st.badgeText, { color: colors.deepGreen }]}>Paid online · no cash</Text>
+                  <View style={[st.badge, { backgroundColor: colors.brandTint }]}>
+                    <Icon name="check-circle-outline" size={14} color={colors.brandDeep} />
+                    <Text style={[st.badgeText, { color: colors.brandDeep }]}>Paid online · no cash</Text>
                   </View>
                 )}
               </View>
 
               <View style={{ flexDirection: 'row', gap: 12 }}>
                 <View style={{ alignItems: 'center', paddingTop: 2 }}>
-                  <View style={[st.stopIcon, { backgroundColor: colors.green }]}>
+                  <View style={[st.stopIcon, { backgroundColor: colors.brand }]}>
                     <Icon name="storefront" size={14} color="#FFFFFF" />
                   </View>
                   <View style={st.line} />
@@ -176,7 +176,7 @@ export function OfferSheet({ offer, onAccepted }: { offer: Offer | null; onAccep
 
           {ended && (
             <View style={[st.card, { gap: 6, flexDirection: 'row', alignItems: 'center' }]}>
-              <Icon name={ended.title === 'Could not accept' ? 'alert-circle-outline' : 'information-outline'} size={26} color={colors.deepGreen} />
+              <Icon name={ended.title === 'Could not accept' ? 'alert-circle-outline' : 'information-outline'} size={26} color={colors.brandDeep} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={st.place}>{ended.title}</Text>
                 <Text style={st.muted}>{ended.note}</Text>
@@ -233,21 +233,21 @@ export function OfferSheet({ offer, onAccepted }: { offer: Offer | null; onAccep
 }
 
 const st = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.deepGreen, padding: 16, gap: 12 },
+  screen: { flex: 1, backgroundColor: colors.brandDeep, padding: 16, gap: 12 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  bell: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.yellow, alignItems: 'center', justifyContent: 'center' },
+  bell: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
   headTitle: { fontFamily: font.title, fontSize: 22, lineHeight: 26, color: '#FFFFFF' },
-  hindi: { fontFamily: font.semibold, fontSize: 14, color: '#CFE3D6' },
+  hindi: { fontFamily: font.semibold, fontSize: 14, color: '#D6CEFF' },
   timer: { width: 62, height: 62, borderRadius: 31, borderWidth: 5, alignItems: 'center', justifyContent: 'center' },
   timerText: { fontFamily: font.bold, fontSize: 20, lineHeight: 22, color: '#FFFFFF' },
-  timerUnit: { fontFamily: font.regular, fontSize: 10, lineHeight: 12, color: '#CFE3D6' },
+  timerUnit: { fontFamily: font.regular, fontSize: 10, lineHeight: 12, color: '#D6CEFF' },
   track: { height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.2)', overflow: 'hidden' },
   trackFill: { height: 6, borderRadius: 3 },
   card: { backgroundColor: colors.surface, borderRadius: 20, padding: 16, gap: 14 },
   earnRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 },
-  earn: { fontFamily: font.title, fontSize: 48, lineHeight: 54, color: colors.deepGreen },
-  metric: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.greenTint, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
-  metricText: { fontFamily: font.bold, fontSize: 13, color: colors.deepGreen },
+  earn: { fontFamily: font.title, fontSize: 48, lineHeight: 54, color: colors.brandDeep },
+  metric: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.brandTint, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
+  metricText: { fontFamily: font.bold, fontSize: 13, color: colors.brandDeep },
   muted: { fontFamily: font.regular, fontSize: 13, lineHeight: 18, color: colors.muted },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 6 },
   badgeText: { fontFamily: font.bold, fontSize: 13 },
@@ -255,10 +255,10 @@ const st = StyleSheet.create({
   line: { width: 2, flex: 1, backgroundColor: colors.border, marginVertical: 4 },
   label: { fontFamily: font.semibold, fontSize: 11, letterSpacing: 0.4, color: colors.muted },
   place: { fontFamily: font.semibold, fontSize: 16, lineHeight: 22, color: colors.ink },
-  note: { fontFamily: font.regular, fontSize: 13, color: '#CFE3D6', textAlign: 'center' },
+  note: { fontFamily: font.regular, fontSize: 13, color: '#D6CEFF', textAlign: 'center' },
   btn: { flex: 1, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
   skip: { borderWidth: 2, borderColor: 'rgba(255,255,255,0.7)' },
   skipText: { fontFamily: font.bold, fontSize: 17, color: '#FFFFFF' },
-  accept: { backgroundColor: colors.yellow },
+  accept: { backgroundColor: colors.accent },
   acceptText: { fontFamily: font.bold, fontSize: 20, color: colors.ink },
 });

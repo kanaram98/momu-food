@@ -47,7 +47,7 @@ export function HeadingScreen({ onBack }: { onBack: () => void }) {
                 accessibilityState={{ checked: on }}
                 style={[st.row, on && st.rowOn]}
               >
-                <Icon name={on ? 'map-marker-radius' : 'map-marker-outline'} size={24} color={on ? colors.green : colors.muted} />
+                <Icon name={on ? 'map-marker-radius' : 'map-marker-outline'} size={24} color={on ? colors.brand : colors.muted} />
                 <Text style={[st.rowText, { flex: 1 }]}>{a.name}</Text>
                 <View style={[st.radio, on && st.radioOn]}>{on && <View style={st.radioDot} />}</View>
               </Pressable>
@@ -87,10 +87,10 @@ const st = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
-  rowOn: { borderColor: colors.green, backgroundColor: colors.greenTint },
+  rowOn: { borderColor: colors.brand, backgroundColor: colors.brandTint },
   map: { height: 170, borderRadius: 18 },
   rowText: { fontFamily: font.semibold, fontSize: 16, color: colors.ink },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
-  radioOn: { borderColor: colors.green },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.green },
+  radioOn: { borderColor: colors.brand },
+  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.brand },
 });

@@ -54,8 +54,8 @@ const TAB_ICON: Record<keyof Tabs, [IconName, IconName]> = {
 
 function TabIcon({ name, focused }: { name: keyof Tabs; focused: boolean }) {
   return (
-    <View style={[st.icon, focused && { backgroundColor: colors.greenTint }]}>
-      <Icon name={TAB_ICON[name][focused ? 0 : 1]} size={22} color={focused ? colors.deepGreen : colors.muted} />
+    <View style={[st.icon, focused && { backgroundColor: colors.brandTint }]}>
+      <Icon name={TAB_ICON[name][focused ? 0 : 1]} size={22} color={focused ? colors.brandDeep : colors.muted} />
     </View>
   );
 }
@@ -75,7 +75,7 @@ function MainTabs() {
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: colors.deepGreen,
+        tabBarActiveTintColor: colors.brandDeep,
         tabBarInactiveTintColor: colors.muted,
         tabBarLabelStyle: { fontFamily: font.semibold, fontSize: 11, lineHeight: 15 },
         tabBarStyle: { height: 66 + insets.bottom, paddingTop: 6, paddingBottom: 6 + insets.bottom, borderTopColor: colors.line },

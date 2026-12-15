@@ -23,7 +23,7 @@ export const colors = {
   successTint: '#E3F4EA',
   veg: '#1E8A4C',
   nonVeg: '#9A3412',
-  // Old green theme, still used by the rider and admin apps until they move to the new colours.
+  // Old green theme, still used by the admin app until it moves to the new colours.
   /** @deprecated use brandDeep */
   deepGreen: '#14492F',
   /** @deprecated use brand */

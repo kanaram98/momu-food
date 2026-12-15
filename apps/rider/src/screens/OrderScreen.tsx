@@ -307,8 +307,8 @@ function NoteLine({ icon, text }: { icon: IconName; text: string }) {
 function ReadyLine({ o }: { o: ActiveOrder }) {
   const ready = o.status === 'ready' || o.readyInMin === 0;
   return (
-    <View style={[st.readyLine, { backgroundColor: ready ? colors.greenTint : colors.surface }, shadow]}>
-      <Icon name={ready ? 'check-circle' : 'clock-outline'} size={20} color={ready ? colors.green : colors.amberInk} />
+    <View style={[st.readyLine, { backgroundColor: ready ? colors.brandTint : colors.surface }, shadow]}>
+      <Icon name={ready ? 'check-circle' : 'clock-outline'} size={20} color={ready ? colors.success : colors.amberInk} />
       <Text style={st.readyText}>
         {ready ? 'Food is ready. Go now.' : o.readyInMin != null ? `Food ready in about ${o.readyInMin} min` : 'The shop is preparing the food'}
       </Text>
@@ -438,12 +438,12 @@ function Deliver(p: {
         </Banner>
       )}
       {cod && (
-        <View style={[st.cashCard, got && { backgroundColor: colors.greenTint, borderColor: colors.green }]}>
+        <View style={[st.cashCard, got && { backgroundColor: colors.successTint, borderColor: colors.success }]}>
           <View style={st.row}>
-            <IconBadge name="cash" bg="#FFFFFF" color={got ? colors.green : colors.redInk} />
+            <IconBadge name="cash" bg="#FFFFFF" color={got ? colors.success : colors.redInk} />
             <View style={{ flex: 1 }}>
-              <Label style={{ color: got ? colors.deepGreen : colors.redInk }}>{got ? 'Cash collected' : 'Collect cash first'}</Label>
-              <Text style={[st.cash, got && { color: colors.deepGreen }]}>{cash(o.cashToCollectPaise)}</Text>
+              <Label style={{ color: got ? colors.brandDeep : colors.redInk }}>{got ? 'Cash collected' : 'Collect cash first'}</Label>
+              <Text style={[st.cash, got && { color: colors.brandDeep }]}>{cash(o.cashToCollectPaise)}</Text>
             </View>
           </View>
           <CheckRow checked={got} onPress={() => setGot(!got)} label={`I got ${cash(o.cashToCollectPaise)} in cash`} />
@@ -451,7 +451,7 @@ function Deliver(p: {
       )}
       <Card style={{ gap: 12 }}>
         <View style={st.row}>
-          <Icon name="form-textbox-password" size={20} color={colors.deepGreen} />
+          <Icon name="form-textbox-password" size={20} color={colors.brandDeep} />
           <Text style={st.place}>Ask for the 4-digit code</Text>
         </View>
         <CodeBoxes value={code} onChange={setCode} disabled={locked || (cod && !got)} />
@@ -537,7 +537,7 @@ function NotReachable(p: {
           </View>
           <View style={{ flexDirection: 'row', gap: 4 }}>
             {Array.from({ length: RIDER_RULES.callsBeforeUndelivered }, (_, i) => (
-              <Icon key={i} name={i < calls ? 'check-circle' : 'circle-outline'} size={20} color={i < calls ? colors.green : colors.border} />
+              <Icon key={i} name={i < calls ? 'check-circle' : 'circle-outline'} size={20} color={i < calls ? colors.success : colors.border} />
             ))}
           </View>
         </View>
@@ -573,7 +573,7 @@ function GiveBack({ orderId }: { orderId: string }) {
       </Body>
       <Button label="Bike problem" icon="motorbike-off" kind="secondary" small busy={act.isPending} onPress={() => send('bike_problem')} />
       <Button label="Emergency" icon="alert-outline" kind="secondary" small busy={act.isPending} onPress={() => send('emergency')} />
-      <TextInput value={other} onChangeText={(t) => setOther(t.slice(0, 200))} placeholder="Other reason…" placeholderTextColor="#9AA59E" style={st.input} />
+      <TextInput value={other} onChangeText={(t) => setOther(t.slice(0, 200))} placeholder="Other reason…" placeholderTextColor="#9B98AE" style={st.input} />
       <Button label="Send other reason" kind="secondary" small disabled={other.trim().length < 3} busy={act.isPending} onPress={() => send('other', other.trim())} />
       {error && <Banner tone="red">{error}</Banner>}
       <Button label="Keep the order" onPress={() => setOpen(false)} />
@@ -637,13 +637,13 @@ function ResultView({ result, onClose }: { result: Result; onClose: () => void }
   const ok = result.kind === 'delivered';
   return (
     <Screen>
-      <View style={[st.resultTop, { backgroundColor: ok ? colors.deepGreen : colors.amberTint }]}>
-        <View style={[st.resultIcon, { backgroundColor: ok ? colors.yellow : '#FFFFFF' }]}>
-          <Icon name={ok ? 'check-bold' : 'package-variant-closed-remove'} size={44} color={ok ? colors.deepGreen : colors.amberInk} />
+      <View style={[st.resultTop, { backgroundColor: ok ? colors.brandDeep : colors.amberTint }]}>
+        <View style={[st.resultIcon, { backgroundColor: ok ? colors.accent : '#FFFFFF' }]}>
+          <Icon name={ok ? 'check-bold' : 'package-variant-closed-remove'} size={44} color={ok ? colors.brandDeep : colors.amberInk} />
         </View>
         <Text style={[st.resultTitle, { color: ok ? '#FFFFFF' : colors.amberInk }]}>{ok ? 'Delivered!' : 'Marked Undelivered'}</Text>
-        <Text style={[st.resultPay, { color: ok ? colors.yellow : colors.amberInk }]}>{`+${rupees(result.payPaise)}`}</Text>
-        <Text style={{ fontFamily: font.regular, fontSize: 13, color: ok ? '#CFE3D6' : colors.amberInk }}>{`Order #${result.orderNo}`}</Text>
+        <Text style={[st.resultPay, { color: ok ? colors.accent : colors.amberInk }]}>{`+${rupees(result.payPaise)}`}</Text>
+        <Text style={{ fontFamily: font.regular, fontSize: 13, color: ok ? '#D6CEFF' : colors.amberInk }}>{`Order #${result.orderNo}`}</Text>
       </View>
       {ok && result.cashPaise > 0 && <Banner tone="green" icon="wallet-outline">{`${cash(result.cashPaise)} cash added to “Cash with you”.`}</Banner>}
       {!ok && (
@@ -677,7 +677,7 @@ const st = StyleSheet.create({
   overlay: { position: 'absolute', left: 0, right: 0, top: 0 },
   overlayRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingTop: 8 },
   navFab: { position: 'absolute', right: 14 },
-  navBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: colors.yellow },
+  navBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: colors.accent },
   navText: { fontFamily: font.bold, fontSize: 14, color: colors.ink },
   sheet: { flex: 1, marginTop: -24, backgroundColor: colors.background, borderTopLeftRadius: 24, borderTopRightRadius: 24 },
   sheetBody: { padding: 16, paddingTop: 8, gap: 12, paddingBottom: 32 },
@@ -685,7 +685,7 @@ const st = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   title: { fontFamily: font.title, fontSize: 22, lineHeight: 28, color: colors.ink },
   sub: { fontFamily: font.regular, fontSize: 12, color: colors.muted },
-  pay: { fontFamily: font.title, fontSize: 24, lineHeight: 28, color: colors.deepGreen },
+  pay: { fontFamily: font.title, fontSize: 24, lineHeight: 28, color: colors.brandDeep },
   place: { fontFamily: font.semibold, fontSize: 16, lineHeight: 22, color: colors.ink },
   notes: { backgroundColor: colors.amberTint, borderRadius: 12, padding: 10, gap: 6 },
   noteText: { fontFamily: font.semibold, fontSize: 13, lineHeight: 18, color: colors.amberInk, flex: 1 },
@@ -694,23 +694,23 @@ const st = StyleSheet.create({
   wait: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.amberTint, borderRadius: 18, padding: 14 },
   items: { backgroundColor: colors.background, borderRadius: 12, padding: 10, gap: 6 },
   itemRow: { flexDirection: 'row', gap: 8 },
-  qty: { fontFamily: font.bold, fontSize: 14, color: colors.deepGreen, minWidth: 26 },
+  qty: { fontFamily: font.bold, fontSize: 14, color: colors.brandDeep, minWidth: 26 },
   itemName: { fontFamily: font.regular, fontSize: 14, color: colors.ink, flex: 1 },
   check: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
   box: { width: 26, height: 26, borderRadius: 8, borderWidth: 2, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
-  boxOn: { backgroundColor: colors.green, borderColor: colors.green },
+  boxOn: { backgroundColor: colors.brand, borderColor: colors.brand },
   checkText: { fontFamily: font.semibold, fontSize: 14, color: colors.ink, flex: 1 },
   cashCard: { backgroundColor: colors.redTint, borderRadius: 18, padding: 14, gap: 8, borderWidth: 1.5, borderColor: 'transparent' },
   cash: { fontFamily: font.title, fontSize: 32, lineHeight: 38, color: colors.redInk },
   codeRow: { flexDirection: 'row', justifyContent: 'center', gap: 12 },
   codeBox: { width: 58, height: 66, borderRadius: 14, borderWidth: 2, borderColor: colors.border, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  codeBoxFilled: { borderColor: colors.deepGreen },
-  codeBoxOn: { borderColor: colors.green, backgroundColor: colors.greenTint },
+  codeBoxFilled: { borderColor: colors.brandDeep },
+  codeBoxOn: { borderColor: colors.brand, backgroundColor: colors.brandTint },
   codeDigit: { fontFamily: font.bold, fontSize: 28, color: colors.ink },
   codeInput: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, opacity: 0.011, color: 'transparent', fontSize: 1 },
   clock: { fontFamily: font.title, fontSize: 56, lineHeight: 64, color: colors.ink },
   bar: { height: 6, borderRadius: 3, backgroundColor: colors.line, overflow: 'hidden' },
-  barFill: { height: 6, borderRadius: 3, backgroundColor: colors.green },
+  barFill: { height: 6, borderRadius: 3, backgroundColor: colors.brand },
   input: { minHeight: 46, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: 12, fontFamily: font.regular, fontSize: 14, color: colors.ink },
   resultTop: { borderRadius: 24, alignItems: 'center', paddingVertical: 28, paddingHorizontal: 16, gap: 6 },
   resultIcon: { width: 84, height: 84, borderRadius: 42, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },

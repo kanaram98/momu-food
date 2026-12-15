@@ -26,8 +26,8 @@ export const font = {
 } as const;
 
 /** Soft card shadow (works on Android, iPhone and the web preview). */
-export const shadow = { boxShadow: '0 2px 12px rgba(20, 45, 32, 0.10)' } as const;
-export const shadowStrong = { boxShadow: '0 6px 24px rgba(20, 45, 32, 0.22)' } as const;
+export const shadow = { boxShadow: '0 2px 12px rgba(42, 27, 110, 0.10)' } as const;
+export const shadowStrong = { boxShadow: '0 6px 24px rgba(42, 27, 110, 0.22)' } as const;
 
 export type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
@@ -37,7 +37,7 @@ export function Icon({ name, size = 22, color = colors.ink, style }: { name: Ico
 }
 
 /** An icon in a soft round background, e.g. in a list row or a card title. */
-export function IconBadge({ name, bg = colors.greenTint, color = colors.deepGreen, size = 40 }: { name: IconName; bg?: string; color?: string; size?: number }) {
+export function IconBadge({ name, bg = colors.brandTint, color = colors.brandDeep, size = 40 }: { name: IconName; bg?: string; color?: string; size?: number }) {
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
       <Icon name={name} size={size * 0.55} color={color} />
@@ -147,7 +147,7 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
 type BannerTone = 'amber' | 'green' | 'red';
 const BANNER: Record<BannerTone, { bg: string; fg: string; icon: IconName }> = {
   amber: { bg: colors.amberTint, fg: colors.amberInk, icon: 'information-outline' },
-  green: { bg: colors.greenTint, fg: colors.deepGreen, icon: 'check-circle-outline' },
+  green: { bg: colors.brandTint, fg: colors.brandDeep, icon: 'check-circle-outline' },
   red: { bg: colors.redTint, fg: colors.redInk, icon: 'alert-circle-outline' },
 };
 
@@ -183,11 +183,11 @@ export function Button({
   style?: StyleProp<ViewStyle>;
 }) {
   const look = {
-    primary: { bg: colors.green, fg: '#FFFFFF', border: colors.green },
-    secondary: { bg: colors.surface, fg: colors.deepGreen, border: colors.border },
+    primary: { bg: colors.brand, fg: '#FFFFFF', border: colors.brand },
+    secondary: { bg: colors.surface, fg: colors.brandDeep, border: colors.border },
     danger: { bg: colors.red, fg: '#FFFFFF', border: colors.red },
-    ghost: { bg: 'transparent', fg: colors.green, border: 'transparent' },
-    yellow: { bg: colors.yellow, fg: colors.ink, border: colors.yellow },
+    ghost: { bg: 'transparent', fg: colors.brand, border: 'transparent' },
+    yellow: { bg: colors.accent, fg: colors.ink, border: colors.accent },
   }[kind];
   const off = disabled || busy;
   return (
@@ -227,7 +227,7 @@ export function SlideButton({
   onConfirm,
   disabled,
   busy,
-  color = colors.green,
+  color = colors.brand,
 }: {
   label: string;
   onConfirm: () => void;
@@ -307,11 +307,11 @@ export function StepBar({ steps, current }: { steps: string[]; current: number }
         return (
           <View key={label} style={{ flex: 1, alignItems: 'center', gap: 4 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', width: '100%' }}>
-              <View style={[s.stepLine, { backgroundColor: i === 0 ? 'transparent' : done || now ? colors.green : colors.line }]} />
-              <View style={[s.stepDot, done && { backgroundColor: colors.green, borderColor: colors.green }, now && { borderColor: colors.green, backgroundColor: colors.surface }]}>
-                {done ? <Icon name="check" size={13} color="#FFFFFF" /> : <Text style={[s.stepNo, now && { color: colors.green }]}>{i + 1}</Text>}
+              <View style={[s.stepLine, { backgroundColor: i === 0 ? 'transparent' : done || now ? colors.brand : colors.line }]} />
+              <View style={[s.stepDot, done && { backgroundColor: colors.brand, borderColor: colors.brand }, now && { borderColor: colors.brand, backgroundColor: colors.surface }]}>
+                {done ? <Icon name="check" size={13} color="#FFFFFF" /> : <Text style={[s.stepNo, now && { color: colors.brand }]}>{i + 1}</Text>}
               </View>
-              <View style={[s.stepLine, { backgroundColor: i === steps.length - 1 ? 'transparent' : done ? colors.green : colors.line }]} />
+              <View style={[s.stepLine, { backgroundColor: i === steps.length - 1 ? 'transparent' : done ? colors.brand : colors.line }]} />
             </View>
             <Text style={[s.stepText, (done || now) && { color: colors.ink }, now && { fontFamily: font.bold }]} numberOfLines={1}>
               {label}
@@ -336,7 +336,7 @@ export function Line({ label, value, last, icon }: { label: string; value: React
 
 /** Small green, amber or red pill, e.g. "Verified". */
 export function Pill({ label, tone = 'green', icon }: { label: string; tone?: 'green' | 'amber' | 'red' | 'dark'; icon?: IconName }) {
-  const c = tone === 'dark' ? { bg: colors.deepGreen, fg: '#FFFFFF' } : BANNER[tone];
+  const c = tone === 'dark' ? { bg: colors.brandDeep, fg: '#FFFFFF' } : BANNER[tone];
   return (
     <View style={[s.pill, { backgroundColor: c.bg }]}>
       {icon && <Icon name={icon} size={14} color={c.fg} />}
@@ -348,7 +348,7 @@ export function Pill({ label, tone = 'green', icon }: { label: string; tone?: 'g
 export function Loading() {
   return (
     <View style={s.center}>
-      <ActivityIndicator color={colors.green} size="large" />
+      <ActivityIndicator color={colors.brand} size="large" />
     </View>
   );
 }
@@ -428,7 +428,7 @@ export const s = StyleSheet.create({
     alignItems: 'center',
     minHeight: 50,
     borderBottomWidth: 1,
-    borderBottomColor: '#EEF1EE',
+    borderBottomColor: '#EFEDF6',
     gap: 12,
   },
   pill: {

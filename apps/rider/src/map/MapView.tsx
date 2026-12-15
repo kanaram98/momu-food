@@ -16,7 +16,7 @@ const page = (first: MapData, interactive: boolean) => `<!doctype html>
   integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
   integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<style>html, body, #map { margin: 0; height: 100%; background: #E8ECE6; } ${MAP_CSS}</style>
+<style>html, body, #map { margin: 0; height: 100%; background: #ECEAF3; } ${MAP_CSS}</style>
 </head><body><div id="map"></div><script>
 ${DRAW_JS}
 var on = ${interactive ? 'true' : 'false'};
@@ -39,7 +39,7 @@ export function MapView({ marks, line, area, padBottom, padTop, interactive = tr
   useEffect(send, [json]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <View style={[{ overflow: 'hidden', backgroundColor: '#E8ECE6' }, style]} pointerEvents={interactive ? 'auto' : 'none'}>
+    <View style={[{ overflow: 'hidden', backgroundColor: '#ECEAF3' }, style]} pointerEvents={interactive ? 'auto' : 'none'}>
       <WebView<object>
         ref={web}
         source={{ html, baseUrl: 'https://momu-rider.onrender.com/' }}
