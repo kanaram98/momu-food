@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { DRAFT_SETTINGS, formatINR, type Bill } from '@momu/shared';
 import { cartActions, cartSummary, MAX_QTY, useCart, type ItemRef, type ShopRef } from '../cart';
+import { Icon } from './icons';
 
 /** ₹120 instead of ₹120.00; paise only when there are any. */
 export const money = (p: number) => formatINR(p).replace('.00', '');
@@ -37,12 +38,13 @@ export function AddToCart({ shop, item }: { shop: ShopRef; item: ItemRef }) {
       ) : (
         <button
           type="button"
-          className="btn small add-btn"
+          className="add-btn"
           onClick={() => {
             if (!cartActions.add(shop, item)) setAsking(true);
           }}
         >
-          Add
+          ADD
+          <Icon name="plus" size={14} />
         </button>
       )}
       {asking && cart && (
@@ -102,11 +104,16 @@ export function CartBar() {
   if (!cart) return null;
   return (
     <Link to="/cart" className="cart-bar">
-      <span>
-        {count} {count === 1 ? 'item' : 'items'} · {money(paise)}
+      <span className="cart-bar-icon">
+        <Icon name="bag" size={22} />
+      </span>
+      <span className="grow">
+        {count} {count === 1 ? 'item' : 'items'} added · {money(paise)}
         <span className="cart-bar-shop">from {cart.shopName}</span>
       </span>
-      <span className="cart-bar-go">View cart →</span>
+      <span className="cart-bar-go">
+        View cart <Icon name="right" size={18} />
+      </span>
     </Link>
   );
 }
@@ -150,6 +157,7 @@ export function BillCard({ bill, tripMeters }: { bill: Bill; tripMeters?: number
   ];
   return (
     <div className="card bill">
+      <h3 className="card-title">Bill details</h3>
       {lines
         .filter((l) => !l.hide)
         .map((l) => (

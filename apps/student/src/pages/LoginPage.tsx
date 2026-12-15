@@ -52,11 +52,9 @@ export function LoginPage() {
 
   return (
     <div className="login">
+      <LoginHero />
       <div className="login-card">
-        <h1 className="brand big">
-          Momu <span>Foods</span>
-        </h1>
-        <p className="muted">Food from shops near Achrol, Amity and NIMS, at fair prices.</p>
+        <h2>{step === 'phone' ? 'Log in or sign up' : 'Enter the OTP'}</h2>
 
         {step === 'phone' ? (
           <form onSubmit={sendOtp} className="stack">
@@ -124,6 +122,23 @@ export function LoginPage() {
         )}
         {error && <p className="error-box">{error}</p>}
       </div>
+    </div>
+  );
+}
+
+/** Top half of the login screen: brand, a row of food icons and the promise. */
+export function LoginHero() {
+  return (
+    <div className="login-hero">
+      <div className="food-cloud" aria-hidden>
+        {['🥟', '🍛', '🍕', '☕', '🍜', '🌯'].map((f) => (
+          <span key={f}>{f}</span>
+        ))}
+      </div>
+      <h1 className="brand big">
+        Momu <span>Foods</span>
+      </h1>
+      <p>Food from shops near Achrol, Amity and NIMS, at fair prices.</p>
     </div>
   );
 }

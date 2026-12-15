@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate } from 'react-router';
 import { logout } from '../api';
 import { ProfileForm } from '../components/ProfileForm';
+import { LoginHero } from './LoginPage';
 import { ErrorBox, Spinner } from '../components/ui';
 import { useProfile, useSetupProfile } from '../queries';
 
@@ -23,12 +24,11 @@ export function WelcomePage() {
 
   return (
     <div className="login">
+      <LoginHero />
       <div className="login-card">
-        <h1 className="brand big">
-          Momu <span>Foods</span>
-        </h1>
+        <h2>{returning ? 'Please check' : 'Welcome!'}</h2>
         <p className="muted">
-          {returning ? 'Our Terms or Privacy Policy changed. Please check your details and accept them to continue.' : 'Welcome! Tell us a little about you.'}
+          {returning ? 'Our Terms or Privacy Policy changed. Please check your details and accept them to continue.' : 'Tell us a little about you.'}
         </p>
 
         <ProfileForm

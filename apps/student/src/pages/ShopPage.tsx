@@ -1,7 +1,9 @@
 import { Link, useParams } from 'react-router';
 import { AddToCart, money } from '../components/cart';
+import { FoodArt, gradientFor } from '../components/FoodArt';
+import { Icon } from '../components/icons';
 import { ShopTags, shopClosedText } from '../components/ShopTags';
-import { ErrorBox, Spinner, Switch, VegDot } from '../components/ui';
+import { ErrorBox, Spinner, VegDot } from '../components/ui';
 import { useVegOnly } from '../prefs';
 import { useAddressInUse, useShop } from '../queries';
 
@@ -24,49 +26,102 @@ export function ShopPage() {
   const categories = vegOnly
     ? s.categories.map((c) => ({ ...c, items: c.items.filter((i) => i.isVeg) })).filter((c) => c.items.length > 0)
     : s.categories;
+  const catNames = s.categories.map((c) => c.name);
 
   return (
-    <section className="stack">
-      <Link to="/" className="back">
-        ← All shops
-      </Link>
+    <section className="stack shop-page">
+      <div className="shop-hero" style={{ background: gradientFor(s.name) }}>
+        <Link to="/" className="round-btn" aria-label="All shops">
+          <Icon name="back" />
+        </Link>
+      </div>
 
-      <div className="card stack">
-        <h2>{s.name}</h2>
-        <span className="small muted">{s.addressText}</span>
+      <div className="card shop-info">
+        <div className="row gap">
+          <FoodArt name={s.name} hint={catNames} className="thumb" />
+          <div className="grow stack tight">
+            <h2>{s.name}</h2>
+            {catNames.length > 0 && <span className="shop-cats">{catNames.slice(0, 4).join(' · ')}</span>}
+          </div>
+          {s.vegOnly && (
+            <span className="cover-badge veg static">
+              <Icon name="leaf" size={13} /> Pure veg
+            </span>
+          )}
+        </div>
+        <span className="row gap small muted">
+          <Icon name="pin" size={16} /> <span className="ellipsis">{s.addressText}</span>
+        </span>
+        <div className="divider" />
         <ShopTags shop={s} />
-        {closed && <p className="banner amber">{closed}. You can look at the menu, but can't order now.</p>}
+        {closed && (
+          <p className="banner amber row gap">
+            <Icon name="lock" /> {closed}. You can look at the menu, but can't order now.
+          </p>
+        )}
         {!closed && s.busy && <p className="small muted">This shop is busy, so delivery takes a little longer.</p>}
       </div>
 
-      {hasNonVeg && (
-        <label className="row gap veg-switch">
-          <Switch label="Veg only" on={vegOnly} onChange={setVegOnly} />
-          <span>Veg only</span>
-        </label>
-      )}
+      <div className="menu-bar">
+        {hasNonVeg && (
+          <button
+            type="button"
+            className={vegOnly ? 'chip veg on' : 'chip veg'}
+            aria-pressed={vegOnly}
+            onClick={() => setVegOnly(!vegOnly)}
+          >
+            <VegDot veg /> Veg only
+          </button>
+        )}
+        {categories.length > 1 && (
+          <div className="chips" aria-label="Jump to a menu section">
+            {categories.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                className="chip"
+                onClick={() => document.getElementById(`cat-${c.id}`)?.scrollIntoView({ behavior: 'smooth' })}
+              >
+                {c.name}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
       {categories.length === 0 && (
-        <p className="empty">{s.categories.length === 0 ? 'This shop has no items yet.' : 'No veg items here.'}</p>
+        <div className="empty">
+          <span className="empty-icon">🍽️</span>
+          {s.categories.length === 0 ? 'This shop has no items yet.' : 'No veg items here.'}
+        </div>
       )}
 
       {categories.map((c) => (
-        <div key={c.id} className="stack tight">
-          <h3>{c.name}</h3>
-          <div className="card list">
+        <div key={c.id} id={`cat-${c.id}`} className="menu-section">
+          <h3 className="section-title">
+            {c.name} <span className="muted count">({c.items.length})</span>
+          </h3>
+          <div className="menu-list">
             {c.items.map((i) => (
-              <div key={i.id} className={i.inStock ? 'item-row' : 'item-row out'}>
-                <VegDot veg={i.isVeg} />
-                <div className="grow">
+              <div key={i.id} className={i.inStock ? 'dish' : 'dish out'}>
+                <div className="dish-text">
+                  <VegDot veg={i.isVeg} />
                   <div className="item-name">{i.name}</div>
-                  {i.description && <div className="small muted">{i.description}</div>}
                   <div className="item-price">{money(i.pricePaise)}</div>
+                  {i.description && <p className="dish-desc">{i.description}</p>}
                 </div>
-                {!i.inStock ? (
-                  <span className="small out-text">Out of stock</span>
-                ) : (
-                  s.canOrder && <AddToCart shop={s} item={i} />
-                )}
+                <div className="dish-side">
+                  <FoodArt name={i.name} hint={[c.name, s.name]} className="dish-art" letter={false} />
+                  <div className="dish-add">
+                    {!i.inStock ? (
+                      <span className="sold-out">Sold out</span>
+                    ) : s.canOrder ? (
+                      <AddToCart shop={s} item={i} />
+                    ) : (
+                      <span className="sold-out">Closed</span>
+                    )}
+                  </div>
+                </div>
               </div>
             ))}
           </div>

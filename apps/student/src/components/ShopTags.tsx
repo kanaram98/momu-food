@@ -1,14 +1,25 @@
-import { formatEstimate, formatINR } from '@momu/shared';
+import { formatEstimate } from '@momu/shared';
 import type { ShopCard } from '../types';
+import { money } from './cart';
+import { Icon } from './icons';
 
-/** Time, fee and state of a shop: used on the shop list and on the menu page. */
+/** "1.2 km", or "300 m" when it is under 1 km. */
+export const kmText = (m: number) =>
+  m < 1000 ? `${Math.max(50, Math.round(m / 50) * 50)} m` : `${(m / 1000).toFixed(1)} km`;
+
+/** Time, distance, fee and state of a shop: used on the shop list and on the menu page. */
 export function ShopTags({ shop }: { shop: ShopCard }) {
   return (
-    <div className="tags">
-      {shop.delivery && <span className="tag strong">{formatEstimate(shop.delivery)}</span>}
-      <span className="tag">Delivery {formatINR(shop.deliveryFeePaise).replace('.00', '')}</span>
-      {shop.vegOnly && <span className="tag veg">Pure veg</span>}
-      {shop.isOpen && shop.busy && <span className="tag amber">Busy</span>}
+    <div className="meta">
+      {shop.delivery && (
+        <span className="time-badge">
+          <Icon name="clock" size={14} />
+          {formatEstimate(shop.delivery)}
+        </span>
+      )}
+      {shop.distanceM != null && <span>{kmText(shop.distanceM)}</span>}
+      <span>{money(shop.deliveryFeePaise)} delivery</span>
+      {shop.isOpen && shop.busy && <span className="busy-text">Busy</span>}
     </div>
   );
 }
