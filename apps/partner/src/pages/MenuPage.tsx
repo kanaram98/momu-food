@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { formatINR, rupees } from '@momu/shared';
 import { errorText } from '../api';
+import { Icon } from '../components/icons';
 import { ErrorBox, Spinner, Switch, VegDot } from '../components/ui';
 import {
   useAddCategory,
@@ -20,6 +21,7 @@ export function MenuPage() {
   const me = useMe();
   const allIn = useAllInStock();
   const [adding, setAdding] = useState(false);
+  const [find, setFind] = useState('');
   const isOwner = me.data?.staffRole === 'owner';
 
   if (menu.isPending) return <Spinner />;
@@ -27,6 +29,13 @@ export function MenuPage() {
 
   const items = menu.data.flatMap((c) => c.items);
   const outCount = items.filter((i) => !i.inStock).length;
+  // Search box: show only items whose name has these letters (categories with none are hidden).
+  const words = find.trim().toLowerCase();
+  const shown = words
+    ? menu.data
+        .map((c) => ({ ...c, items: c.items.filter((i) => i.name.toLowerCase().includes(words)) }))
+        .filter((c) => c.items.length > 0)
+    : menu.data;
 
   return (
     <section>
@@ -34,26 +43,51 @@ export function MenuPage() {
         <h2>Menu</h2>
         <div className="row gap">
           <button className="btn small" disabled={outCount === 0 || allIn.isPending} onClick={() => allIn.mutate()}>
-            All in stock
+            <Icon name="check" size={16} /> All in stock
           </button>
           {isOwner && (
             <button className="btn small primary" onClick={() => setAdding((v) => !v)}>
-              {adding ? 'Close' : '+ Add item'}
+              <Icon name={adding ? 'x' : 'plus'} size={16} /> {adding ? 'Close' : 'Add item'}
             </button>
           )}
         </div>
       </div>
-      <p className="muted small">
-        {items.length} items · {outCount} out of stock.{' '}
-        {isOwner ? '' : 'Only the owner can add or remove items.'}
-      </p>
+
+      <div className="menu-tools">
+        <div className="stat">
+          <strong>{items.length}</strong>
+          <span>Items</span>
+        </div>
+        <div className="stat">
+          <strong>{items.length - outCount}</strong>
+          <span>In stock</span>
+        </div>
+        <div className={outCount ? 'stat warn' : 'stat'}>
+          <strong>{outCount}</strong>
+          <span>Out of stock</span>
+        </div>
+        <label className="find">
+          <Icon name="search" size={18} />
+          <input
+            type="search"
+            placeholder="Find an item"
+            aria-label="Find an item"
+            value={find}
+            onChange={(e) => setFind(e.target.value)}
+          />
+        </label>
+      </div>
+      {!isOwner && <p className="muted small">Only the owner can add or remove items.</p>}
       {allIn.error && <p className="error-box">{errorText(allIn.error)}</p>}
 
       {adding && isOwner && <AddItemForm categories={menu.data} onDone={() => setAdding(false)} />}
 
-      {menu.data.map((c) => (
-        <CategoryBlock key={c.id} c={c} isOwner={isOwner} />
-      ))}
+      {words && shown.length === 0 && <p className="empty">No item named “{find.trim()}”.</p>}
+      <div className="menu-grid">
+        {shown.map((c) => (
+          <CategoryBlock key={c.id} c={c} isOwner={isOwner} />
+        ))}
+      </div>
 
       {isOwner && <AddCategory />}
     </section>
@@ -68,33 +102,35 @@ function CategoryBlock({ c, isOwner }: { c: MenuCategory; isOwner: boolean }) {
   const error = setStock.error ?? remove.error ?? updateCat.error;
 
   return (
-    <div className={c.active ? 'category' : 'category hidden-cat'}>
-      <div className="row between">
+    <div className={c.active ? 'category card' : 'category card hidden-cat'}>
+      <div className="row between cat-head">
         <h3>
           {c.name} <span className="muted small">({c.items.length})</span>{' '}
           {!c.active && <span className="pill">Hidden from students</span>}
         </h3>
         {isOwner && (
           <button className="btn link small" onClick={() => updateCat.mutate({ id: c.id, active: !c.active })}>
-            {c.active ? 'Hide' : 'Show'}
+            <Icon name={c.active ? 'eyeOff' : 'eye'} size={16} /> {c.active ? 'Hide' : 'Show'}
           </button>
         )}
       </div>
       {error && <p className="error-box">{errorText(error)}</p>}
-      <div className="card list">
+      <div className="list">
         {c.items.length === 0 && <p className="muted small">No items yet.</p>}
         {c.items.map((it) => (
           <div key={it.id} className={it.inStock ? 'item-row' : 'item-row out'}>
             <div className="grow">
-              <div>
+              <div className="item-name">
                 <VegDot veg={it.isVeg} /> {it.name}
               </div>
-              <div className="muted small">
-                {formatINR(it.pricePaise)}
+              <div className="muted small ellipsis">
+                <b className="price">{formatINR(it.pricePaise)}</b>
                 {it.description ? ` · ${it.description}` : ''}
               </div>
             </div>
-            <span className="small stock-label">{it.inStock ? 'In stock' : 'Out'}</span>
+            <span className={it.inStock ? 'small stock-label' : 'small stock-label out'}>
+              {it.inStock ? 'In stock' : 'Out'}
+            </span>
             <Switch
               label={`${it.name} in stock`}
               on={it.inStock}
@@ -107,7 +143,7 @@ function CategoryBlock({ c, isOwner }: { c: MenuCategory; isOwner: boolean }) {
                 onBlur={() => setConfirmId(null)}
                 onClick={() => (confirmId === it.id ? remove.mutate(it.id) : setConfirmId(it.id))}
               >
-                {confirmId === it.id ? 'Remove?' : '🗑'}
+                {confirmId === it.id ? 'Remove?' : <Icon name="trash" size={18} />}
               </button>
             )}
           </div>
@@ -208,7 +244,7 @@ function AddCategory() {
           maxLength={40}
         />
         <button className="btn" disabled={name.trim().length < 2 || add.isPending}>
-          Add category
+          <Icon name="plus" size={16} /> Add category
         </button>
       </div>
       {add.error && <p className="error-box">{errorText(add.error)}</p>}
