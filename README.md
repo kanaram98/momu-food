@@ -2,7 +2,14 @@
 
 A low-commission food ordering and delivery service for Achrol village and the Amity and NIMS university area (about 10 km), planned to run alongside Zomato.
 
-**Stage:** requirements on paper, before any code. Every number marked [Proposal] or [Open] in the documents is still to be decided.
+**Stage:** building the apps, phase by phase, on a free test site (test data only). Every number marked [Proposal] or [Open] in the documents is still to be decided. What has been built and deployed so far: `CHANGELOG.md`. How to run and deploy the code: `CONTRIBUTING.md`.
+
+| Test site | Address |
+|---|---|
+| Student app | https://momu-student.onrender.com |
+| Shop app | https://momu-partner.onrender.com |
+| Rider app (web preview) | https://momu-rider.onrender.com |
+| API | https://momu-api-ymfk.onrender.com/v1/health |
 
 ## What is here
 
@@ -11,6 +18,8 @@ A low-commission food ordering and delivery service for Achrol village and the A
 | `00 … 09 Momu Foods - *.docx` | The design documents (Word). These are the source of truth for the project. |
 | `doc-source/` | The scripts that build the Word documents. Change these, not the Word files. See its README. |
 | `prototype/` | Screen prototypes for the apps (see below). |
+| `apps/`, `packages/` | The code: API, student, shop, rider and admin apps, and shared code. See `CONTRIBUTING.md`. |
+| `CHANGELOG.md` | Every merged pull request and every deploy. |
 
 ## The documents
 

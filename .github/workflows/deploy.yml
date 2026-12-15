@@ -1,6 +1,6 @@
 name: Deploy
 # Deploys ONE app to the Render test environment. All code lives in main; each app has its
-# own deploy branch (deploy/api, deploy/partner, deploy/rider) and Render deploys an app
+# own deploy branch (deploy/api, deploy/partner, deploy/student, deploy/rider) and Render deploys an app
 # only when its branch moves. This action moves the branch, after two checks:
 #   1. the commit is part of main (code that was never merged cannot be deployed)
 #   2. the CI checks passed on that commit
@@ -11,7 +11,7 @@ on:
       app:
         description: Which app to deploy
         type: choice
-        options: [rider, partner, api, all]
+        options: [rider, partner, student, api, all]
       commit:
         description: Commit of main to deploy. Leave empty for the latest main; give an older one to roll back.
         required: false
@@ -68,7 +68,7 @@ jobs:
           SHA: ${{ steps.pick.outputs.sha }}
         run: |
           # "all": the API first, so the apps never call an API that does not exist yet.
-          if [ "$APP" = all ]; then apps="api partner rider"; else apps="$APP"; fi
+          if [ "$APP" = all ]; then apps="api partner student rider"; else apps="$APP"; fi
           {
             echo "## Deployed $(git log -1 --format='%h %s' "$SHA")"
           } >> "$GITHUB_STEP_SUMMARY"

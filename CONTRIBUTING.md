@@ -66,16 +66,21 @@ All code is merged into `main` only. Each app deploys from its own branch, and a
 |---|---|---|
 | API | `deploy/api` | momu-api |
 | Shop app | `deploy/partner` | momu-partner |
+| Student app | `deploy/student` | momu-student |
 | Rider app | `deploy/rider` | momu-rider |
 
 1. Merge the pull request into `main` and wait for the CI tick on `main`.
-2. On GitHub, go to **Actions › Deploy › Run workflow**. Pick the app (`rider`, `partner`, `api` or `all`) and leave **commit** empty for the latest `main`.
+2. On GitHub, go to **Actions › Deploy › Run workflow**. Pick the app (`rider`, `partner`, `student`, `api` or `all`) and leave **commit** empty for the latest `main`.
 3. The action checks that the commit is on `main` and that CI passed on it, then moves that app's deploy branch. Render deploys the app a few minutes later.
 
 - If a change needs new API code, deploy `api` first and wait until it is live, then deploy the app. Choosing `all` moves the API first.
 - **Roll back:** run Deploy again and put an older commit of `main` in **commit**.
 - Never commit or open a pull request into a `deploy/*` branch. Only the Deploy action moves them.
 - Settings in `render.yaml` are read from `main`, so they apply as soon as they are merged, even before the next deploy.
+
+## Change log
+
+`CHANGELOG.md` lists every merged pull request and every deploy. Add a line when you merge or deploy.
 
 ## Rules
 

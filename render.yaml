@@ -7,7 +7,7 @@
 #   momu-student  Student app website (free static site) at https://momu-student.onrender.com
 #   momu-rider    Rider app web preview (free static site): the Expo app's screens in a browser.
 #                 The real rider app is an Android app; the preview has no background GPS.
-# Each app deploys from its OWN branch: deploy/api, deploy/partner, deploy/rider.
+# Each app deploys from its OWN branch: deploy/api, deploy/partner, deploy/student, deploy/rider.
 # All code is merged into main only. A merge into main deploys nothing by itself:
 # run the "Deploy" action on GitHub (Actions > Deploy > Run workflow), pick the app, and it
 # moves that app's deploy branch to the chosen commit of main. Render then deploys that one app.
@@ -99,6 +99,7 @@ services:
   - type: web
     name: momu-student
     runtime: static
+    branch: deploy/student
     buildCommand: >-
       npx pnpm@10.34.10 install --frozen-lockfile --filter "@momu/student..." &&
       npx pnpm@10.34.10 --filter "@momu/student^..." build &&

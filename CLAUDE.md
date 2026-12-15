@@ -6,7 +6,9 @@ Scale: pilot about 500 students, 50 shops, 20 riders; full size up to 10,000 stu
 
 ## Stage and hard rules
 
-- **Paper first.** We are still writing requirements. Do not write app code, set up a code project, or install app frameworks until the owner says the build phase has started.
+- **Build phase** (started 12 Dec 2026). Code follows the documents; how to run, test and deploy it is in `CONTRIBUTING.md`. Who reviews which folder is in `.github/CODEOWNERS` (owner: rider, admin, deploy settings; the other person: shop, student, API).
+- **Change log.** After a pull request is merged or an app is deployed, add a line to `CHANGELOG.md`.
+- **Deploys.** All code merges into `main`; each app deploys from its own `deploy/*` branch, moved only by the GitHub "Deploy" action. Never commit to a `deploy/*` branch.
 - **No spending.** Do not buy, subscribe to or sign up for anything (servers, domains, SMS, maps, payment accounts, paid APIs) without the owner's clear OK, each time.
 - **Phase by phase.** Each phase ends with the owner's review and approval before the next one starts.
 - **Decisions are the owner's.** Don't present a proposal as decided. When a decision is made, write it into the docs.
