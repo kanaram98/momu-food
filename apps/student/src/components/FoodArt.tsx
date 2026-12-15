@@ -4,16 +4,16 @@
  * the first letter. Made in code, so there are no image files to download.
  */
 
-/** Gradient pairs in Momu's warm palette (green, yellow, spice, tomato, chai). */
+/** Gradient pairs in Momu's Violet + Mango palette, with warm food colours (saffron, tomato, chai). */
 const GRADIENTS: [string, string][] = [
-  ['#1e6b45', '#14492f'],
-  ['#f5b800', '#e07a1f'],
-  ['#e8594a', '#b42318'],
-  ['#f28c38', '#c2410c'],
-  ['#2f8f6b', '#1e6b45'],
-  ['#a16207', '#713f12'],
-  ['#d9480f', '#9a3412'],
-  ['#3f7d5c', '#f5b800'],
+  ['#5b3cf5', '#2a1b6e'],
+  ['#ffb020', '#f2600c'],
+  ['#ef4f5a', '#a3192a'],
+  ['#8b5cf6', '#4c1d95'],
+  ['#f59e0b', '#b45309'],
+  ['#ec4899', '#9d174d'],
+  ['#7c6cf7', '#ffb020'],
+  ['#c2410c', '#7c2d12'],
 ];
 
 /** Words in a shop, category or dish name → its icon. The first match wins. */

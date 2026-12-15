@@ -7,14 +7,25 @@ import {
   type PlaceOrderRequest,
   type ProfileInput,
   type QuoteRequest,
+  type StudentCancelReason,
 } from '@momu/shared';
 import { api } from './api';
-import type { Address, Order, Profile, Quote, SearchResult, ShopListItem, ShopMenu, Zone } from './types';
+import type {
+  Address,
+  Order,
+  Profile,
+  Quote,
+  SearchResult,
+  ShopListItem,
+  ShopMenu,
+  Zone,
+} from './types';
 
 /** All API reads and writes of the student app, in one place. */
 
 /** The logged-in student. needsSetup = show the first-time profile screen. */
-export const useProfile = () => useQuery({ queryKey: ['profile'], queryFn: () => api<Profile>('/profile') });
+export const useProfile = () =>
+  useQuery({ queryKey: ['profile'], queryFn: () => api<Profile>('/profile') });
 
 /** A profile write; the answer is the updated profile, so it replaces the saved one at once. */
 function useProfileWrite<TVars>(fn: (v: TVars) => Promise<Profile>) {
@@ -33,7 +44,8 @@ export const useUpdateProfile = () =>
   useProfileWrite((body: ProfileInput) => api<Profile>('/profile', { method: 'PATCH', body }));
 
 /** Saved addresses, the default one first. */
-export const useAddresses = () => useQuery({ queryKey: ['addresses'], queryFn: () => api<Address[]>('/addresses') });
+export const useAddresses = () =>
+  useQuery({ queryKey: ['addresses'], queryFn: () => api<Address[]>('/addresses') });
 
 /** The address in use: the default one (switched on the My addresses screen). */
 export const useAddressInUse = () => {
@@ -65,7 +77,10 @@ export const useShop = (id: string, pin: LatLng | null | undefined, enabled = tr
 /** Search shop and dish names (at least 2 letters), from shops that deliver to the pin. */
 export const useSearch = (text: string, pin: LatLng | null | undefined, enabled = true) => {
   const q = text.trim();
-  const params = new URLSearchParams({ q, ...(pin ? { lat: String(pin.lat), lng: String(pin.lng) } : {}) });
+  const params = new URLSearchParams({
+    q,
+    ...(pin ? { lat: String(pin.lat), lng: String(pin.lng) } : {}),
+  });
   return useQuery({
     queryKey: ['search', q.toLowerCase(), pin?.lat, pin?.lng],
     queryFn: () => api<SearchResult>(`/search?${params}`),
@@ -76,7 +91,11 @@ export const useSearch = (text: string, pin: LatLng | null | undefined, enabled 
 
 /** Where Momu delivers (doc 05 "zones"). Rarely changes, so it is kept for an hour. */
 export const useZones = () =>
-  useQuery({ queryKey: ['zones'], queryFn: () => api<Zone[]>('/zones'), staleTime: 60 * 60 * 1000 });
+  useQuery({
+    queryKey: ['zones'],
+    queryFn: () => api<Zone[]>('/zones'),
+    staleTime: 60 * 60 * 1000,
+  });
 
 /**
  * An address write. Afterwards the addresses, and everything worked out for the address in
@@ -87,7 +106,11 @@ function useAddressWrite<TVars>(fn: (v: TVars) => Promise<unknown>) {
   return useMutation({
     mutationFn: fn,
     onSuccess: () =>
-      Promise.all(['addresses', 'shops', 'shop', 'search'].map((k) => qc.invalidateQueries({ queryKey: [k] }))),
+      Promise.all(
+        ['addresses', 'shops', 'shop', 'search'].map((k) =>
+          qc.invalidateQueries({ queryKey: [k] }),
+        ),
+      ),
   });
 }
 
@@ -128,7 +151,9 @@ export const usePlaceOrder = () => {
     mutationFn: (body: PlaceOrderRequest) => api<Order>('/orders', { method: 'POST', body }),
     onSuccess: (order) => {
       qc.setQueryData(['order', order.id], order);
-      return Promise.all(['orders', 'addresses', 'shops'].map((k) => qc.invalidateQueries({ queryKey: [k] })));
+      return Promise.all(
+        ['orders', 'addresses', 'shops'].map((k) => qc.invalidateQueries({ queryKey: [k] })),
+      );
     },
   });
 };
@@ -149,14 +174,53 @@ export const useOrder = (id: string) =>
     refetchInterval: (q) => (q.state.data && isFinished(q.state.data.status) ? false : 10_000),
   });
 
-/** Free cancel before the shop accepts. */
-export const useCancelOrder = () => {
+/** An order write: the answer is the updated order. Lists and the profile (dues) are fetched again. */
+function useOrderWrite<TVars>(fn: (v: TVars) => Promise<Order>) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => api<Order>(`/orders/${id}/cancel`, { method: 'POST' }),
+    mutationFn: fn,
     onSuccess: (order) => {
       qc.setQueryData(['order', order.id], order);
-      return Promise.all(['orders', 'addresses'].map((k) => qc.invalidateQueries({ queryKey: [k] })));
+      return Promise.all(
+        ['orders', 'addresses', 'profile'].map((k) => qc.invalidateQueries({ queryKey: [k] })),
+      );
     },
   });
-};
+}
+
+/** Cancel: free before the shop accepts; after that a reason is needed and a fee may apply (S-ORD-04). */
+export const useCancelOrder = () =>
+  useOrderWrite(({ id, reason }: { id: string; reason?: StudentCancelReason }) =>
+    api<Order>(`/orders/${id}/cancel`, { method: 'POST', body: { reason } }),
+  );
+
+/** Answer the shop's out-of-stock change: OK without the items, or cancel (S-ORD-05). */
+export const useAnswerChange = () =>
+  useOrderWrite(({ id, approve }: { id: string; approve: boolean }) =>
+    api<Order>(`/orders/${id}/item-change`, { method: 'POST', body: { approve } }),
+  );
+
+/** Logs "called the rider" on the order (the call itself is the phone's dialer). */
+export const logRiderCall = (id: string) =>
+  api(`/orders/${id}/call-rider`, { method: 'POST' }).catch(() => undefined);
+
+/** A fresh OTP to the login number, e.g. before deleting the account (S-AUTH-06). */
+export const useRequestOtp = () =>
+  useMutation({
+    mutationFn: (phone: string) =>
+      api<{ sent: boolean; demoCode?: string }>('/auth/otp/request', {
+        method: 'POST',
+        body: { phone, app: 'student' },
+      }),
+  });
+
+export const useDeleteAccount = () =>
+  useMutation({
+    mutationFn: (code: string) =>
+      api<{ deleted: true }>('/profile/delete', { method: 'POST', body: { code } }),
+  });
+
+export const useReportProblem = () =>
+  useMutation({
+    mutationFn: (text: string) => api('/profile/problems', { method: 'POST', body: { text } }),
+  });

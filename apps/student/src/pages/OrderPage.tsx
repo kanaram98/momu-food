@@ -1,18 +1,26 @@
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
-import { formatINR, isFinished } from '@momu/shared';
+import {
+  formatINR,
+  isFinished,
+  STUDENT_CANCEL_REASONS,
+  type StudentCancelReason,
+} from '@momu/shared';
 import { errorText } from '../api';
 import { BillCard, ConfirmDialog, money } from '../components/cart';
+import { PushPrompt } from '../components/PushPrompt';
+import { ReorderButton } from '../components/ReorderButton';
 import { STATUS_EMOJI, STATUS_TEXT, statusTone, whenText } from '../components/orderStatus';
 import { Icon } from '../components/icons';
-import { ErrorBox, LABEL_TEXT, Spinner, VegDot } from '../components/ui';
+import { ErrorBox, LABEL_TEXT, Spinner, VegDot, timeLeft, useNow } from '../components/ui';
 import type { Order } from '../types';
-import { useCancelOrder, useOrder } from '../queries';
+import { logRiderCall, useAnswerChange, useCancelOrder, useOrder } from '../queries';
 
 /**
- * One order (doc 01 S-ORD-01, 02): status, the 4-digit delivery code in large type while the
- * order is on its way, items, bill and address. Free cancel before the shop accepts.
- * The full step-by-step timeline and live push come in Phase S3.
+ * One order (doc 01 S-ORD-01..05): status and steps, the 4-digit delivery code while it is on
+ * its way, the rider with a call button, "Running late", "Your rider is here", the shop's
+ * out-of-stock question, cancel (free before the shop accepts, with a reason and a fee after),
+ * receipt and "Order again".
  */
 export function OrderPage() {
   const { id = '' } = useParams();
@@ -20,7 +28,10 @@ export function OrderPage() {
   const justPlaced = params.get('placed') === '1';
   const order = useOrder(id);
   const cancel = useCancelOrder();
+  const answer = useAnswerChange();
+  const now = useNow();
   const [asking, setAsking] = useState(false);
+  const [reason, setReason] = useState<StudentCancelReason | null>(null);
 
   if (order.isPending) return <Spinner />;
   if (order.error) return <ErrorBox error={order.error} />;
@@ -29,6 +40,11 @@ export function OrderPage() {
   const d = o.dropSnapshot;
 
   const tone = statusTone(o.status);
+  const asked = o.items.filter((i) => i.removeAsked && !i.removedAt);
+  const kept = o.items.filter((i) => !i.removedAt);
+  const riderHere = o.status === 'picked_up' && !!o.arrivedAt;
+  const canCancel = o.cancelFeePaise !== null && !o.changeAskedAt;
+  const paidFee = o.status === 'cancelled' && o.cancelledBy === 'student' && !!o.acceptedAt;
 
   return (
     <section className="stack">
@@ -63,12 +79,115 @@ export function OrderPage() {
         </div>
       </div>
 
+      {riderHere && (
+        <div className="here-card" role="status">
+          <span className="here-emoji" aria-hidden>
+            🛵
+          </span>
+          <div className="grow stack tight">
+            <strong>Your rider is here!</strong>
+            <span className="small">
+              Go to your pin and tell {o.rider?.name ?? 'the rider'} the delivery code below.
+            </span>
+          </div>
+        </div>
+      )}
+
+      {o.late && live && !riderHere && (
+        <p className="banner amber row gap">
+          <Icon name="clock" />
+          <span>
+            <b>Running late.</b> Sorry!{' '}
+            {o.promisedAt && <>It should have reached you by {timeOnly(o.promisedAt)}. </>}
+            {o.extraPrepMin > 0
+              ? 'The shop needed a little more time.'
+              : 'It is on its way as fast as we can.'}
+          </span>
+        </p>
+      )}
+      {!o.late && live && o.extraPrepMin > 0 && o.status === 'accepted' && (
+        <p className="banner amber row gap">
+          <Icon name="clock" /> The shop needs {o.extraPrepMin} more minutes for your food.
+        </p>
+      )}
+
+      {o.changeAskedAt && o.status === 'accepted' && (
+        <div className="card change-card stack">
+          <div className="row gap">
+            <span className="info-icon warn">
+              <Icon name="alert" />
+            </span>
+            <div className="grow stack tight">
+              <strong>{asked.length === 1 ? 'An item ran out' : 'Some items ran out'}</strong>
+              <span className="small muted">
+                {o.shop.name} can’t make: <b>{asked.map((i) => i.name).join(', ')}</b>. Get the
+                rest, or cancel with no fee.
+              </span>
+            </div>
+          </div>
+          {o.changeAnswerBy && (
+            <p className="small out-text">
+              Answer in <b>{timeLeft(o.changeAnswerBy, now)}</b>, or the order is cancelled.
+            </p>
+          )}
+          <div className="row gap">
+            <button
+              type="button"
+              className="btn danger grow"
+              disabled={answer.isPending}
+              onClick={() => answer.mutate({ id: o.id, approve: false })}
+            >
+              Cancel order
+            </button>
+            <button
+              type="button"
+              className="btn primary grow"
+              disabled={answer.isPending}
+              onClick={() => answer.mutate({ id: o.id, approve: true })}
+            >
+              OK, get the rest
+            </button>
+          </div>
+          {answer.error && <p className="error-box">{errorText(answer.error)}</p>}
+        </div>
+      )}
+
       <OrderSteps order={o} />
 
+      {o.rider && live && (
+        <div className="card row gap rider-card">
+          <span className="rider-face" aria-hidden>
+            {o.rider.name.charAt(0)}
+          </span>
+          <div className="grow stack tight">
+            <strong>{o.rider.name}</strong>
+            <span className="small muted">
+              {o.status === 'picked_up'
+                ? riderHere
+                  ? 'At your pin'
+                  : 'Bringing your food'
+                : 'Your rider, going to the shop'}
+            </span>
+          </div>
+          <a
+            className="btn small call-btn"
+            href={`tel:${o.rider.phone}`}
+            onClick={() => void logRiderCall(o.id)}
+          >
+            <Icon name="phone" size={18} /> Call
+          </a>
+        </div>
+      )}
+
+      {(justPlaced || live) && <PushPrompt />}
+
       {live && o.deliveryCode && (
-        <div className="card code-card">
+        <div className={riderHere ? 'card code-card pulse' : 'card code-card'}>
           <span className="small">Delivery code</span>
-          <span className="delivery-code" aria-label={`Delivery code ${o.deliveryCode.split('').join(' ')}`}>
+          <span
+            className="delivery-code"
+            aria-label={`Delivery code ${o.deliveryCode.split('').join(' ')}`}
+          >
             {o.deliveryCode}
           </span>
           <span className="small">Share this code only when you get your food.</span>
@@ -91,16 +210,25 @@ export function OrderPage() {
 
       <div className="card list">
         <h3 className="card-title">Your items</h3>
-        {o.items.map((i, n) => (
-          <div key={n} className="item-row">
+        {o.items.map((i) => (
+          <div key={i.id} className={i.removedAt ? 'item-row out' : 'item-row'}>
             <VegDot veg={i.isVeg} />
             <div className="grow">
               <div className="item-name">
                 {i.qty} × {i.name}
               </div>
-              <div className="small muted">{money(i.unitPaise)} each</div>
+              {i.options.length > 0 && (
+                <div className="small line-opts">{i.options.map((x) => x.name).join(' · ')}</div>
+              )}
+              <div className="small muted">
+                {i.removedAt
+                  ? 'Removed: out of stock (not charged)'
+                  : i.removeAsked
+                    ? 'Out of stock: waiting for your answer'
+                    : `${money(i.unitPaise)} each`}
+              </div>
             </div>
-            <span>{money(i.linePaise)}</span>
+            <span className={i.removedAt ? 'struck' : undefined}>{money(i.linePaise)}</span>
           </div>
         ))}
         {o.studentNote && <div className="note order-note">Note for the shop: {o.studentNote}</div>}
@@ -127,17 +255,87 @@ export function OrderPage() {
           : 'Paid online.'}
       </p>
 
-      {o.status === 'placed' && (
+      {paidFee && (
+        <p className="small muted">
+          A cancel fee was added to your account. It is paid with your next order.
+        </p>
+      )}
+
+      <div className="row gap order-actions">
+        {!live && kept.length > 0 && <ReorderButton order={o} className="btn primary grow" />}
+        <Link to={`/orders/${o.id}/receipt`} className="btn grow">
+          <Icon name="receipt" size={18} /> Receipt
+        </Link>
+      </div>
+
+      {canCancel && (
         <>
           {cancel.error && <p className="error-box">{errorText(cancel.error)}</p>}
-          <button type="button" className="btn danger" disabled={cancel.isPending} onClick={() => setAsking(true)}>
+          <button
+            type="button"
+            className="btn danger"
+            disabled={cancel.isPending}
+            onClick={() => setAsking(true)}
+          >
             Cancel order
           </button>
-          <p className="hint">Free to cancel until the shop accepts.</p>
+          <p className="hint">
+            {o.cancelFeePaise === 0
+              ? 'Free to cancel until the shop accepts.'
+              : `The shop is already cooking: cancelling now costs ${money(o.cancelFeePaise!)}.`}
+          </p>
         </>
       )}
 
-      {asking && (
+      {asking && o.cancelFeePaise !== null && o.cancelFeePaise > 0 && (
+        <div className="overlay" role="presentation" onClick={() => setAsking(false)}>
+          <div
+            className="dialog stack"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="cancel-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 id="cancel-title">Cancel this order?</h3>
+            <p className="banner amber">
+              {o.shop.name} has started cooking. Cancelling now costs{' '}
+              <b>{money(o.cancelFeePaise)}</b>, added to your next order.
+            </p>
+            <p className="label">Why are you cancelling?</p>
+            <div className="stack tight">
+              {(Object.keys(STUDENT_CANCEL_REASONS) as StudentCancelReason[]).map((r) => (
+                <label key={r} className={reason === r ? 'radio on' : 'radio'}>
+                  <input
+                    type="radio"
+                    name="reason"
+                    checked={reason === r}
+                    onChange={() => setReason(r)}
+                  />
+                  {STUDENT_CANCEL_REASONS[r]}
+                </label>
+              ))}
+            </div>
+            <div className="row gap end">
+              <button type="button" className="btn" onClick={() => setAsking(false)} autoFocus>
+                Keep order
+              </button>
+              <button
+                type="button"
+                className="btn danger"
+                disabled={!reason || cancel.isPending}
+                onClick={() => {
+                  setAsking(false);
+                  cancel.mutate({ id: o.id, reason: reason! });
+                }}
+              >
+                Cancel and pay {money(o.cancelFeePaise)}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {asking && o.cancelFeePaise === 0 && (
         <ConfirmDialog
           title="Cancel this order?"
           text={`Your order from ${o.shop.name} will be cancelled. There is no fee because the shop hasn't accepted it yet.`}
@@ -147,7 +345,7 @@ export function OrderPage() {
           onKeep={() => setAsking(false)}
           onGo={() => {
             setAsking(false);
-            cancel.mutate(o.id);
+            cancel.mutate({ id: o.id });
           }}
         />
       )}
@@ -165,24 +363,32 @@ const STEPS = [
 ] as const;
 
 const timeOnly = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true }) : null;
+  iso
+    ? new Date(iso).toLocaleTimeString('en-IN', {
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true,
+      })
+    : null;
 
 function OrderSteps({ order: o }: { order: Order }) {
   const stopped = statusTone(o.status) === 'stopped';
   // How far it got: a stopped order shows the steps it reached, then where it stopped.
   const reached = stopped
-    ? o.readyAt
-      ? 2
-      : o.acceptedAt
-        ? 1
-        : 0
+    ? o.pickedAt
+      ? 3
+      : o.readyAt
+        ? 2
+        : o.acceptedAt
+          ? 1
+          : 0
     : STEPS.findIndex((s) => s.key === o.status);
   const times: (string | null)[] = [
     timeOnly(o.placedAt),
     timeOnly(o.acceptedAt),
     timeOnly(o.readyAt),
-    null,
-    o.status === 'delivered' ? timeOnly(o.closedAt) : null,
+    timeOnly(o.pickedAt),
+    o.status === 'delivered' ? timeOnly(o.deliveredAt ?? o.closedAt) : null,
   ];
   const steps = stopped
     ? [...STEPS.slice(0, reached + 1), { key: o.status, label: STATUS_TEXT[o.status] }]
@@ -202,7 +408,13 @@ function OrderSteps({ order: o }: { order: Order }) {
               : 'todo';
         return (
           <li key={s.key} className={`step ${state}`}>
-            <span className="step-dot">{state === 'done' ? <Icon name="check" size={14} /> : isStop ? <Icon name="x" size={14} /> : null}</span>
+            <span className="step-dot">
+              {state === 'done' ? (
+                <Icon name="check" size={14} />
+              ) : isStop ? (
+                <Icon name="x" size={14} />
+              ) : null}
+            </span>
             <span className="grow">{s.label}</span>
             {!isStop && times[n] && <span className="small muted">{times[n]}</span>}
           </li>

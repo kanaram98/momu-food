@@ -1,5 +1,12 @@
 import { Body, Controller, Get, HttpCode, Ip, Patch, Post, UseGuards } from '@nestjs/common';
-import { deleteAccountSchema, profileSchema, profileSetupSchema, type ProfileData, type ProfileSetupData } from '@momu/shared';
+import {
+  deleteAccountSchema,
+  problemReportSchema,
+  profileSchema,
+  profileSetupSchema,
+  type ProfileData,
+  type ProfileSetupData,
+} from '@momu/shared';
 import { AuthGuard } from '../auth/auth.guard';
 import type { AuthUser } from '../auth/auth.types';
 import { CurrentUser, Roles } from '../auth/decorators';
@@ -29,13 +36,28 @@ export class ProfileController {
   }
 
   @Patch() // PATCH /v1/profile  { name, secondPhone?, language }
-  update(@CurrentUser() user: AuthUser, @Body(new ZodValidationPipe(profileSchema)) body: ProfileData) {
+  update(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(profileSchema)) body: ProfileData,
+  ) {
     return this.profile.update(user.id, body);
   }
 
   @Post('delete') // POST /v1/profile/delete  { code }: ask for an OTP first (POST /v1/auth/otp/request)
   @HttpCode(200)
-  remove(@CurrentUser() user: AuthUser, @Body(new ZodValidationPipe(deleteAccountSchema)) body: { code: string }) {
+  remove(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(deleteAccountSchema)) body: { code: string },
+  ) {
     return this.profile.deleteAccount(user.id, body.code);
+  }
+
+  @Post('problems') // POST /v1/profile/problems  { text }: Help > Report a problem
+  @HttpCode(200)
+  report(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(problemReportSchema)) body: { text: string },
+  ) {
+    return this.profile.reportProblem(user.id, body.text);
   }
 }

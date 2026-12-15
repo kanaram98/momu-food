@@ -1,4 +1,4 @@
-import { formatEstimate } from '@momu/shared';
+import { clockText, formatEstimate } from '@momu/shared';
 import type { ShopCard } from '../types';
 import { money } from './cart';
 import { Icon } from './icons';
@@ -26,7 +26,10 @@ export function ShopTags({ shop }: { shop: ShopCard }) {
 
 /** Why the shop can't take an order now, or nothing. */
 export function shopClosedText(shop: ShopCard): string | null {
-  if (!shop.isOpen) return 'Closed now';
+  if (!shop.isOpen)
+    return shop.hours
+      ? `Closed now · open ${clockText(shop.hours.open)} to ${clockText(shop.hours.close)}`
+      : 'Closed now';
   if (shop.full) return 'Not taking orders right now';
   return null;
 }
