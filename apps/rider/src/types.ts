@@ -122,3 +122,12 @@ export interface HistoryPage {
   orders: PastOrder[];
   nextBefore: string | null;
 }
+
+/** GET /v1/rider/earnings: today's pay with each order, this week day by day, cash held. */
+export interface Earnings {
+  today: { date: string; orders: number; payPaise: number; list: PastOrder[] };
+  /** Weeks start on Monday; `days` runs from Monday up to today. */
+  week: { from: string; orders: number; payPaise: number; days: { date: string; orders: number; payPaise: number }[] };
+  cashHeldPaise: number;
+  cashLimitPaise: number;
+}
