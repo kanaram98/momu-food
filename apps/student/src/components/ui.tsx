@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import type { AddressLabel } from '@momu/shared';
 
 /** Small shared pieces used by several screens. */
@@ -9,7 +10,9 @@ export const backPath = (value: string | null, fallback: string) =>
 export const Spinner = () => <div className="spinner" aria-label="Loading" />;
 
 export const ErrorBox = ({ error }: { error: unknown }) =>
-  error ? <p className="error-box">{error instanceof Error ? error.message : 'Something went wrong'}</p> : null;
+  error ? (
+    <p className="error-box">{error instanceof Error ? error.message : 'Something went wrong'}</p>
+  ) : null;
 
 export const LABEL_TEXT: Record<AddressLabel, string> = {
   hostel: 'Hostel',
@@ -48,4 +51,20 @@ export function Switch({
       <span className="knob" />
     </button>
   );
+}
+
+/** Current time, updated every second (for countdowns). */
+export function useNow(everyMs = 1000) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), everyMs);
+    return () => clearInterval(t);
+  }, [everyMs]);
+  return now;
+}
+
+/** "2:05" style minutes:seconds left; 0:00 when passed. */
+export function timeLeft(untilIso: string, now: number) {
+  const s = Math.max(0, Math.floor((new Date(untilIso).getTime() - now) / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
-import { formatINR } from '@momu/shared';
+import { Link, useLocation, useNavigate } from 'react-router';
+import { formatINR, ORDER_RULES } from '@momu/shared';
 import { ApiError, errorText } from '../api';
 import { cartActions, useCart } from '../cart';
 import { BillCard, money, Stepper } from '../components/cart';
@@ -12,6 +12,7 @@ import { useAddressInUse, usePlaceOrder, useQuote } from '../queries';
 const UNAVAILABLE_TEXT = {
   out_of_stock: 'Out of stock: left out of the bill',
   removed: 'No longer on the menu',
+  options: 'The options for this item changed. Remove it and add it again',
 } as const;
 
 /**
@@ -25,16 +26,23 @@ export function CartPage() {
   const a = address.data;
   const place = usePlaceOrder();
   const [priceNotice, setPriceNotice] = useState<string | null>(null);
+  // From "Order again": items that could not be added.
+  const skipped = (useLocation().state as { skipped?: string[] } | null)?.skipped ?? [];
 
   // What the server checks: only the items and quantities (prices always come from the server),
   // so a price update in the cart doesn't ask again.
-  const itemsKey = cart?.lines.map((l) => `${l.menuItemId}:${l.qty}`).join(',');
+  const itemsKey = cart?.lines.map((l) => `${l.key}:${l.qty}`).join(',');
+  const items = cart?.lines.map((l) => ({
+    menuItemId: l.menuItemId,
+    qty: l.qty,
+    options: l.options.map((o) => o.id),
+  }));
   const quoteInput = useMemo(
     () =>
       cart
         ? {
             shopId: cart.shopId,
-            items: cart.lines.map((l) => ({ menuItemId: l.menuItemId, qty: l.qty })),
+            items: items!,
             addressId: a?.id,
           }
         : null,
@@ -43,23 +51,29 @@ export function CartPage() {
   const quote = useQuote(address.isPending ? null : quoteInput);
   const q = quote.isPlaceholderData ? undefined : quote.data;
 
+  // The server answers line by line in the same order as the cart (each with its options).
+  const fresh =
+    q && cart && q.lines.length === cart.lines.length
+      ? q.lines.map((l, i) => ({ ...l, key: cart.lines[i]!.key }))
+      : [];
+
   // Changed prices are updated, with a notice (S-CART-02).
   useEffect(() => {
-    if (!q || !cart) return;
-    const changed = q.lines.filter((l) => {
-      const mine = cart.lines.find((c) => c.menuItemId === l.menuItemId);
-      return mine && l.unitPaise > 0 && mine.pricePaise !== l.unitPaise;
+    if (!cart || !fresh.length) return;
+    const changed = fresh.filter((l) => {
+      const mine = cart.lines.find((c) => c.key === l.key);
+      return mine && l.unitPaise > 0 && !l.unavailable && mine.pricePaise !== l.unitPaise;
     });
     if (changed.length) {
       setPriceNotice(
         `Price updated: ${changed
           .map((l) => {
-            const old = cart.lines.find((c) => c.menuItemId === l.menuItemId)!.pricePaise;
+            const old = cart.lines.find((c) => c.key === l.key)!.pricePaise;
             return `${l.name} ${money(old)} → ${money(l.unitPaise)}`;
           })
           .join(', ')}`,
       );
-      cartActions.refreshPrices(q.lines);
+      cartActions.refreshPrices(changed);
     }
   }, [q, cart]);
 
@@ -83,7 +97,7 @@ export function CartPage() {
     place.mutate(
       {
         shopId: cart.shopId,
-        items: cart.lines.map((l) => ({ menuItemId: l.menuItemId, qty: l.qty })),
+        items: items!,
         addressId: a.id,
         paymentMethod: 'cod',
         idempotencyKey: cart.checkoutKey,
@@ -103,7 +117,7 @@ export function CartPage() {
     );
   };
 
-  const lineState = (menuItemId: string) => q?.lines.find((l) => l.menuItemId === menuItemId)?.unavailable ?? null;
+  const lineState = (key: string) => fresh.find((l) => l.key === key)?.unavailable ?? null;
   const placeDisabled = !q || !q.canPlace || !a || place.isPending || quote.isFetching;
 
   return (
@@ -119,16 +133,22 @@ export function CartPage() {
         </span>
       </Link>
 
+      {skipped.length > 0 && (
+        <p className="banner amber">Not available now, so left out: {skipped.join(', ')}</p>
+      )}
       {priceNotice && <p className="banner amber">{priceNotice}</p>}
 
       <div className="card list">
         {cart.lines.map((l) => {
-          const gone = lineState(l.menuItemId);
+          const gone = lineState(l.key);
           return (
-            <div key={l.menuItemId} className={gone ? 'item-row out' : 'item-row'}>
+            <div key={l.key} className={gone ? 'item-row out' : 'item-row'}>
               <VegDot veg={l.isVeg} />
               <div className="grow">
                 <div className="item-name">{l.name}</div>
+                {l.options.length > 0 && (
+                  <div className="small line-opts">{l.options.map((o) => o.name).join(' · ')}</div>
+                )}
                 {gone ? (
                   <div className="small out-text">{UNAVAILABLE_TEXT[gone]}</div>
                 ) : (
@@ -136,12 +156,20 @@ export function CartPage() {
                 )}
               </div>
               {gone ? (
-                <button type="button" className="btn small" onClick={() => cartActions.remove(l.menuItemId)}>
+                <button
+                  type="button"
+                  className="btn small"
+                  onClick={() => cartActions.remove(l.key)}
+                >
                   Remove
                 </button>
               ) : (
                 <div className="line-end">
-                  <Stepper qty={l.qty} label={l.name} onChange={(n) => cartActions.setQty(l.menuItemId, n)} />
+                  <Stepper
+                    qty={l.qty}
+                    label={l.name}
+                    onChange={(n) => cartActions.setQty(l.key, n)}
+                  />
                   <span className="line-total">{money(l.pricePaise * l.qty)}</span>
                 </div>
               )}
@@ -191,7 +219,10 @@ export function CartPage() {
             </>
           )}
         </div>
-        <Link to={a ? '/addresses?back=/cart' : '/addresses/new?back=/cart'} className="btn link small">
+        <Link
+          to={a ? '/addresses?back=/cart' : '/addresses/new?back=/cart'}
+          className="btn link small"
+        >
           {a ? 'Change' : 'Add'}
         </Link>
       </div>
@@ -206,12 +237,17 @@ export function CartPage() {
         </span>
         <div className="grow stack tight">
           <strong>Cash on delivery</strong>
-          <span className="small muted">Pay the rider in cash when the food arrives. Paying online comes later.</span>
+          <span className="small muted">
+            Pay the rider in cash when the food arrives. Paying online comes later.
+          </span>
         </div>
         <Icon name="check" className="ok-tick" />
       </div>
 
-      <p className="hint center">You can cancel for free until the shop accepts your order.</p>
+      <p className="hint center">
+        You can cancel for free until the shop accepts your order. After that, cancelling costs{' '}
+        {money(ORDER_RULES.cancelFeeAfterAccept)}.
+      </p>
 
       {q?.problems.map((p) => (
         <p key={p.code} className="banner amber">
@@ -225,7 +261,12 @@ export function CartPage() {
           <strong>{q ? formatINR(q.bill.total) : '…'}</strong>
           <span className="small">Total to pay</span>
         </span>
-        <button type="button" className="btn primary place-btn" disabled={placeDisabled} onClick={placeOrder}>
+        <button
+          type="button"
+          className="btn primary place-btn"
+          disabled={placeDisabled}
+          onClick={placeOrder}
+        >
           {place.isPending ? 'Placing your order…' : 'Place order'}
           {!place.isPending && <Icon name="right" />}
         </button>

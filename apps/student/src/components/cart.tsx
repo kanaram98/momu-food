@@ -1,21 +1,45 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
 import { DRAFT_SETTINGS, formatINR, type Bill } from '@momu/shared';
-import { cartActions, cartSummary, MAX_QTY, useCart, type ItemRef, type ShopRef } from '../cart';
+import {
+  cartActions,
+  cartSummary,
+  itemQty,
+  MAX_QTY,
+  useCart,
+  type CartOption,
+  type ItemRef,
+  type ShopRef,
+} from '../cart';
+import { OptionsSheet } from './OptionsSheet';
 import { Icon } from './icons';
 
 /** ₹120 instead of ₹120.00; paise only when there are any. */
 export const money = (p: number) => formatINR(p).replace('.00', '');
 
 /** [−] 2 [+] */
-export function Stepper({ qty, onChange, label }: { qty: number; onChange: (q: number) => void; label: string }) {
+export function Stepper({
+  qty,
+  onChange,
+  label,
+}: {
+  qty: number;
+  onChange: (q: number) => void;
+  label: string;
+}) {
   return (
     <div className="stepper" role="group" aria-label={`Quantity of ${label}`}>
       <button type="button" onClick={() => onChange(qty - 1)} aria-label={`One less ${label}`}>
         −
       </button>
       <span aria-live="polite">{qty}</span>
-      <button type="button" onClick={() => onChange(qty + 1)} disabled={qty >= MAX_QTY} aria-label={`One more ${label}`}>
+      <button
+        type="button"
+        onClick={() => onChange(qty + 1)}
+        disabled={qty >= MAX_QTY}
+        aria-label={`One more ${label}`}
+      >
         +
       </button>
     </div>
@@ -23,29 +47,54 @@ export function Stepper({ qty, onChange, label }: { qty: number; onChange: (q: n
 }
 
 /**
- * "Add" on a menu item, or the stepper once it is in the cart. Adding from another shop asks
- * first (doc 01 S-CART-01).
+ * "Add" on a menu item, or the stepper once it is in the cart. Items with options (Half / Full,
+ * add-ons) open the options sheet first (S-BRW-05). Adding from another shop asks first (S-CART-01).
  */
 export function AddToCart({ shop, item }: { shop: ShopRef; item: ItemRef }) {
   const cart = useCart();
-  const [asking, setAsking] = useState(false);
-  const line = cart?.shopId === shop.id ? cart.lines.find((l) => l.menuItemId === item.id) : undefined;
+  const [asking, setAsking] = useState<{ options: CartOption[]; qty: number } | null>(null);
+  const [choosing, setChoosing] = useState(false);
+  const mine = cart?.shopId === shop.id ? cart.lines.filter((l) => l.menuItemId === item.id) : [];
+  const qty = itemQty(cart?.shopId === shop.id ? cart : null, item.id);
+  const hasOptions = (item.optionGroups?.length ?? 0) > 0;
+  const last = mine[mine.length - 1];
+
+  const put = (options: CartOption[], n: number) => {
+    if (!cartActions.add(shop, item, options, n)) setAsking({ options, qty: n });
+    setChoosing(false);
+  };
 
   return (
     <>
-      {line ? (
-        <Stepper qty={line.qty} label={item.name} onChange={(q) => cartActions.setQty(item.id, q)} />
+      {qty > 0 && last ? (
+        <Stepper
+          qty={qty}
+          label={item.name}
+          onChange={(q) => {
+            if (q > qty) {
+              if (hasOptions) setChoosing(true);
+              else cartActions.setQty(last.key, last.qty + 1);
+            } else cartActions.setQty(last.key, last.qty - 1); // the line added last
+          }}
+        />
       ) : (
         <button
           type="button"
           className="add-btn"
-          onClick={() => {
-            if (!cartActions.add(shop, item)) setAsking(true);
-          }}
+          onClick={() => (hasOptions ? setChoosing(true) : put([], 1))}
         >
           ADD
           <Icon name="plus" size={14} />
         </button>
+      )}
+      {hasOptions && <span className="customisable">Customisable</span>}
+      {choosing && item.optionGroups && (
+        <OptionsSheet
+          item={{ ...item, optionGroups: item.optionGroups }}
+          start={last?.options.map((o) => o.id)}
+          onAdd={put}
+          onClose={() => setChoosing(false)}
+        />
       )}
       {asking && cart && (
         <ConfirmDialog
@@ -53,10 +102,10 @@ export function AddToCart({ shop, item }: { shop: ShopRef; item: ItemRef }) {
           text={`Your cart has items from ${cart.shopName}. Start a new cart with ${shop.name}?`}
           keepText="Keep current cart"
           goText="Start new cart"
-          onKeep={() => setAsking(false)}
+          onKeep={() => setAsking(null)}
           onGo={() => {
-            cartActions.startNew(shop, item);
-            setAsking(false);
+            cartActions.startNew(shop, item, asking.options, asking.qty);
+            setAsking(null);
           }}
         />
       )}
@@ -73,7 +122,7 @@ export function ConfirmDialog(props: {
   onGo: () => void;
   danger?: boolean;
 }) {
-  return (
+  return createPortal(
     <div className="overlay" role="presentation" onClick={props.onKeep}>
       <div
         className="dialog stack"
@@ -88,12 +137,17 @@ export function ConfirmDialog(props: {
           <button type="button" className="btn" onClick={props.onKeep} autoFocus>
             {props.keepText}
           </button>
-          <button type="button" className={props.danger ? 'btn danger' : 'btn primary'} onClick={props.onGo}>
+          <button
+            type="button"
+            className={props.danger ? 'btn danger' : 'btn primary'}
+            onClick={props.onGo}
+          >
             {props.goText}
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -124,7 +178,8 @@ export function CartBar() {
  */
 export function BillCard({ bill, tripMeters }: { bill: Bill; tripMeters?: number | null }) {
   const s = DRAFT_SETTINGS;
-  const km = tripMeters != null ? ` This order travels about ${(tripMeters / 1000).toFixed(1)} km.` : '';
+  const km =
+    tripMeters != null ? ` This order travels about ${(tripMeters / 1000).toFixed(1)} km.` : '';
   const lines: { label: string; paise: number; why: string; hide?: boolean }[] = [
     { label: 'Item total', paise: bill.food, why: 'The shop’s menu prices × quantity.' },
     {
@@ -148,7 +203,11 @@ export function BillCard({ bill, tripMeters }: { bill: Bill; tripMeters?: number
       paise: bill.deliveryGst,
       why: `Government tax: ${s.serviceGstPercent}% of the delivery fee.`,
     },
-    { label: 'Platform fee', paise: bill.platformFee, why: 'Keeps the Momu app and support running.' },
+    {
+      label: 'Platform fee',
+      paise: bill.platformFee,
+      why: 'Keeps the Momu app and support running.',
+    },
     {
       label: `GST on platform fee (${s.serviceGstPercent}%)`,
       paise: bill.platformGst,

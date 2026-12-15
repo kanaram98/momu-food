@@ -116,6 +116,12 @@ services:
       - path: /index.html
         name: Cache-Control
         value: no-cache
+      - path: /sw.js # the offline helper: phones must always check for a new one
+        name: Cache-Control
+        value: no-cache
+      - path: /manifest.webmanifest
+        name: Cache-Control
+        value: no-cache
     envVars:
       - key: VITE_API_URL # the API above
         value: https://momu-api-ymfk.onrender.com

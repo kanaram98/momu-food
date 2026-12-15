@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { cartLineKey, type OptionGroup } from '@momu/shared';
 
 /**
  * The cart (doc 01 S-CART-01, 02), kept on the phone for 24 hours. One shop per cart.
@@ -10,12 +11,24 @@ const KEEP_MS = 24 * 60 * 60 * 1000;
 export const MAX_QTY = 50; // per line (S-CART-02)
 export const MAX_LINES = 30;
 
+/** A chosen option, e.g. Large (+₹30). */
+export interface CartOption {
+  id: string;
+  name: string;
+  pricePaise: number;
+}
+
+/** One line: an item with its chosen options. The same item with other options is another line. */
 export interface CartLine {
+  /** menuItemId + sorted option ids (cartLineKey). */
+  key: string;
   menuItemId: string;
   name: string;
   isVeg: boolean;
+  /** Item price + options, for one. */
   pricePaise: number;
   qty: number;
+  options: CartOption[];
 }
 
 export interface Cart {
@@ -63,7 +76,17 @@ function current(): Cart | null {
     let cart: Cart | null = null;
     try {
       const c = JSON.parse(raw ?? 'null') as Cart | null;
-      if (c && Array.isArray(c.lines) && c.lines.length && Date.now() - c.updatedAt < KEEP_MS) cart = c;
+      if (c && Array.isArray(c.lines) && c.lines.length && Date.now() - c.updatedAt < KEEP_MS) {
+        // Carts saved before options existed: give each line its key.
+        cart = {
+          ...c,
+          lines: c.lines.map((l) => ({
+            ...l,
+            options: l.options ?? [],
+            key: l.key ?? cartLineKey(l.menuItemId),
+          })),
+        };
+      }
     } catch {
       /* broken value: empty cart */
     }
@@ -92,43 +115,90 @@ export interface ItemRef {
   name: string;
   isVeg: boolean;
   pricePaise: number;
+  /** Half / Full, add-ons: choose them in the options sheet first. */
+  optionGroups?: OptionGroup[];
 }
 
 export const cartActions = {
-  /** Adds one. Returns false (and changes nothing) when the cart holds another shop's items. */
-  add(shop: ShopRef, item: ItemRef): boolean {
+  /**
+   * Adds one (with these options). Returns false (and changes nothing) when the cart holds
+   * another shop's items.
+   */
+  add(shop: ShopRef, item: ItemRef, options: CartOption[] = [], qty = 1): boolean {
     const cart = current();
     if (cart && cart.shopId !== shop.id) return false;
-    const base: Cart = cart ?? { shopId: shop.id, shopName: shop.name, lines: [], note: '', checkoutKey: '', updatedAt: 0 };
-    const line = base.lines.find((l) => l.menuItemId === item.id);
+    const base: Cart = cart ?? {
+      shopId: shop.id,
+      shopName: shop.name,
+      lines: [],
+      note: '',
+      checkoutKey: '',
+      updatedAt: 0,
+    };
+    const key = cartLineKey(
+      item.id,
+      options.map((o) => o.id),
+    );
+    const line = base.lines.find((l) => l.key === key);
     if (line && line.qty >= MAX_QTY) return true;
     if (!line && base.lines.length >= MAX_LINES) return true;
+    const unit = item.pricePaise + options.reduce((n, o) => n + o.pricePaise, 0);
     const lines = line
-      ? base.lines.map((l) => (l === line ? { ...l, qty: l.qty + 1 } : l))
-      : [...base.lines, { menuItemId: item.id, name: item.name, isVeg: item.isVeg, pricePaise: item.pricePaise, qty: 1 }];
+      ? base.lines.map((l) => (l === line ? { ...l, qty: Math.min(MAX_QTY, l.qty + qty) } : l))
+      : [
+          ...base.lines,
+          {
+            key,
+            menuItemId: item.id,
+            name: item.name,
+            isVeg: item.isVeg,
+            pricePaise: unit,
+            qty,
+            options,
+          },
+        ];
     update({ ...base, lines });
     return true;
   },
 
   /** Empties the cart and starts a new one with this item ("Start new cart"). */
-  startNew(shop: ShopRef, item: ItemRef) {
+  startNew(shop: ShopRef, item: ItemRef, options: CartOption[] = [], qty = 1) {
     save(null);
-    cartActions.add(shop, item);
+    cartActions.add(shop, item, options, qty);
   },
 
   /** Sets a line's quantity; 0 removes it. */
-  setQty(menuItemId: string, qty: number) {
+  setQty(key: string, qty: number) {
     const cart = current();
     if (!cart) return;
     const q = Math.min(MAX_QTY, Math.max(0, qty));
     const lines = cart.lines
-      .map((l) => (l.menuItemId === menuItemId ? { ...l, qty: q } : l))
+      .map((l) => (l.key === key ? { ...l, qty: q } : l))
       .filter((l) => l.qty > 0);
     update({ ...cart, lines });
   },
 
-  remove(menuItemId: string) {
-    cartActions.setQty(menuItemId, 0);
+  remove(key: string) {
+    cartActions.setQty(key, 0);
+  },
+
+  /** Puts a past order back in the cart (S-HIS-02). Replaces what was there. */
+  fill(shop: ShopRef, lines: Omit<CartLine, 'key'>[]) {
+    save(null);
+    update({
+      shopId: shop.id,
+      shopName: shop.name,
+      note: '',
+      checkoutKey: '',
+      updatedAt: 0,
+      lines: lines.slice(0, MAX_LINES).map((l) => ({
+        ...l,
+        key: cartLineKey(
+          l.menuItemId,
+          l.options.map((o) => o.id),
+        ),
+      })),
+    });
   },
 
   setNote(note: string) {
@@ -137,11 +207,11 @@ export const cartActions = {
   },
 
   /** Takes the server's current names and prices (S-CART-02 "changed prices are updated"). */
-  refreshPrices(fresh: { menuItemId: string; name: string; unitPaise: number }[]) {
+  refreshPrices(fresh: { key: string; name: string; unitPaise: number }[]) {
     const cart = current();
     if (!cart) return;
     const lines = cart.lines.map((l) => {
-      const f = fresh.find((x) => x.menuItemId === l.menuItemId);
+      const f = fresh.find((x) => x.key === l.key);
       return f && f.unitPaise > 0 && (f.unitPaise !== l.pricePaise || f.name !== l.name)
         ? { ...l, name: f.name, pricePaise: f.unitPaise }
         : l;
@@ -155,6 +225,10 @@ export const cartActions = {
 export function useCart(): Cart | null {
   return useSyncExternalStore(subscribe, current);
 }
+
+/** How many of this item are in the cart, all options together. */
+export const itemQty = (cart: Cart | null, menuItemId: string) =>
+  cart?.lines.filter((l) => l.menuItemId === menuItemId).reduce((n, l) => n + l.qty, 0) ?? 0;
 
 /** Items and amount for the cart bar. */
 export function cartSummary(cart: Cart | null) {

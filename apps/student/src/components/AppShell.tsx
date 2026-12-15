@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useCart } from '../cart';
 import { useAddressInUse, useProfile } from '../queries';
+import { InstallBanner, OfflineBanner, PausedBanner } from './AppBanners';
 import { CartBar } from './cart';
 import { Icon, type IconName } from './icons';
 import { LABEL_TEXT } from './ui';
@@ -43,6 +44,11 @@ export function AppShell() {
       </header>
 
       <main className="content">
+        <div className="app-banners">
+          <OfflineBanner />
+          <PausedBanner />
+          {pathname === '/' && <InstallBanner />}
+        </div>
         <Outlet />
       </main>
 

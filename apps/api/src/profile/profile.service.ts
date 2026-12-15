@@ -1,5 +1,10 @@
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
-import { FINAL_STATUSES, TERMS_VERSION, type ProfileData, type ProfileSetupData } from '@momu/shared';
+import {
+  FINAL_STATUSES,
+  TERMS_VERSION,
+  type ProfileData,
+  type ProfileSetupData,
+} from '@momu/shared';
 import { AuthService } from '../auth/auth.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -31,7 +36,11 @@ export class ProfileService {
           select: { id: true, amountPaise: true, reason: true, createdAt: true, orderId: true },
         },
         consents: {
-          where: { docVersion: TERMS_VERSION, withdrawnAt: null, kind: { in: ['terms', 'privacy'] } },
+          where: {
+            docVersion: TERMS_VERSION,
+            withdrawnAt: null,
+            kind: { in: ['terms', 'privacy'] },
+          },
           select: { kind: true },
         },
       },
@@ -55,10 +64,19 @@ export class ProfileService {
     await this.prisma.$transaction([
       this.prisma.user.update({
         where: { id: userId },
-        data: { name: input.name, secondPhone: input.secondPhone ?? null, language: input.language },
+        data: {
+          name: input.name,
+          secondPhone: input.secondPhone ?? null,
+          language: input.language,
+        },
       }),
       this.prisma.consent.createMany({
-        data: (['terms', 'privacy'] as const).map((kind) => ({ userId, kind, docVersion: TERMS_VERSION, ip })),
+        data: (['terms', 'privacy'] as const).map((kind) => ({
+          userId,
+          kind,
+          docVersion: TERMS_VERSION,
+          ip,
+        })),
       }),
     ]);
     return this.get(userId);
@@ -83,31 +101,68 @@ export class ProfileService {
   async deleteAccount(userId: string, code: string) {
     const phone = await this.loginPhone(userId);
     await this.auth.checkCode(phone, code);
-    const live = await this.prisma.order.count({ where: { studentId: userId, status: { notIn: [...FINAL_STATUSES] } } });
-    if (live > 0) throw new ConflictException('You have an order on the way. Delete your account after it arrives');
+    const live = await this.prisma.order.count({
+      where: { studentId: userId, status: { notIn: [...FINAL_STATUSES] } },
+    });
+    if (live > 0)
+      throw new ConflictException(
+        'You have an order on the way. Delete your account after it arrives',
+      );
 
     const now = new Date();
     await this.prisma.$transaction([
       this.prisma.user.update({
         where: { id: userId },
-        data: { phone: `deleted:${userId}`, name: null, secondPhone: null, status: 'removed', statusReason: 'Deleted by the student' },
+        data: {
+          phone: `deleted:${userId}`,
+          name: null,
+          secondPhone: null,
+          status: 'removed',
+          statusReason: 'Deleted by the student',
+        },
       }),
       this.prisma.address.updateMany({
         where: { userId },
-        data: { addressLine: '(deleted)', landmark: null, note: null, lat: 0, lng: 0, pinAccuracyM: null, active: false, isDefault: false },
+        data: {
+          addressLine: '(deleted)',
+          landmark: null,
+          note: null,
+          lat: 0,
+          lng: 0,
+          pinAccuracyM: null,
+          active: false,
+          isDefault: false,
+        },
       }),
       this.prisma.order.updateMany({
         where: { studentId: userId },
-        data: { dropSnapshot: { line: '(deleted)' }, dropLat: null, dropLng: null, studentNote: null },
+        data: {
+          dropSnapshot: { line: '(deleted)' },
+          dropLat: null,
+          dropLng: null,
+          studentNote: null,
+        },
       }),
       this.prisma.pushSubscription.deleteMany({ where: { userId } }),
-      this.prisma.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now } }),
+      this.prisma.session.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: now },
+      }),
     ]);
     return { deleted: true };
   }
 
+  /** Help > Report a problem (doc 01 S-HELP-01). Read by Momu in the admin app (later). */
+  async reportProblem(userId: string, text: string) {
+    await this.prisma.problemReport.create({ data: { userId, app: 'student', text } });
+    return { ok: true };
+  }
+
   private async loginPhone(userId: string) {
-    const u = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { phone: true } });
+    const u = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { phone: true },
+    });
     return u.phone;
   }
 

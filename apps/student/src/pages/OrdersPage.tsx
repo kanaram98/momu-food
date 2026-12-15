@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { formatINR, isFinished } from '@momu/shared';
 import { FoodArt } from '../components/FoodArt';
+import { ReorderButton } from '../components/ReorderButton';
 import { Icon } from '../components/icons';
 import { STATUS_SHORT, STATUS_TEXT, statusTone, whenText } from '../components/orderStatus';
 import { ErrorBox, Spinner } from '../components/ui';
@@ -9,7 +10,7 @@ import type { Order } from '../types';
 
 /**
  * My orders: the ones on their way first, then past ones, newest first. Each opens the order.
- * Paging (20 at a time, S-HIS-01) and reorder (S-HIS-02) come in a later phase.
+ * Past orders have "Order again" (S-HIS-02). Paging (20 at a time, S-HIS-01) comes later.
  */
 export function OrdersPage() {
   const orders = useOrders();
@@ -57,33 +58,45 @@ export function OrdersPage() {
 }
 
 function OrderCard({ order: o }: { order: Order }) {
-  const count = o.items.reduce((n, i) => n + i.qty, 0);
+  const items = o.items.filter((i) => !i.removedAt);
+  const count = items.reduce((n, i) => n + i.qty, 0);
   const tone = statusTone(o.status);
   return (
-    <Link to={`/orders/${o.id}`} className={`card order-card ${tone}`}>
-      <div className="row gap">
-        <FoodArt name={o.shop.name} className="thumb small-thumb" />
-        <div className="grow stack tight">
-          <strong>{o.shop.name}</strong>
-          <span className="small muted">
-            {whenText(o.placedAt)} · {formatINR(o.grandTotalPaise)}
-          </span>
+    <div className="order-card-wrap">
+      <Link to={`/orders/${o.id}`} className={`card order-card ${tone}`}>
+        <div className="row gap">
+          <FoodArt name={o.shop.name} className="thumb small-thumb" />
+          <div className="grow stack tight">
+            <strong>{o.shop.name}</strong>
+            <span className="small muted">
+              {whenText(o.placedAt)} · {formatINR(o.grandTotalPaise)}
+            </span>
+          </div>
+          <span className={`status-pill ${tone}`}>{STATUS_SHORT[o.status]}</span>
         </div>
-        <span className={`status-pill ${tone}`}>{STATUS_SHORT[o.status]}</span>
-      </div>
-      <div className="order-items small">
-        {o.items.map((i) => `${i.qty} × ${i.name}`).join(', ')}
-      </div>
-      <div className="row between order-foot">
-        <span className="small">
-          {tone === 'live' ? STATUS_TEXT[o.status] : `${count} ${count === 1 ? 'item' : 'items'}`}
-        </span>
-        {o.deliveryCode ? (
-          <span className="code-chip">Code {o.deliveryCode}</span>
-        ) : (
-          <Icon name="right" className="muted" />
-        )}
-      </div>
-    </Link>
+        <div className="order-items small">
+          {items
+            .map(
+              (i) =>
+                `${i.qty} × ${i.name}${i.options.length ? ` (${i.options.map((x) => x.name).join(', ')})` : ''}`,
+            )
+            .join(', ')}
+        </div>
+        <div className="row between order-foot">
+          <span className="small">
+            {tone === 'live' ? STATUS_TEXT[o.status] : `${count} ${count === 1 ? 'item' : 'items'}`}
+          </span>
+          {o.deliveryCode ? (
+            <span className="code-chip">Code {o.deliveryCode}</span>
+          ) : (
+            <Icon name="right" className="muted" />
+          )}
+        </div>
+        {o.late && tone === 'live' && <span className="small late-text">Running late</span>}
+      </Link>
+      {tone !== 'live' && items.length > 0 && (
+        <ReorderButton order={o} className="btn small reorder-btn" />
+      )}
+    </div>
   );
 }

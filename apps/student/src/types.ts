@@ -1,4 +1,12 @@
-import type { AddressLabel, AppLanguage, Bill, LatLng, OrderStatus } from '@momu/shared';
+import type {
+  AddressLabel,
+  AppLanguage,
+  Bill,
+  ChosenOption,
+  LatLng,
+  OptionGroup,
+  OrderStatus,
+} from '@momu/shared';
 
 /** What the API sends back. Kept by hand to match apps/api; money is always in paise. */
 
@@ -12,6 +20,12 @@ export interface Profile {
   termsVersion: string;
   /** True until a name is given and the current Terms and Privacy Policy are accepted. */
   needsSetup: boolean;
+  /** paused = can look around but not order (doc 01 S-AUTH-05). */
+  status: 'active' | 'paused' | 'blocked' | 'removed';
+  statusReason: string | null;
+  /** Money owed to Momu, e.g. a cancel fee (S-ORD-04). */
+  dues: { id: string; amountPaise: number; reason: string; createdAt: string; orderId: string }[];
+  duesPaise: number;
 }
 
 export interface Address {
@@ -39,6 +53,8 @@ export interface ShopCard {
   canOrder: boolean;
   vegOnly: boolean;
   distanceM: number | null;
+  /** Opening hours "HH:MM" (India time); empty = not set. */
+  hours: { open: string; close: string } | null;
   /** Empty when the student has no address yet. */
   delivery: { minMin: number; maxMin: number } | null;
   deliveryFeePaise: number;
@@ -57,12 +73,16 @@ export interface MenuItem {
   pricePaise: number;
   isVeg: boolean;
   inStock: boolean;
+  /** Half / Full, add-ons (S-BRW-05). Empty = add straight to the cart. */
+  optionGroups: OptionGroup[];
 }
 
 /** Search results (S-BRW-02): shops first, then dishes with their shop. */
 export interface SearchResult {
   shops: ShopListItem[];
-  dishes: (MenuItem & { shop: { id: string; name: string; canOrder: boolean; delivery: ShopCard['delivery'] } })[];
+  dishes: (MenuItem & {
+    shop: { id: string; name: string; canOrder: boolean; delivery: ShopCard['delivery'] };
+  })[];
 }
 
 export interface ShopMenu extends ShopCard {
@@ -83,13 +103,16 @@ export interface Quote {
   shop: { id: string; name: string };
   lines: {
     menuItemId: string;
+    optionIds: string[];
+    options: { group: string; name: string; pricePaise: number }[];
     name: string;
     isVeg: boolean;
     unitPaise: number;
     qty: number;
     linePaise: number;
     /** null = can be ordered. */
-    unavailable: 'removed' | 'out_of_stock' | null;
+    unavailable: 'removed' | 'out_of_stock' | 'options' | null;
+    optionsProblem: string | null;
   }[];
   bill: Bill;
   cod: { allowed: true } | { allowed: false; reason: string };
@@ -107,7 +130,13 @@ export interface Order {
   status: OrderStatus;
   paymentMethod: 'cod' | 'online';
   paymentStatus: string;
-  dropSnapshot: { label?: AddressLabel; line: string; landmark?: string; riderNote?: string; pin: LatLng };
+  dropSnapshot: {
+    label?: AddressLabel;
+    line: string;
+    landmark?: string;
+    riderNote?: string;
+    pin: LatLng;
+  };
   tripMeters: number | null;
   studentNote: string | null;
   prepMin: number | null;
@@ -122,10 +151,41 @@ export interface Order {
   placedAt: string;
   acceptedAt: string | null;
   readyAt: string | null;
+  riderAssignedAt: string | null;
+  pickedAt: string | null;
+  /** The rider reached the pin. */
+  arrivedAt: string | null;
+  deliveredAt: string | null;
   closedAt: string | null;
+  /** The latest time told at order time (+ "Need more time"). */
+  promisedAt: string | null;
+  extraPrepMin: number;
+  /** The shop asked to remove out-of-stock items: answer before changeAnswerBy. */
+  changeAskedAt: string | null;
+  changeAnswerBy: string | null;
+  cancelledBy: string | null;
   cancelReason: string | null;
   shop: { id: string; name: string };
-  items: { name: string; isVeg: boolean; unitPaise: number; qty: number; linePaise: number }[];
+  items: OrderLine[];
   /** The 4-digit code for the rider, while the order is on its way (S-ORD-02). */
   deliveryCode: string | null;
+  /** While the order is on its way. */
+  rider: { name: string; phone: string; code: string } | null;
+  /** Past the promised time. */
+  late: boolean;
+  /** What cancelling now costs; null = can't cancel now. */
+  cancelFeePaise: number | null;
+}
+
+export interface OrderLine {
+  id: string;
+  menuItemId: string | null;
+  name: string;
+  isVeg: boolean;
+  unitPaise: number;
+  qty: number;
+  linePaise: number;
+  options: ChosenOption[];
+  removeAsked: boolean;
+  removedAt: string | null;
 }
