@@ -137,6 +137,9 @@ export interface Order {
     riderNote?: string;
     pin: LatLng;
   };
+  /** The student's pin (empty on orders from before pins). */
+  dropLat?: number | null;
+  dropLng?: number | null;
   tripMeters: number | null;
   studentNote: string | null;
   prepMin: number | null;
@@ -165,12 +168,21 @@ export interface Order {
   changeAnswerBy: string | null;
   cancelledBy: string | null;
   cancelReason: string | null;
-  shop: { id: string; name: string };
+  /** lat/lng: the shop on the live map. */
+  shop: { id: string; name: string; lat?: number | null; lng?: number | null };
   items: OrderLine[];
   /** The 4-digit code for the rider, while the order is on its way (S-ORD-02). */
   deliveryCode: string | null;
   /** While the order is on its way. */
-  rider: { name: string; phone: string; code: string } | null;
+  rider: {
+    name: string;
+    phone: string;
+    code: string;
+    /** The rider's live place (null when too old or not sent yet), where they are going, minutes to get there. */
+    location?: { lat: number; lng: number; at: string } | null;
+    goingTo?: 'shop' | 'you' | null;
+    etaMin?: number | null;
+  } | null;
   /** Past the promised time. */
   late: boolean;
   /** What cancelling now costs; null = can't cancel now. */

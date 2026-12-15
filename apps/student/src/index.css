@@ -625,6 +625,21 @@ textarea.input { resize: vertical; min-height: 64px; }
 .check-row { align-items: flex-start; font-weight: 600; cursor: pointer; }
 .check-row input { width: 20px; height: 20px; margin: 0; accent-color: var(--red); flex: none; }
 
+/* Live rider map on the order screen */
+.live-map { position: relative; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+.live-map-canvas { height: 280px; z-index: 0; }
+.live-map-canvas.loading { display: grid; place-items: center; background: var(--line); }
+.live-map-chip {
+  position: absolute; left: 10px; right: 10px; top: 10px; z-index: 500; display: flex; flex-direction: column; gap: 2px;
+  background: var(--surface); border-radius: var(--radius-sm); padding: 10px 12px; box-shadow: var(--shadow);
+}
+.live-map-chip strong { font-size: 15px; }
+.live-mark { display: grid; place-items: center; border-radius: 50%; font-size: 20px; box-shadow: 0 2px 8px rgb(30 20 80 / 0.3); }
+.live-mark.rider { background: var(--brand); border: 3px solid #fff; transition: transform 1.2s linear; }
+.leaflet-zoom-anim .live-mark.rider { transition: none; }
+.live-mark.shop { background: #fff; border: 2px solid var(--brand-deep); }
+.live-mark.you { background: var(--accent); border: 3px solid #fff; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
