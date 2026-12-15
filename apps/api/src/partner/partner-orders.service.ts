@@ -1,6 +1,7 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import {
   ORDER_RULES,
+  riderSpot,
   roadMeters,
   travelMinutes,
   type OrderHistoryQuery,
@@ -44,7 +45,7 @@ const SHOP_ORDER = {
   cancelReason: true,
   student: { select: { name: true } },
   shop: { select: { lat: true, lng: true } },
-  rider: { select: { code: true, lastLat: true, lastLng: true, user: { select: { name: true } } } },
+  rider: { select: { code: true, lastLat: true, lastLng: true, lastSeenAt: true, user: { select: { name: true } } } },
   items: {
     orderBy: { id: 'asc' },
     select: {
@@ -247,6 +248,8 @@ function toShopView(o: ShopOrderRow, acceptedBy: Map<string, string>) {
     ...rest,
     items: o.items.map((i) => ({ ...i, options: (i.options ?? []) as { name: string; pricePaise: number }[] })),
     studentFirstName: student.name?.split(' ')[0] ?? 'Student',
+    /** The shop's own map point, for the rider map. */
+    shopPoint,
     acceptedBy: events[0]?.actorId ? (acceptedBy.get(events[0].actorId) ?? null) : null,
     /** The rider (doc 02 P-ORD-04, 05): name, short code, at the shop or how far away. */
     rider: rider
@@ -258,6 +261,8 @@ function toShopView(o: ShopOrderRow, acceptedBy: Map<string, string>) {
             waitingForRider && !o.riderAtShopAt && shopPoint && riderPoint
               ? Math.max(1, travelMinutes(roadMeters(riderPoint, shopPoint)))
               : null,
+          /** The rider on the shop's map while coming for pick up; not after (the student's place stays private). */
+          location: waitingForRider && !o.riderAtShopAt ? riderSpot(rider) : null,
         }
       : null,
     /** New orders: the shop must answer before this time or the order expires. */
