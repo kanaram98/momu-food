@@ -6,8 +6,19 @@ What was merged into `main` and what was deployed to the free Render test site. 
 
 | Date | Commit of main | Apps | Notes |
 |---|---|---|---|
+| 14 Dec 2026 | 070ef10 | api, then rider | Rider R2 + R3 + redesign. The API brought two database changes (order offers, delivery steps); checked live with a full fake order: student → shop → rider → delivered. |
 | 14 Dec 2026 | 95feb80 | api, partner, rider | First run of the Deploy action. Brings the API up to the student work (S0 to S2) and the rider app up to R1. |
 | 13–14 Dec 2026 | each merge | all | Before #10, every merge into `main` deployed by itself. The student app (#17, 80480a7) still does, until its own `deploy/student` branch is merged. |
+
+## Merged into main
+
+### 14 Dec 2026 (pushed straight to main by the owner, no pull request)
+
+| Commit | By | What |
+|---|---|---|
+| 070ef10 | kanaram98 | Rider app redesign: OpenStreetMap map, icons, slide-to-confirm, step bar. |
+| 5a84dec | kanaram98 | Rider R3: delivery steps from shop to student (GPS checks, delivery code, not reachable, give back). |
+| 9e7f793 | kanaram98 | Rider R2: order offers to the best free rider, "Heading to", offer sound. |
 
 ## Merged pull requests
 
