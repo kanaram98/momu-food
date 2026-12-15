@@ -12,12 +12,13 @@ import { HeadingScreen } from './screens/HeadingScreen';
 import { HelpScreen } from './screens/HelpScreen';
 import { HistoryScreen } from './screens/HistoryScreen';
 import { HomeScreen } from './screens/HomeScreen';
+import { MoneyScreen } from './screens/MoneyScreen';
 import { OfferSheet } from './screens/OfferSheet';
 import { OrderScreen } from './screens/OrderScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
 import { SetupScreen } from './screens/SetupScreen';
 import { load, save } from './storage';
-import { Body, Card, font, Icon, IconBadge, Loading, Pill, Screen, TopBar, type IconName } from './ui';
+import { font, Icon, Loading, type IconName } from './ui';
 
 export type Tabs = { Home: undefined; Money: undefined; History: undefined; Profile: undefined };
 export type RootStack = {
@@ -32,19 +33,6 @@ export const useRootNav = () => useNavigation<NativeStackNavigationProp<RootStac
 const Stack = createNativeStackNavigator<RootStack>();
 const Tab = createBottomTabNavigator<Tabs>();
 const SETUP_SEEN = 'momu.rider.setupSeen';
-
-/** Money arrives in Phase R4; the tab is already where the prototype has it. */
-function Later({ title, what, icon }: { title: string; what: string; icon: IconName }) {
-  return (
-    <Screen header={<TopBar title={title} />}>
-      <Card style={{ alignItems: 'center', paddingVertical: 28, gap: 10 }}>
-        <IconBadge name={icon} size={64} />
-        <Body style={{ textAlign: 'center' }}>{what}</Body>
-        <Pill label="Coming in Phase R4" tone="amber" icon="progress-clock" />
-      </Card>
-    </Screen>
-  );
-}
 
 const TAB_ICON: Record<keyof Tabs, [IconName, IconName]> = {
   Home: ['home-variant', 'home-variant-outline'],
@@ -84,9 +72,7 @@ function MainTabs() {
       })}
     >
       <Tab.Screen name="Home" component={HomeScreen} />
-      <Tab.Screen name="Money">
-        {() => <Later title="Money" icon="wallet-outline" what="Today’s and this week’s earnings, cash with you, and the daily result (“Momu pays you” or “Pay Momu”)." />}
-      </Tab.Screen>
+      <Tab.Screen name="Money" component={MoneyScreen} />
       <Tab.Screen name="History" component={HistoryScreen} />
       <Tab.Screen name="Profile">{() => <ProfileScreen onSetup={() => nav.navigate('Setup')} />}</Tab.Screen>
     </Tab.Navigator>

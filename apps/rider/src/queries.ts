@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { LatLng, RiderState } from '@momu/shared';
 import { api } from './api';
-import type { Area, HistoryPage, RiderMe, Work } from './types';
+import type { Area, Earnings, HistoryPage, RiderMe, Work } from './types';
 
 /** All API reads and writes of the rider app, in one place. */
 
@@ -97,3 +97,7 @@ export const useHistory = () =>
     initialPageParam: '',
     getNextPageParam: (last) => last.nextBefore ?? undefined,
   });
+
+/** Money tab (doc 03 R-EARN-01, R-CASH-01): today, this week, cash held. */
+export const useEarnings = () =>
+  useQuery({ queryKey: ['earnings'], queryFn: () => api<Earnings>('/rider/earnings'), refetchInterval: 60_000 });
