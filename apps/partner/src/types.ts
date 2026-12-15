@@ -89,7 +89,16 @@ export interface ShopOrder {
   studentFirstName: string;
   /** First name of the staff member who accepted it. */
   acceptedBy: string | null;
-  rider: { name: string; code: string; atShop: boolean; etaMin: number | null } | null;
+  rider: {
+    name: string;
+    code: string;
+    atShop: boolean;
+    etaMin: number | null;
+    /** The rider's live place while coming for pick up (null when old, at the shop or after pick up). */
+    location?: { lat: number; lng: number; at: string } | null;
+  } | null;
+  /** The shop's own map point, for the rider map. */
+  shopPoint?: { lat: number; lng: number } | null;
   answerBy: string | null;
   readyBy: string | null;
   items: OrderLine[];

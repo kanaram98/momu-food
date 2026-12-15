@@ -406,6 +406,13 @@ button.banner { border: 0; width: 100%; text-align: left; cursor: pointer; font:
 .line-options.urgent { color: var(--red); }
 .pick { width: 22px; height: 22px; accent-color: var(--red); flex: none; }
 .rider-box { padding: 12px 16px; }
+.rider-box-wrap { padding: 0; overflow: hidden; }
+.rider-map { height: 220px; z-index: 0; border-top: 1px solid var(--line); }
+.rider-map.loading { background: var(--line); }
+.live-mark { display: grid; place-items: center; border-radius: 50%; font-size: 20px; box-shadow: 0 2px 8px rgb(30 20 80 / 0.3); }
+.live-mark.rider { background: var(--brand); border: 3px solid #fff; transition: transform 1.2s linear; }
+.leaflet-zoom-anim .live-mark.rider { transition: none; }
+.live-mark.shop { background: var(--accent); border: 3px solid #fff; }
 .rider-avatar {
   flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
   background: var(--brand-tint); color: var(--brand); font-family: var(--font-title); font-weight: 800; font-size: 20px;
