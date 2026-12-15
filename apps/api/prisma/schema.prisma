@@ -1,6 +1,5 @@
 // Database plan for Momu. Follows doc 05 (Database), simplified for the build phase:
-// tables and columns we don't need yet (offers, payments, ledger, photos,
-// item options) are added in later steps.
+// tables and columns we don't need yet (offers, payments, ledger, photos) are added in later steps.
 // Map points are plain latitude/longitude numbers for now (owner's choice, 13 Dec 2026);
 // doc 05's PostGIS map columns can replace them at full scale.
 
@@ -149,22 +148,27 @@ enum OfferResponse {
 // ---------- People and login (doc 05 section 4.1) ----------
 
 model User {
-  id          String      @id @default(uuid()) @db.Uuid
-  phone       String      @unique // +91 format, e.g. +919000000001
-  name        String?
-  role        UserRole
-  status      UserStatus  @default(active)
-  language    AppLanguage @default(en)
+  id           String             @id @default(uuid()) @db.Uuid
+  phone        String             @unique // +91 format, e.g. +919000000001
+  name         String?
+  role         UserRole
+  status       UserStatus         @default(active)
+  language     AppLanguage        @default(en)
   // Doc 01 S-AUTH-03 asks for an optional second phone; doc 05 has no column for it yet.
-  secondPhone String?     @map("second_phone")
-  createdAt   DateTime    @default(now()) @map("created_at")
-  updatedAt   DateTime    @updatedAt @map("updated_at")
-  sessions    Session[]
-  consents    Consent[]
-  shopStaff   ShopStaff[]
-  orders      Order[]
-  rider       Rider?
-  addresses   Address[]
+  secondPhone  String?            @map("second_phone")
+  // Why the account is paused or blocked, shown to the person (doc 01 S-AUTH-05).
+  statusReason String?            @map("status_reason")
+  createdAt    DateTime           @default(now()) @map("created_at")
+  updatedAt    DateTime           @updatedAt @map("updated_at")
+  sessions     Session[]
+  consents     Consent[]
+  shopStaff    ShopStaff[]
+  orders       Order[]
+  rider        Rider?
+  addresses    Address[]
+  pushSubs     PushSubscription[]
+  dues         StudentDue[]
+  problems     ProblemReport[]
 
   @@map("users")
 }
@@ -258,6 +262,9 @@ model Shop {
   busyUntil      DateTime?      @map("busy_until")
   busyExtraMin   Int            @default(0) @map("busy_extra_min")
   maxOpenOrders  Int?           @map("max_open_orders") // empty = no limit
+  // Opening hours, India time "HH:MM" (doc 02 P-PROF-01). Empty = no fixed hours.
+  openTime       String?        @map("open_time")
+  closeTime      String?        @map("close_time")
   createdAt      DateTime       @default(now()) @map("created_at")
   updatedAt      DateTime       @updatedAt @map("updated_at")
   staff          ShopStaff[]
@@ -300,24 +307,56 @@ model MenuCategory {
 }
 
 model MenuItem {
-  id          String       @id @default(uuid()) @db.Uuid
-  shopId      String       @map("shop_id") @db.Uuid
-  shop        Shop         @relation(fields: [shopId], references: [id])
-  categoryId  String       @map("category_id") @db.Uuid
-  category    MenuCategory @relation(fields: [categoryId], references: [id])
-  name        String
-  description String?
-  pricePaise  Int          @map("price_paise")
-  isVeg       Boolean      @map("is_veg")
-  inStock     Boolean      @default(true) @map("in_stock") // shop's quick switch
-  active      Boolean      @default(true) // false = removed from the menu
-  sort        Int          @default(0)
-  createdAt   DateTime     @default(now()) @map("created_at")
-  updatedAt   DateTime     @updatedAt @map("updated_at")
-  orderItems  OrderItem[]
+  id           String        @id @default(uuid()) @db.Uuid
+  shopId       String        @map("shop_id") @db.Uuid
+  shop         Shop          @relation(fields: [shopId], references: [id])
+  categoryId   String        @map("category_id") @db.Uuid
+  category     MenuCategory  @relation(fields: [categoryId], references: [id])
+  name         String
+  description  String?
+  pricePaise   Int           @map("price_paise")
+  isVeg        Boolean       @map("is_veg")
+  inStock      Boolean       @default(true) @map("in_stock") // shop's quick switch
+  active       Boolean       @default(true) // false = removed from the menu
+  sort         Int           @default(0)
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+  orderItems   OrderItem[]
+  optionGroups OptionGroup[]
 
   @@index([shopId, active, sort])
   @@map("menu_items")
+}
+
+/// A group of choices on an item (doc 01 S-BRW-05), e.g. "Size" (Half / Full) or "Add-ons".
+/// Editing the options makes new rows and hides the old ones (active = false); old orders
+/// keep their own copy of what was chosen.
+model OptionGroup {
+  id        String         @id @default(uuid()) @db.Uuid
+  itemId    String         @map("item_id") @db.Uuid
+  item      MenuItem       @relation(fields: [itemId], references: [id])
+  name      String
+  minSelect Int            @default(0) @map("min_select") // 0 = optional, 1 = must choose
+  maxSelect Int            @default(1) @map("max_select")
+  sort      Int            @default(0)
+  active    Boolean        @default(true)
+  createdAt DateTime       @default(now()) @map("created_at")
+  choices   OptionChoice[]
+
+  @@index([itemId, active])
+  @@map("option_groups")
+}
+
+model OptionChoice {
+  id         String      @id @default(uuid()) @db.Uuid
+  groupId    String      @map("group_id") @db.Uuid
+  group      OptionGroup @relation(fields: [groupId], references: [id])
+  name       String
+  pricePaise Int         @default(0) @map("price_paise") // added to the item's price
+  sort       Int         @default(0)
+
+  @@index([groupId])
+  @@map("option_choices")
 }
 
 // ---------- Orders (doc 05 section 4.5) ----------
@@ -373,6 +412,10 @@ model Order {
   unreachableAt    DateTime?          @map("unreachable_at") // "Can't reach student": the 10-minute wait started
   deliveredAt      DateTime?          @map("delivered_at")
   closedAt         DateTime?          @map("closed_at") // set on any final state
+  // Latest delivery time told to the student at order time (+ "Need more time"); after it, "Running late".
+  promisedAt       DateTime?          @map("promised_at")
+  extraPrepMin     Int                @default(0) @map("extra_prep_min") // "Need more time" (once, doc 02 P-ORD-07)
+  changeAskedAt    DateTime?          @map("change_asked_at") // shop removed items: waiting for the student (S-ORD-05)
   cancelledBy      ActorType?         @map("cancelled_by")
   cancelReason     String?            @map("cancel_reason")
   createdAt        DateTime           @default(now()) @map("created_at")
@@ -392,16 +435,19 @@ model Order {
 
 // Lines of an order: copies of the item name and price at the time of ordering.
 model OrderItem {
-  id         String    @id @default(uuid()) @db.Uuid
-  orderId    String    @map("order_id") @db.Uuid
-  order      Order     @relation(fields: [orderId], references: [id])
-  menuItemId String?   @map("menu_item_id") @db.Uuid
-  menuItem   MenuItem? @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
-  name       String
-  isVeg      Boolean   @map("is_veg")
-  unitPaise  Int       @map("unit_paise")
-  qty        Int
-  linePaise  Int       @map("line_paise")
+  id          String    @id @default(uuid()) @db.Uuid
+  orderId     String    @map("order_id") @db.Uuid
+  order       Order     @relation(fields: [orderId], references: [id])
+  menuItemId  String?   @map("menu_item_id") @db.Uuid
+  menuItem    MenuItem? @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
+  name        String
+  isVeg       Boolean   @map("is_veg")
+  unitPaise   Int       @map("unit_paise") // item price + chosen options
+  qty         Int
+  linePaise   Int       @map("line_paise")
+  options     Json      @default("[]") // copies of the chosen options: [{ choiceId, group, name, pricePaise }]
+  removeAsked Boolean   @default(false) @map("remove_asked") // shop wants to remove it (out of stock)
+  removedAt   DateTime? @map("removed_at") // removed with the student's OK: not in the totals any more
 
   @@map("order_items")
 }
@@ -512,4 +558,50 @@ model DeliveryCheck {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("delivery_checks")
+}
+
+// ---------- Alerts, dues and help (doc 01 S-APP-01, S-WAL-02; doc 02 P-HELP-01) ----------
+
+/// A browser or phone that asked for push alerts. Removed when the push service says it is gone.
+model PushSubscription {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  app       String // student / partner
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@map("push_subscriptions")
+}
+
+/// Money a student owes Momu, e.g. a cancel fee after the shop accepted (doc 01 S-ORD-04).
+/// Collected with a later order once the money rules are decided (settledAt set then).
+model StudentDue {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  user        User      @relation(fields: [userId], references: [id])
+  orderId     String    @map("order_id") @db.Uuid
+  amountPaise Int       @map("amount_paise")
+  reason      String
+  createdAt   DateTime  @default(now()) @map("created_at")
+  settledAt   DateTime? @map("settled_at")
+
+  @@index([userId, settledAt])
+  @@map("student_dues")
+}
+
+/// "Report a problem" from an app's Help screen. Read by Momu (admin app, later).
+model ProblemReport {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id])
+  app       String // partner / student
+  shopId    String?  @map("shop_id") @db.Uuid
+  text      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("problem_reports")
 }

@@ -1,8 +1,12 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import {
+  clockText,
   SHOP_ACTIVE_STATUSES,
+  withinHours,
   type ItemCreateInput,
+  type ItemOptionsInput,
   type ItemUpdateInput,
+  type ShopProfileInput,
   type ShopStatusInput,
 } from '@momu/shared';
 import type { Shop } from '../generated/prisma/client';
@@ -26,6 +30,12 @@ export class PartnerShopService {
     const shop = await this.prisma.shop.findUniqueOrThrow({ where: { id: shopId } });
     if (input.isOpen && shop.status !== 'active') {
       throw new ConflictException('Momu has not activated your shop yet');
+    }
+    // Doc 02 P-STAT-01 [Proposal]: opening only within the saved opening hours.
+    if (input.isOpen && !shop.isOpen && !withinHours(shop.openTime, shop.closeTime)) {
+      throw new ConflictException(
+        `Your opening hours are ${clockText(shop.openTime!)} to ${clockText(shop.closeTime!)}. Change them in Shop profile to open now`,
+      );
     }
     const busy =
       input.busyExtraMin === undefined
@@ -60,9 +70,59 @@ export class PartnerShopService {
         items: {
           where: { active: true },
           orderBy: [{ sort: 'asc' }, { name: 'asc' }],
-          select: { id: true, name: true, description: true, pricePaise: true, isVeg: true, inStock: true, sort: true },
+          select: { ...ITEM, optionGroups: OPTION_GROUPS },
         },
       },
+    });
+  }
+
+  /** Owner: opening hours and the usual cooking time (doc 02 P-PROF-01). */
+  async updateProfile(shopId: string, input: ShopProfileInput) {
+    const updated = await this.prisma.shop.update({ where: { id: shopId }, data: input });
+    return this.shopView(updated);
+  }
+
+  /** Help: "Report a problem" (doc 02 P-HELP-01). Momu reads these in the admin app (later). */
+  async reportProblem(shopId: string, userId: string, text: string) {
+    await this.prisma.problemReport.create({ data: { userId, shopId, app: 'partner', text } });
+    return { sent: true };
+  }
+
+  /** New order of the categories, top first (doc 02 P-MENU-01). Every id must be this shop's. */
+  async orderCategories(shopId: string, ids: string[]) {
+    const mine = await this.prisma.menuCategory.findMany({ where: { shopId }, select: { id: true } });
+    const known = new Set(mine.map((c) => c.id));
+    if (ids.length !== known.size || !ids.every((id) => known.has(id))) {
+      throw new ConflictException('The menu changed. Refresh and try again');
+    }
+    await this.prisma.$transaction(ids.map((id, sort) => this.prisma.menuCategory.update({ where: { id }, data: { sort } })));
+    return this.menu(shopId);
+  }
+
+  /**
+   * Item options (doc 02 P-MENU-02): the whole list is sent each time. Old groups are hidden,
+   * not deleted, because past orders keep their own copies of what was chosen.
+   */
+  async setItemOptions(shopId: string, itemId: string, input: ItemOptionsInput) {
+    await this.ownItem(shopId, itemId);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.optionGroup.updateMany({ where: { itemId, active: true }, data: { active: false } });
+      for (const [sort, g] of input.groups.entries()) {
+        await tx.optionGroup.create({
+          data: {
+            itemId,
+            name: g.name,
+            minSelect: g.minSelect,
+            maxSelect: g.maxSelect,
+            sort,
+            choices: { create: g.choices.map((c, i) => ({ name: c.name, pricePaise: c.pricePaise, sort: i })) },
+          },
+        });
+      }
+    });
+    return this.prisma.menuItem.findUniqueOrThrow({
+      where: { id: itemId },
+      select: { ...ITEM, optionGroups: OPTION_GROUPS },
     });
   }
 
@@ -143,6 +203,8 @@ export class PartnerShopService {
       packagingPaise: shop.packagingPaise,
       avgPrepMin: shop.avgPrepMin,
       maxOpenOrders: shop.maxOpenOrders,
+      openTime: shop.openTime,
+      closeTime: shop.closeTime,
       busy: busyOn ? { extraMin: shop.busyExtraMin, until: shop.busyUntil } : null,
     };
   }
@@ -157,4 +219,17 @@ const ITEM = {
   isVeg: true,
   inStock: true,
   sort: true,
+} as const;
+
+/** The item's current options (doc 01 S-BRW-05), in menu order. */
+export const OPTION_GROUPS = {
+  where: { active: true },
+  orderBy: { sort: 'asc' },
+  select: {
+    id: true,
+    name: true,
+    minSelect: true,
+    maxSelect: true,
+    choices: { orderBy: { sort: 'asc' }, select: { id: true, name: true, pricePaise: true } },
+  },
 } as const;

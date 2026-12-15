@@ -8,3 +8,5 @@ export * from './delivery-time';
 export * from './order-rules';
 export * from './rider-rules';
 export * from './dispatch';
+export * from './menu-options';
+export * from './shop-hours';

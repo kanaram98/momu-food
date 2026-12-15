@@ -8,6 +8,7 @@ import {
   SHOP_ACTIVE_STATUSES,
   type LatLng,
 } from '@momu/shared';
+import { OPTION_GROUPS } from '../partner/partner-shop.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 /** The shop fields needed to work out what a student sees (status, time, fee). */
@@ -22,6 +23,8 @@ type ShopRow = {
   busyUntil: Date | null;
   busyExtraMin: number;
   maxOpenOrders: number | null;
+  openTime: string | null;
+  closeTime: string | null;
 };
 
 const SHOP_FIELDS = {
@@ -35,6 +38,8 @@ const SHOP_FIELDS = {
   busyUntil: true,
   busyExtraMin: true,
   maxOpenOrders: true,
+  openTime: true,
+  closeTime: true,
 } as const;
 
 /**
@@ -93,7 +98,15 @@ export class ShopsService {
             items: {
               where: { active: true },
               orderBy: [{ sort: 'asc' }, { name: 'asc' }],
-              select: { id: true, name: true, description: true, pricePaise: true, isVeg: true, inStock: true },
+              select: {
+                id: true,
+                name: true,
+                description: true,
+                pricePaise: true,
+                isVeg: true,
+                inStock: true,
+                optionGroups: OPTION_GROUPS, // Half / Full, add-ons (S-BRW-05)
+              },
             },
           },
         },
@@ -129,7 +142,16 @@ export class ShopsService {
         category: { active: true },
         name: { contains: q, mode: 'insensitive' },
       },
-      select: { id: true, name: true, description: true, pricePaise: true, isVeg: true, inStock: true, shopId: true },
+      select: {
+        id: true,
+        name: true,
+        description: true,
+        pricePaise: true,
+        isVeg: true,
+        inStock: true,
+        shopId: true,
+        optionGroups: OPTION_GROUPS,
+      },
       take: 50,
     });
 
@@ -170,6 +192,8 @@ export class ShopsService {
       /** "Not taking orders right now": the shop reached its most open orders. */
       full,
       canOrder: s.isOpen && !full,
+      /** Opening hours, e.g. { open: '09:00', close: '22:30' }; empty = not set. */
+      hours: s.openTime && s.closeTime ? { open: s.openTime, close: s.closeTime } : null,
       distanceM,
       /** e.g. { minMin: 30, maxMin: 40 }; empty without a pin or if the shop has no map point. */
       delivery,

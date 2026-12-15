@@ -7,7 +7,9 @@ import {
 } from '@nestjs/common';
 import {
   calculateBill,
+  checkOptions,
   codAllowed,
+  estimateDelivery,
   formatRupees,
   distanceMeters,
   FINAL_STATUSES,
@@ -15,11 +17,15 @@ import {
   ORDER_RULES,
   roadMeters,
   SHOP_ACTIVE_STATUSES,
+  STUDENT_CANCEL_REASONS,
+  type ChosenOption,
   type LatLng,
   type PlaceOrderInput,
   type QuoteInput,
+  type StudentCancelReason,
 } from '@momu/shared';
 import { Prisma } from '../generated/prisma/client';
+import { OPTION_GROUPS } from '../partner/partner-shop.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ZonesService } from '../places/zones.service';
 import { ProfileService } from '../profile/profile.service';
@@ -49,10 +55,33 @@ const STUDENT_ORDER = {
   placedAt: true,
   acceptedAt: true,
   readyAt: true,
+  riderAssignedAt: true,
+  pickedAt: true,
+  arrivedAt: true,
+  deliveredAt: true,
   closedAt: true,
+  promisedAt: true,
+  extraPrepMin: true,
+  changeAskedAt: true,
+  cancelledBy: true,
   cancelReason: true,
   shop: { select: { id: true, name: true } },
-  items: { select: { name: true, isVeg: true, unitPaise: true, qty: true, linePaise: true } },
+  rider: { select: { code: true, user: { select: { name: true, phone: true } } } },
+  items: {
+    orderBy: { id: 'asc' },
+    select: {
+      id: true,
+      menuItemId: true,
+      name: true,
+      isVeg: true,
+      unitPaise: true,
+      qty: true,
+      linePaise: true,
+      options: true,
+      removeAsked: true,
+      removedAt: true,
+    },
+  },
   deliveryOtpHash: true, // read only to show the code again; never sent to the app
 } satisfies Prisma.OrderSelect;
 
@@ -93,6 +122,9 @@ export class OrdersService {
       shop: { id: check.shop.id, name: check.shop.name },
       lines: check.lines.map((l) => ({
         menuItemId: l.menuItemId,
+        /** The option ids sent, so the app can match the line to its cart line. */
+        optionIds: l.optionIds,
+        options: l.options.map((o) => ({ group: o.group, name: o.name, pricePaise: o.pricePaise })),
         name: l.name,
         isVeg: l.isVeg,
         unitPaise: l.unitPaise,
@@ -100,6 +132,7 @@ export class OrdersService {
         linePaise: l.linePaise,
         /** null = can be ordered; otherwise why not. */
         unavailable: l.unavailable,
+        optionsProblem: l.optionsProblem,
       })),
       bill: check.bill,
       cod: check.cod,
@@ -136,6 +169,10 @@ export class OrdersService {
     }
 
     const { shop, bill } = check;
+    // The latest time told to the student; after it the app says "Running late" (S-ORD-03).
+    const busyExtraMin = shop.busyUntil && shop.busyUntil > new Date() ? shop.busyExtraMin : 0;
+    const promise = estimateDelivery({ prepMin: shop.avgPrepMin, roadMeters: check.tripMeters ?? 0, busyExtraMin });
+    const promisedAt = new Date(Date.now() + promise.maxMin * 60_000);
     try {
       const order = await this.prisma.$transaction(async (tx) => {
         const orderNo = await nextOrderNo(tx);
@@ -163,6 +200,7 @@ export class OrdersService {
             platformFeePaise: bill.platformFee,
             platformGstPaise: bill.platformGst,
             grandTotalPaise: bill.total,
+            promisedAt,
             items: {
               create: check.lines.map((l) => ({
                 menuItemId: l.menuItemId,
@@ -171,6 +209,7 @@ export class OrdersService {
                 unitPaise: l.unitPaise,
                 qty: l.qty,
                 linePaise: l.linePaise,
+                options: l.options as unknown as Prisma.InputJsonArray,
               })),
             },
             events: {
@@ -207,21 +246,114 @@ export class OrdersService {
     return this.forStudent(order);
   }
 
-  /** Free cancel while the shop hasn't accepted yet. Later cancels have fees ([Proposal]). */
-  async cancelMine(studentId: string, id: string) {
-    const order = await this.prisma.order.findFirst({ where: { id, studentId }, select: { status: true } });
+  /**
+   * Cancel (doc 01 S-ORD-04). Free until the shop accepts. After that, until the rider picks
+   * the food up, the student must give a reason and owes a fee (ORDER_RULES.cancelFeeAfterAccept,
+   * [Proposal]); it is kept as a due and shown in Account. No fee while the shop is asking
+   * about an out-of-stock item: that is the shop's problem, not the student's.
+   */
+  async cancelMine(studentId: string, id: string, reason?: StudentCancelReason) {
+    const order = await this.prisma.order.findFirst({
+      where: { id, studentId },
+      select: { status: true, changeAskedAt: true, shop: { select: { name: true } } },
+    });
     if (!order) throw new NotFoundException('Order not found');
-    if (order.status !== 'placed') {
-      throw new ConflictException('The shop has already accepted this order. Please contact Momu support');
+    if (order.status === 'placed') {
+      await this.status.change({
+        orderId: id,
+        to: 'cancelled',
+        actor: 'student',
+        actorId: studentId,
+        set: { cancelledBy: 'student', cancelReason: reason ? STUDENT_CANCEL_REASONS[reason] : 'Cancelled by student' },
+      });
+      return this.findMine(studentId, id);
     }
+    if (order.status !== 'accepted' && order.status !== 'ready') {
+      throw new ConflictException('The rider has your food now, so the order can’t be cancelled');
+    }
+    if (!reason) throw new BadRequestException('Choose a reason to cancel');
+    const fee = order.changeAskedAt ? 0 : ORDER_RULES.cancelFeeAfterAccept;
     await this.status.change({
       orderId: id,
       to: 'cancelled',
       actor: 'student',
       actorId: studentId,
-      set: { cancelledBy: 'student', cancelReason: 'Cancelled by student' },
+      set: { cancelledBy: 'student', cancelReason: STUDENT_CANCEL_REASONS[reason] },
+      data: { reason, feePaise: fee },
+    });
+    if (fee > 0) {
+      await this.prisma.studentDue.create({
+        data: { userId: studentId, orderId: id, amountPaise: fee, reason: 'Cancelled after the shop accepted' },
+      });
+    }
+    return this.findMine(studentId, id);
+  }
+
+  /**
+   * The shop asked to remove out-of-stock items (doc 01 S-ORD-05). approve = keep the order
+   * without them (the bill is worked out again); refuse = cancel, with no fee for the student
+   * and not counted against them.
+   */
+  async answerChange(studentId: string, id: string, approve: boolean) {
+    const o = await this.prisma.order.findFirst({
+      where: { id, studentId },
+      select: {
+        status: true,
+        changeAskedAt: true,
+        shop: { select: { packagingPaise: true } },
+        items: { select: { id: true, unitPaise: true, qty: true, removeAsked: true, removedAt: true } },
+      },
+    });
+    if (!o) throw new NotFoundException('Order not found');
+    if (o.status !== 'accepted' || !o.changeAskedAt) throw new ConflictException('Nothing to answer on this order');
+
+    if (!approve) {
+      await this.status.change({
+        orderId: id,
+        to: 'cancelled',
+        actor: 'student',
+        actorId: studentId,
+        set: { cancelledBy: 'shop', cancelReason: 'Item out of stock: you chose to cancel', changeAskedAt: null },
+        data: { itemChange: 'refused' },
+      });
+      return this.findMine(studentId, id);
+    }
+
+    const keep = o.items.filter((i) => !i.removedAt && !i.removeAsked);
+    const bill = calculateBill({ items: keep.map((i) => ({ price: i.unitPaise, qty: i.qty })), packaging: o.shop.packagingPaise });
+    const now = new Date();
+    await this.prisma.$transaction(async (tx) => {
+      const done = await tx.order.updateMany({
+        where: { id, status: 'accepted', changeAskedAt: { not: null } },
+        data: {
+          changeAskedAt: null,
+          itemsPaise: bill.food,
+          packagingPaise: bill.packaging,
+          gstFoodPaise: bill.foodGst,
+          deliveryFeePaise: bill.deliveryFee,
+          deliveryGstPaise: bill.deliveryGst,
+          platformFeePaise: bill.platformFee,
+          platformGstPaise: bill.platformGst,
+          grandTotalPaise: bill.total,
+        },
+      });
+      if (done.count !== 1) throw new ConflictException('This order was just changed. Refresh and try again');
+      await tx.orderItem.updateMany({ where: { orderId: id, removeAsked: true, removedAt: null }, data: { removedAt: now } });
+      await tx.orderEvent.create({
+        data: { orderId: id, event: 'item_change_answered', actorType: 'student', actorId: studentId, data: { approve: true } },
+      });
     });
     return this.findMine(studentId, id);
+  }
+
+  /** The student tapped "Call rider": kept on the order timeline (doc 01 S-ORD-03). */
+  async callRider(studentId: string, id: string) {
+    const o = await this.prisma.order.findFirst({ where: { id, studentId }, select: { riderId: true } });
+    if (!o?.riderId) throw new NotFoundException('No rider on this order yet');
+    await this.prisma.orderEvent.create({
+      data: { orderId: id, event: 'call', actorType: 'student', actorId: studentId, data: { to: 'rider' } },
+    });
+    return { ok: true };
   }
 
   // ---------- the checks shared by quote and place ----------
@@ -233,6 +365,12 @@ export class OrdersService {
   ) {
     const problems: Problem[] = [];
     const add = (code: string, message: string, status: 400 | 409 = 409) => problems.push({ code, message, status });
+
+    // A paused account can look around but not order (doc 01 S-AUTH-05).
+    const me = await this.prisma.user.findUnique({ where: { id: studentId }, select: { status: true, statusReason: true } });
+    if (me && me.status !== 'active') {
+      add('account_paused', me.statusReason ? `Your account is paused: ${me.statusReason}` : 'Your account is paused. Contact Momu to order again');
+    }
 
     const shop = await this.prisma.shop.findUnique({ where: { id: input.shopId } });
     if (!shop || shop.status !== 'active') throw new NotFoundException('Shop not found');
@@ -247,26 +385,34 @@ export class OrdersService {
     // Items: checked one by one so the cart can say which one to remove.
     const menu = await this.prisma.menuItem.findMany({
       where: { id: { in: input.items.map((i) => i.menuItemId) }, shopId: shop.id },
-      include: { category: { select: { active: true } } },
+      include: { category: { select: { active: true } }, optionGroups: OPTION_GROUPS },
     });
     const lines = input.items.map((i) => {
       const m = menu.find((x) => x.id === i.menuItemId);
-      const unavailable: 'removed' | 'out_of_stock' | null =
-        !m || !m.active || !m.category.active ? 'removed' : !m.inStock ? 'out_of_stock' : null;
+      const picked = m ? checkOptions(m.optionGroups, i.options) : null;
+      const unavailable: 'removed' | 'out_of_stock' | 'options' | null =
+        !m || !m.active || !m.category.active ? 'removed' : !m.inStock ? 'out_of_stock' : picked && !picked.ok ? 'options' : null;
+      const options: ChosenOption[] = picked?.ok ? picked.chosen : [];
+      const unit = (m?.pricePaise ?? 0) + (picked?.ok ? picked.extraPaise : 0);
       return {
         menuItemId: i.menuItemId,
+        optionIds: i.options,
+        options,
         name: m?.name ?? 'Item no longer on the menu',
         isVeg: m?.isVeg ?? false,
-        unitPaise: m?.pricePaise ?? 0,
+        unitPaise: unit,
         qty: i.qty,
-        linePaise: (m?.pricePaise ?? 0) * i.qty,
+        linePaise: unit * i.qty,
         unavailable,
+        optionsProblem: picked && !picked.ok ? picked.message : null,
       };
     });
     const gone = lines.filter((l) => l.unavailable === 'removed');
     const out = lines.filter((l) => l.unavailable === 'out_of_stock');
     if (gone.length) add('item_removed', 'Some items are no longer on the menu. Remove them to continue', 400);
     if (out.length) add('out_of_stock', `Out of stock: ${out.map((l) => l.name).join(', ')}`);
+    const badOptions = lines.find((l) => l.unavailable === 'options');
+    if (badOptions) add('options', `${badOptions.name}: ${badOptions.optionsProblem}`, 400);
 
     // The bill counts only what can be ordered, so the student sees the real total.
     const ok = lines.filter((l) => !l.unavailable);
@@ -331,10 +477,32 @@ export class OrdersService {
 
   /** Adds the delivery code while the order is still on its way; hides the stored hash. */
   private forStudent(order: StudentOrderRow) {
-    const { deliveryOtpHash, ...rest } = order;
+    const { deliveryOtpHash, rider, ...rest } = order;
     const live = !FINAL_STATUSES.includes(order.status);
     const deliveryCode = live && deliveryOtpHash ? shownDeliveryCode(order.orderNo, deliveryOtpHash) : null;
-    return { ...rest, deliveryCode };
+    const now = Date.now();
+    return {
+      ...rest,
+      items: order.items.map((i) => ({ ...i, options: (i.options ?? []) as unknown as ChosenOption[] })),
+      deliveryCode,
+      /** The rider, with a phone to call, only while the order is on its way (S-ORD-03). */
+      rider: live && rider ? { name: rider.user.name?.split(' ')[0] ?? rider.code, phone: rider.user.phone, code: rider.code } : null,
+      /** Past the time promised at order time (S-ORD-03 "Running late"). */
+      late: live && !!order.promisedAt && order.promisedAt.getTime() < now,
+      /** The student must answer the shop's item change before this (S-ORD-05). */
+      changeAnswerBy: order.changeAskedAt
+        ? new Date(order.changeAskedAt.getTime() + ORDER_RULES.itemChangeAnswerMin * 60_000)
+        : null,
+      /** What cancelling now costs; null = can't cancel now. */
+      cancelFeePaise:
+        order.status === 'placed'
+          ? 0
+          : order.status === 'accepted' || order.status === 'ready'
+            ? order.changeAskedAt
+              ? 0
+              : ORDER_RULES.cancelFeeAfterAccept
+            : null,
+    };
   }
 
   private async findByKey(studentId: string, idempotencyKey: string) {

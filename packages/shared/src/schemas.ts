@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import { OPTION_LIMITS } from './menu-options';
+import { STUDENT_CANCEL_REASONS, type StudentCancelReason } from './order-rules';
+import { HOURS_PATTERN } from './shop-hours';
 
 /**
  * Input rules shared by the API (to check requests) and the apps (to check forms).
@@ -82,9 +85,68 @@ export type ItemUpdateInput = z.infer<typeof itemUpdateSchema>;
 
 export const stockSchema = z.object({ inStock: z.boolean() });
 
+/** Item options, sent as the whole list each time (doc 02 P-MENU-02). Replaces the old list. */
+export const itemOptionsSchema = z.object({
+  groups: z
+    .array(
+      z
+        .object({
+          name: z.string().trim().min(2, 'Name each group, e.g. Size').max(40),
+          minSelect: z.number().int().min(0).max(OPTION_LIMITS.choices),
+          maxSelect: z.number().int().min(1).max(OPTION_LIMITS.choices),
+          choices: z
+            .array(
+              z.object({
+                name: z.string().trim().min(1, 'Name each choice').max(40),
+                pricePaise: z.number().int().min(0).max(200_000), // extra ₹0 to ₹2,000
+              }),
+            )
+            .min(1, 'Each group needs at least one choice')
+            .max(OPTION_LIMITS.choices),
+        })
+        .refine((g) => g.minSelect <= g.maxSelect, { message: '"At least" can\'t be more than "up to"', path: ['minSelect'] })
+        .refine((g) => g.maxSelect <= g.choices.length, { message: 'More choices allowed than there are', path: ['maxSelect'] }),
+    )
+    .max(OPTION_LIMITS.groups),
+});
+export type ItemOptionsInput = z.infer<typeof itemOptionsSchema>;
+
+/** New order of the categories: every category id, top first (doc 02 P-MENU-01). */
+export const categoryOrderSchema = z.object({ ids: z.array(z.uuid()).min(1).max(100) });
+
+/** Owner: opening hours and usual cooking time (doc 02 P-PROF-01). Empty hours = no fixed hours. */
+const hhmm = z.string().regex(HOURS_PATTERN, 'Use a time like 08:00 or 22:30');
+export const shopProfileSchema = z
+  .object({
+    openTime: hhmm.nullable().optional(),
+    closeTime: hhmm.nullable().optional(),
+    avgPrepMin: z.number().int().min(5).max(90).optional(),
+  })
+  .refine((v) => Object.keys(v).length > 0, 'Send at least one field')
+  .refine((v) => (v.openTime === undefined) === (v.closeTime === undefined) && (v.openTime === null) === (v.closeTime === null), {
+    message: 'Set both opening and closing time, or neither',
+    path: ['closeTime'],
+  });
+export type ShopProfileInput = z.infer<typeof shopProfileSchema>;
+
+/** Help: "Report a problem" with a short text (doc 02 P-HELP-01). */
+export const problemReportSchema = z.object({ text: z.string().trim().min(5, 'Write a few words').max(500) });
+
 // ---------- Shop app: orders ----------
 
 export const acceptOrderSchema = z.object({ prepMin: z.number().int().min(5).max(90) });
+
+/** Shop removes out-of-stock lines; the student is asked to approve (doc 02 P-ORD-06). */
+export const removeItemsSchema = z.object({ itemIds: z.array(z.uuid()).min(1).max(30) });
+
+/** Order history: search by order number and a date range (doc 02 P-ORD-11). */
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2026-12-15');
+export const orderHistoryQuerySchema = z.object({
+  q: z.string().trim().max(20).optional(),
+  from: day.optional(),
+  to: day.optional(),
+});
+export type OrderHistoryQuery = z.infer<typeof orderHistoryQuerySchema>;
 
 export const REJECT_REASONS = ['item_not_available', 'shop_closing', 'too_busy', 'other'] as const;
 export const rejectOrderSchema = z
@@ -97,12 +159,25 @@ export type RejectOrderInput = z.infer<typeof rejectOrderSchema>;
 
 // ---------- Student app: placing an order ----------
 
-/** Cart lines: quantity 1-50 each (doc 01 S-CART-02), each item once. */
+/**
+ * Cart lines: quantity 1-50 each (doc 01 S-CART-02). The same item with the same choices is
+ * one line (use qty); with other choices (Half / Full) it is another line.
+ */
 const cartItemsSchema = z
-  .array(z.object({ menuItemId: z.uuid(), qty: z.number().int().min(1).max(50) }))
+  .array(
+    z.object({
+      menuItemId: z.uuid(),
+      qty: z.number().int().min(1).max(50),
+      /** Chosen option ids (doc 01 S-BRW-05). */
+      options: z.array(z.uuid()).max(30).default([]),
+    }),
+  )
   .min(1, 'The cart is empty')
   .max(30)
-  .refine((list) => new Set(list.map((i) => i.menuItemId)).size === list.length, 'Each item once; use qty');
+  .refine(
+    (list) => new Set(list.map((i) => `${i.menuItemId}:${[...i.options].sort().join('+')}`)).size === list.length,
+    'Each item and choice once; use qty',
+  );
 
 /** The cart, checked against the live menu: the server gives back the bill (S-CART-02, 03). */
 export const quoteSchema = z.object({
@@ -112,6 +187,8 @@ export const quoteSchema = z.object({
   addressId: z.uuid().optional(),
 });
 export type QuoteInput = z.infer<typeof quoteSchema>;
+/** What an app sends (options may be left out). */
+export type QuoteRequest = z.input<typeof quoteSchema>;
 
 export const placeOrderSchema = z
   .object({
@@ -142,6 +219,27 @@ export const placeOrderSchema = z
     path: ['addressId'],
   });
 export type PlaceOrderInput = z.infer<typeof placeOrderSchema>;
+/** What an app sends (options may be left out). */
+export type PlaceOrderRequest = z.input<typeof placeOrderSchema>;
+
+/** Cancel. After the shop accepts, the student must choose a reason (doc 01 S-ORD-04). */
+export const studentCancelSchema = z.object({
+  reason: z.enum(Object.keys(STUDENT_CANCEL_REASONS) as [StudentCancelReason, ...StudentCancelReason[]]).optional(),
+});
+export type StudentCancelInput = z.infer<typeof studentCancelSchema>;
+
+/** Answer to the shop's item change: keep the order without the item, or cancel it (S-ORD-05). */
+export const itemChangeAnswerSchema = z.object({ approve: z.boolean() });
+
+/** Delete account: a fresh OTP proves it is really the student (doc 01 S-AUTH-06). */
+export const deleteAccountSchema = z.object({ code: z.string().regex(/^\d{6}$/, 'The OTP has 6 digits') });
+
+/** A browser's push address for alerts (doc 01 S-APP-01). */
+export const pushSubscriptionSchema = z.object({
+  endpoint: z.url().max(1000),
+  keys: z.object({ p256dh: z.string().min(10).max(200), auth: z.string().min(10).max(100) }),
+});
+export type PushSubscriptionInput = z.infer<typeof pushSubscriptionSchema>;
 
 // ---------- Student app: profile (doc 01 S-AUTH-03, 04) ----------
 

@@ -4,9 +4,9 @@ import {
   SEARCH_MIN_LETTERS,
   type AddressInput,
   type LatLng,
-  type PlaceOrderInput,
+  type PlaceOrderRequest,
   type ProfileInput,
-  type QuoteInput,
+  type QuoteRequest,
 } from '@momu/shared';
 import { api } from './api';
 import type { Address, Order, Profile, Quote, SearchResult, ShopListItem, ShopMenu, Zone } from './types';
@@ -112,7 +112,7 @@ export const useDeleteAddress = () =>
  * The cart's bill and problems from the server (S-CART-02, 03). Asked again when the cart or
  * address changes, when the student comes back to the app, and every 30 seconds.
  */
-export const useQuote = (input: QuoteInput | null) =>
+export const useQuote = (input: QuoteRequest | null) =>
   useQuery({
     queryKey: ['quote', input],
     queryFn: () => api<Quote>('/orders/quote', { method: 'POST', body: input }),
@@ -125,7 +125,7 @@ export const useQuote = (input: QuoteInput | null) =>
 export const usePlaceOrder = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: PlaceOrderInput) => api<Order>('/orders', { method: 'POST', body }),
+    mutationFn: (body: PlaceOrderRequest) => api<Order>('/orders', { method: 'POST', body }),
     onSuccess: (order) => {
       qc.setQueryData(['order', order.id], order);
       return Promise.all(['orders', 'addresses', 'shops'].map((k) => qc.invalidateQueries({ queryKey: [k] })));

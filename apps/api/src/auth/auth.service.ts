@@ -35,6 +35,7 @@ export class AuthService {
     // Shop and rider apps: only numbers Momu registered.
     if (app === 'partner') await this.findShopUser(phone);
     if (app === 'rider') await this.findRiderUser(phone);
+    if (app === 'student') await this.refuseBlockedStudent(phone);
 
     await this.refuseIfLocked(phone);
 
@@ -68,21 +69,7 @@ export class AuthService {
 
   /** Step 2 of login: check the code, then give the app a login token. */
   async verifyOtp({ phone, app, code }: OtpVerifyInput) {
-    await this.refuseIfLocked(phone);
-
-    const key = `otp:${phone}`;
-    const saved = await this.redis.hgetall(key);
-    if (!saved.hash) throw new UnauthorizedException('OTP expired. Ask for a new one');
-
-    if (!sameHash(saved.hash, sha256(`${phone}:${code}`))) {
-      const left = await this.redis.hincrby(key, 'tries', -1);
-      if (left <= 0) {
-        await this.redis.multi().del(key).set(`otp-lock:${phone}`, '1', 'EX', LOCK_SEC).exec();
-        throw new HttpException('Too many wrong tries. Login is locked for 15 minutes', HttpStatus.TOO_MANY_REQUESTS);
-      }
-      throw new UnauthorizedException(`Wrong OTP. ${left} tries left`);
-    }
-    await this.redis.del(key); // a code works only once
+    await this.checkCode(phone, code);
 
     const user =
       app === 'partner'
@@ -101,6 +88,28 @@ export class AuthService {
       },
     });
     return { token, user: { id: user.id, name: user.name, role: user.role } };
+  }
+
+  /**
+   * Checks a 6-digit code sent to this phone: 5 tries, then a 15-minute lock. A code works
+   * once. Used by login and by "Delete my account" (doc 01 S-AUTH-06: a fresh OTP).
+   */
+  async checkCode(phone: string, code: string) {
+    await this.refuseIfLocked(phone);
+
+    const key = `otp:${phone}`;
+    const saved = await this.redis.hgetall(key);
+    if (!saved.hash) throw new UnauthorizedException('OTP expired. Ask for a new one');
+
+    if (!sameHash(saved.hash, sha256(`${phone}:${code}`))) {
+      const left = await this.redis.hincrby(key, 'tries', -1);
+      if (left <= 0) {
+        await this.redis.multi().del(key).set(`otp-lock:${phone}`, '1', 'EX', LOCK_SEC).exec();
+        throw new HttpException('Too many wrong tries. Login is locked for 15 minutes', HttpStatus.TOO_MANY_REQUESTS);
+      }
+      throw new UnauthorizedException(`Wrong OTP. ${left} tries left`);
+    }
+    await this.redis.del(key); // a code works only once
   }
 
   async logout(sessionId: string) {
@@ -148,7 +157,10 @@ export class AuthService {
     return user;
   }
 
-  /** Students sign up just by logging in the first time. */
+  /**
+   * Students sign up just by logging in the first time. A paused student can still log in and
+   * look around (the app says why they can't order); a blocked one can't (doc 01 S-AUTH-05).
+   */
   private async findOrCreateStudent(phone: string) {
     const user = await this.prisma.user.upsert({
       where: { phone },
@@ -156,7 +168,21 @@ export class AuthService {
       create: { phone, role: 'student' },
     });
     if (user.role !== 'student') throw new ForbiddenException('Use the app for your account type');
-    if (user.status !== 'active') throw new ForbiddenException('This account is not active');
+    this.refuseBlocked(user);
     return user;
+  }
+
+  private async refuseBlockedStudent(phone: string) {
+    const user = await this.prisma.user.findUnique({ where: { phone }, select: { role: true, status: true, statusReason: true } });
+    if (user?.role === 'student') this.refuseBlocked(user);
+  }
+
+  private refuseBlocked(user: { status: string; statusReason: string | null }) {
+    if (user.status === 'active' || user.status === 'paused') return;
+    throw new ForbiddenException(
+      user.statusReason
+        ? `This account is blocked: ${user.statusReason}. Contact Momu if this is a mistake`
+        : 'This account is blocked. Contact Momu if this is a mistake',
+    );
   }
 }

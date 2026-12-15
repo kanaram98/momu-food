@@ -6,6 +6,6 @@ import { AuthService } from './auth.service';
 @Module({
   controllers: [AuthController],
   providers: [AuthService, AuthGuard],
-  exports: [AuthGuard], // other modules use the guard on their routes
+  exports: [AuthGuard, AuthService], // the guard on other routes; checkCode for account deletion
 })
 export class AuthModule {}
