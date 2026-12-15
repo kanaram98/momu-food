@@ -28,7 +28,8 @@
           "locationWhenInUsePermission": "Momu Rider uses your location only while you are Available or on a Momu order, to offer you nearby orders."
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      "expo-audio"
     ],
     "web": {
       "bundler": "metro",

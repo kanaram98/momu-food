@@ -4,7 +4,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, radius } from '@momu/tokens';
 import { api, errorText, setToken } from '../api';
 import { TEST_MODE } from '../config';
-import { Banner, Body, Button, Card, font } from '../ui';
+import { Banner, Body, Button, Card, font, Icon, shadowStrong, type IconName } from '../ui';
+
+const PERKS: [IconName, string][] = [
+  ['cash-fast', 'Daily pay to your UPI'],
+  ['navigation-variant-outline', 'Orders on your route'],
+  ['hand-okay', 'Skip any order, no penalty'],
+];
 
 /** Screen 1 (prototype Rider-Login): phone number, then the 6-digit OTP. */
 export function LoginScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
@@ -61,11 +67,24 @@ export function LoginScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
     <SafeAreaView style={st.root}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={st.inner}>
         <View style={st.brand}>
+          <View style={[st.mark, shadowStrong]}>
+            <Icon name="moped" size={40} color={colors.deepGreen} />
+          </View>
           <Text style={st.logo}>
             Momu <Text style={{ color: colors.yellow }}>Rider</Text>
           </Text>
           <Text style={st.tag}>Extra money on the same roads. Paid every day.</Text>
           <Text style={st.tagHi}>उसी रास्ते पर, ज़्यादा कमाई</Text>
+          {step === 'phone' && (
+            <View style={st.perks}>
+              {PERKS.map(([icon, text]) => (
+                <View key={text} style={st.perk}>
+                  <Icon name={icon} size={16} color={colors.yellow} />
+                  <Text style={st.perkText}>{text}</Text>
+                </View>
+              ))}
+            </View>
+          )}
         </View>
 
         <Card style={{ gap: 12 }}>
@@ -73,14 +92,17 @@ export function LoginScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
             <>
               <Text style={st.label}>Your phone number · मोबाइल नंबर</Text>
               <View style={st.phoneRow}>
-                <Text style={st.prefix}>+91</Text>
+                <View style={st.prefixBox}>
+                  <Icon name="phone" size={18} color={colors.deepGreen} />
+                  <Text style={st.prefix}>+91</Text>
+                </View>
                 <TextInput
                   value={phone}
                   onChangeText={(t) => setPhone(t.replace(/\D/g, '').slice(0, 10))}
                   keyboardType="number-pad"
                   placeholder="10-digit number"
                   placeholderTextColor="#9AA59E"
-                  style={[st.input, { flex: 1 }]}
+                  style={[st.input, { flex: 1, minWidth: 0 }]}
                   autoFocus
                   accessibilityLabel="Phone number"
                 />
@@ -94,7 +116,7 @@ export function LoginScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
                 </Banner>
               )}
               {error && <Banner tone="red">{error}</Banner>}
-              <Button label="Send OTP" onPress={sendOtp} busy={busy} disabled={phone.length !== 10} />
+              <Button label="Send OTP" icon="message-processing-outline" onPress={sendOtp} busy={busy} disabled={phone.length !== 10} />
             </>
           ) : (
             <>
@@ -119,7 +141,7 @@ export function LoginScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
               />
               {demoCode && <Banner tone="green">{`Test mode: your OTP is ${demoCode} (no SMS is sent)`}</Banner>}
               {error && <Banner tone="red">{error}</Banner>}
-              <Button label="Verify and log in" onPress={verify} busy={busy} disabled={code.length !== 6} />
+              <Button label="Verify and log in" icon="login" onPress={verify} busy={busy} disabled={code.length !== 6} />
               <Button
                 label={wait > 0 ? `Resend OTP in 0:${String(wait).padStart(2, '0')}` : 'Resend OTP'}
                 kind="ghost"
@@ -143,6 +165,11 @@ const st = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.deepGreen },
   inner: { flex: 1, padding: 20, justifyContent: 'center', gap: 20 },
   brand: { alignItems: 'center', gap: 4 },
+  mark: { width: 76, height: 76, borderRadius: 24, backgroundColor: colors.yellow, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
+  perks: { marginTop: 14, gap: 8, alignSelf: 'stretch', paddingHorizontal: 24 },
+  perk: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  perkText: { fontFamily: font.semibold, fontSize: 14, color: '#FFFFFF' },
+  prefixBox: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 4, height: 52, paddingHorizontal: 12, borderRadius: radius.md, backgroundColor: colors.greenTint },
   logo: { fontFamily: font.title, fontSize: 38, lineHeight: 46, color: '#FFFFFF' },
   tag: { fontFamily: font.semibold, fontSize: 15, color: '#FFFFFF', textAlign: 'center' },
   tagHi: { fontFamily: font.regular, fontSize: 14, color: '#D5E6DB' },

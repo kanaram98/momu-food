@@ -1,29 +1,34 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
-import type { RiderState } from '@momu/shared';
+import { RIDER_RULES, type LatLng, type RiderState } from '@momu/shared';
 import { currentLocation } from './location';
 import { sendLocation } from './queries';
 
-const EVERY_MS = 45_000; // doc 03 section 10: every 30-60 seconds while Available
-
 /**
- * While the rider is Available and the app is open, send the phone's location every
- * 45 seconds, so Momu can offer nearby orders and knows the rider is still there.
- * Never while Busy or Offline. Sending with the app closed comes in Phase R5.
+ * While the app is open, send the phone's location (doc 03 R-LOC-01):
+ * - every 45 seconds while Available, so Momu can offer nearby orders;
+ * - every 7 seconds while carrying a Momu order (also when Busy).
+ * Never while Busy or Offline with no Momu order. Sending with the app closed comes in R5.
+ * `near` is only used by test builds that pretend to be in Achrol (see location.ts).
  */
-export function usePresence(state: RiderState | undefined) {
+export function usePresence(state: RiderState | undefined, onOrder: boolean, near?: LatLng | null) {
+  const nearRef = useRef(near);
+  nearRef.current = near;
+  const sharing = state === 'available' || onOrder;
+  const everyMs = (onOrder ? RIDER_RULES.locationEverySecOnOrder : RIDER_RULES.locationEverySecAvailable) * 1000;
+
   useEffect(() => {
-    if (state !== 'available') return;
+    if (!sharing) return;
     let stopped = false;
 
     const tick = async () => {
       if (stopped || AppState.currentState !== 'active') return;
-      const r = await currentLocation();
+      const r = await currentLocation(nearRef.current);
       if (!stopped && 'fix' in r) await sendLocation(r.fix).catch(() => undefined);
     };
 
     void tick();
-    const timer = setInterval(() => void tick(), EVERY_MS);
+    const timer = setInterval(() => void tick(), everyMs);
     // Send at once when the rider comes back to the app.
     const sub = AppState.addEventListener('change', (s) => s === 'active' && void tick());
     return () => {
@@ -31,5 +36,5 @@ export function usePresence(state: RiderState | undefined) {
       clearInterval(timer);
       sub.remove();
     };
-  }, [state]);
+  }, [sharing, everyMs]);
 }

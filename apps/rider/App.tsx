@@ -4,6 +4,7 @@ import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 // One file per weight, so only the 4 fonts we use go into the app.
 import { Baloo2_700Bold } from '@expo-google-fonts/baloo-2/700Bold';
 import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
@@ -20,7 +21,7 @@ const theme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: c
 
 /** Momu Rider: Login, or the signed-in screens (Setup, Home, Profile, Help …). */
 export default function App() {
-  const [fontsLoaded] = useFonts({ Baloo2_700Bold, Inter_400Regular, Inter_600SemiBold, Inter_700Bold });
+  const [fontsLoaded] = useFonts({ Baloo2_700Bold, Inter_400Regular, Inter_600SemiBold, Inter_700Bold, ...MaterialCommunityIcons.font });
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
 
   useEffect(() => {

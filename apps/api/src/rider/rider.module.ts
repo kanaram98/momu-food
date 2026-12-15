@@ -1,12 +1,16 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
+import { OrdersModule } from '../orders/orders.module';
+import { DispatchService } from './dispatch.service';
 import { RiderController } from './rider.controller';
 import { RiderPresenceService } from './rider-presence.service';
+import { RiderDeliveryService } from './rider-delivery.service';
+import { RiderWorkService } from './rider-work.service';
 import { RiderService } from './rider.service';
 
 @Module({
-  imports: [AuthModule], // AuthGuard
+  imports: [AuthModule, OrdersModule], // AuthGuard; order status changes
   controllers: [RiderController],
-  providers: [RiderService, RiderPresenceService],
+  providers: [RiderService, RiderWorkService, RiderDeliveryService, RiderPresenceService, DispatchService],
 })
 export class RiderModule {}

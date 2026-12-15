@@ -11,3 +11,12 @@ export function rupees(paise: number): string {
 export const maskPhone = (phone: string) => `+91 ••••• •${phone.slice(-4)}`;
 
 export const firstName = (name: string | null) => (name ?? 'Rider').split(' ')[0] ?? 'Rider';
+
+/** "2:45 pm" in India time, the same on every phone. */
+export const clock = (iso: string | Date) =>
+  new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+
+/** Cash amounts exactly, paise included when there are any: ₹297.25 (the rider counts cash). */
+export function cash(paise: number): string {
+  return paise % 100 === 0 ? rupees(paise) : `${rupees(paise - (paise % 100))}.${String(Math.abs(paise % 100)).padStart(2, '0')}`;
+}

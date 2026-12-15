@@ -136,6 +136,16 @@ enum KycStatus {
   @@map("kyc_status")
 }
 
+enum OfferResponse {
+  pending
+  accepted
+  skipped
+  timeout
+  withdrawn // the order no longer needs this rider (cancelled, taken, or the rider went Busy)
+
+  @@map("offer_response")
+}
+
 // ---------- People and login (doc 05 section 4.1) ----------
 
 model User {
@@ -357,8 +367,10 @@ model Order {
   acceptedAt       DateTime?          @map("accepted_at")
   readyAt          DateTime?          @map("ready_at")
   riderAssignedAt  DateTime?          @map("rider_assigned_at")
+  riderAtShopAt    DateTime?          @map("rider_at_shop_at") // rider tapped "Arrived at shop" (within 200 m)
   pickedAt         DateTime?          @map("picked_at")
   arrivedAt        DateTime?          @map("arrived_at") // rider reached the drop point
+  unreachableAt    DateTime?          @map("unreachable_at") // "Can't reach student": the 10-minute wait started
   deliveredAt      DateTime?          @map("delivered_at")
   closedAt         DateTime?          @map("closed_at") // set on any final state
   cancelledBy      ActorType?         @map("cancelled_by")
@@ -367,6 +379,8 @@ model Order {
   updatedAt        DateTime           @updatedAt @map("updated_at")
   items            OrderItem[]
   events           OrderEvent[]
+  offers           DispatchOffer[]
+  deliveryCheck    DeliveryCheck?
 
   @@unique([studentId, idempotencyKey])
   @@index([shopId, status])
@@ -414,27 +428,88 @@ model OrderEvent {
 // Rider details. Added by Momu (admin) after checking documents; riders never sign up.
 // Cash held is not a column: it will be the balance of the rider's ledger (Phase R4).
 model Rider {
-  userId         String     @id @map("user_id") @db.Uuid
-  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  code           String     @unique // short name shown to shops and admin, e.g. R-07
-  state          RiderState @default(offline)
-  paused         Boolean    @default(false) // set by overdue dues or by the admin
-  pauseReason    String?    @map("pause_reason")
-  bikeNo         String     @map("bike_no") // e.g. RJ14 AB 1234
-  dlNo           String     @map("dl_no") // driving licence number
-  aadhaarLast4   String?    @map("aadhaar_last4") // only the last 4 digits are kept
-  kycStatus      KycStatus  @default(pending) @map("kyc_status") // must be verified before going Available
-  upiId          String     @map("upi_id") // for daily payouts
-  emergencyPhone String     @map("emergency_phone")
-  cashLimitPaise Int        @default(200000) @map("cash_limit_paise") // ₹2,000 (doc 03)
-  trustScore     Int        @default(100) @map("trust_score") // 0-200
-  lastLat        Float?     @map("last_lat") // last known position
-  lastLng        Float?     @map("last_lng")
-  lastSeenAt     DateTime?  @map("last_seen_at")
-  createdAt      DateTime   @default(now()) @map("created_at")
-  updatedAt      DateTime   @updatedAt @map("updated_at")
+  userId         String          @id @map("user_id") @db.Uuid
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  code           String          @unique // short name shown to shops and admin, e.g. R-07
+  state          RiderState      @default(offline)
+  paused         Boolean         @default(false) // set by overdue dues or by the admin
+  pauseReason    String?         @map("pause_reason")
+  bikeNo         String          @map("bike_no") // e.g. RJ14 AB 1234
+  dlNo           String          @map("dl_no") // driving licence number
+  aadhaarLast4   String?         @map("aadhaar_last4") // only the last 4 digits are kept
+  kycStatus      KycStatus       @default(pending) @map("kyc_status") // must be verified before going Available
+  upiId          String          @map("upi_id") // for daily payouts
+  emergencyPhone String          @map("emergency_phone")
+  cashLimitPaise Int             @default(200000) @map("cash_limit_paise") // ₹2,000 (doc 03)
+  trustScore     Int             @default(100) @map("trust_score") // 0-200
+  lastLat        Float?          @map("last_lat") // last known position
+  lastLng        Float?          @map("last_lng")
+  lastSeenAt     DateTime?       @map("last_seen_at")
+  headingAreaId  String?         @map("heading_area_id") @db.Uuid // "Heading to" (doc 03 R-HEAD-01)
+  headingArea    Area?           @relation(fields: [headingAreaId], references: [id], onDelete: SetNull)
+  headingSetAt   DateTime?       @map("heading_set_at") // cleared after 60 minutes [Proposal]
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
   orders         Order[]
+  offers         DispatchOffer[]
 
   @@index([state, paused])
   @@map("riders")
+}
+
+/// Named parts of the delivery area, e.g. "Amity side", used for "Heading to" and the
+/// "On your route" badge (doc 05 areas). Plain map points for now; the admin sets them.
+model Area {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique
+  lat       Float // centre of the area
+  lng       Float
+  radiusM   Int      @default(1000) @map("radius_m")
+  sort      Int      @default(0)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  riders    Rider[]
+
+  @@map("areas")
+}
+
+/// Every time a rider is offered an order (doc 05 dispatch_offers). Only one pending offer
+/// per order and per rider: two partial unique indexes in the migration make sure of it.
+model DispatchOffer {
+  id          String        @id @default(uuid()) @db.Uuid
+  orderId     String        @map("order_id") @db.Uuid
+  order       Order         @relation(fields: [orderId], references: [id])
+  riderId     String        @map("rider_id") @db.Uuid
+  rider       Rider         @relation(fields: [riderId], references: [userId], onDelete: Cascade)
+  offeredAt   DateTime      @default(now()) @map("offered_at")
+  expiresAt   DateTime      @map("expires_at") // 30 seconds after offeredAt
+  response    OfferResponse @default(pending)
+  respondedAt DateTime?     @map("responded_at")
+  score       Int // dispatch score, kept for review
+  routeMatch  Boolean       @default(false) @map("route_match") // "On your route"
+  batched     Boolean       @default(false) // second order on the same trip (Phase R5)
+  payPaise    Int           @map("pay_paise") // the pay shown in the offer
+  riderMeters Int           @map("rider_meters") // rider to shop when offered
+
+  @@index([orderId])
+  @@index([riderId, response])
+  @@index([response, expiresAt])
+  @@map("dispatch_offers")
+}
+
+/// Delivery proof, one row per order (doc 05 delivery_checks): wrong code tries and where
+/// the rider was when the order was delivered.
+model DeliveryCheck {
+  orderId   String   @id @map("order_id") @db.Uuid
+  order     Order    @relation(fields: [orderId], references: [id])
+  otpOk     Boolean  @default(false) @map("otp_ok")
+  otpTries  Int      @default(0) @map("otp_tries") // wrong codes; 5 = "Call Momu"
+  riderLat  Float?   @map("rider_lat") // where the rider was at delivery
+  riderLng  Float?   @map("rider_lng")
+  distanceM Int?     @map("distance_m") // from the drop pin
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("delivery_checks")
 }

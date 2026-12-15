@@ -268,3 +268,89 @@ Authorization: Bearer {{rider}}
 Content-Type: application/json
 
 { "kind": "problem", "note": "TEST: shop closed", "location": { "lat": 27.1772, "lng": 75.9562 } }
+
+### Offers (R2): go Available, then have a shop accept an order. Within a few seconds the
+### nearest free rider (or one heading that way) gets a 30-second offer here.
+GET {{api}}/rider/work
+Authorization: Bearer {{rider}}
+
+### Accept the offer (paste its id from /rider/work)
+POST {{api}}/rider/offers/paste-offer-id/accept
+Authorization: Bearer {{rider}}
+
+### Skip the offer (no penalty; the order goes to the next rider)
+POST {{api}}/rider/offers/paste-offer-id/skip
+Authorization: Bearer {{rider}}
+
+### "Heading to" choices
+GET {{api}}/rider/areas
+Authorization: Bearer {{rider}}
+
+### Set "Heading to" (null clears it; it clears itself after 60 minutes)
+PATCH {{api}}/rider/heading
+Authorization: Bearer {{rider}}
+Content-Type: application/json
+
+{ "areaId": null }
+
+### ---------- Delivery steps (R3). Each returns /rider/work. Paste the order id from /rider/work. ----------
+
+### 1. Arrived at shop (GPS within 200 m of the shop)
+POST {{api}}/rider/orders/paste-order-id/arrived-shop
+Authorization: Bearer {{rider}}
+Content-Type: application/json
+
+{ "location": { "lat": 27.1781, "lng": 75.9549 } }
+
+### 2. Picked up (only after the shop marked Ready)
+POST {{api}}/rider/orders/paste-order-id/picked-up
+Authorization: Bearer {{rider}}
+Content-Type: application/json
+
+{ "itemsChecked": true }
+
+### 3. Arrived at the pin (GPS within 200 m of the student's pin)
+POST {{api}}/rider/orders/paste-order-id/arrived
+Authorization: Bearer {{rider}}
+Content-Type: application/json
+
+{ "location": { "lat": 27.1752, "lng": 75.9601 } }
+
+### 4. Delivered: the student's 4-digit code (test-order prints it); cash orders need cashCollected
+POST {{api}}/rider/orders/paste-order-id/deliver
+Authorization: Bearer {{rider}}
+Content-Type: application/json
+
+{ "code": "1234", "cashCollected": true, "location": { "lat": 27.1752, "lng": 75.9601 } }
+
+### Call shop / student (logged; the student's number only after pick up)
+POST {{api}}/rider/orders/paste-order-id/call
+Authorization: Bearer {{rider}}
+Content-Type: application/json
+
+{ "to": "shop" }
+
+### Can't reach the student: starts the 10-minute wait
+POST {{api}}/rider/orders/paste-order-id/unreachable
+Authorization: Bearer {{rider}}
+
+### Mark Undelivered (after 10 minutes and at least 2 calls to the student)
+POST {{api}}/rider/orders/paste-order-id/undelivered
+Authorization: Bearer {{rider}}
+Content-Type: application/json
+
+{ "location": { "lat": 27.1752, "lng": 75.9601 } }
+
+### Give the order back before pick up: bike_problem | emergency | other (+ note)
+POST {{api}}/rider/orders/paste-order-id/cancel
+Authorization: Bearer {{rider}}
+Content-Type: application/json
+
+{ "reason": "bike_problem" }
+
+### Problem at the shop: shop_closed | food_late | wrong_packet | other
+POST {{api}}/rider/orders/paste-order-id/problem
+Authorization: Bearer {{rider}}
+Content-Type: application/json
+
+{ "kind": "food_late", "note": "TEST: waited 20 minutes" }
