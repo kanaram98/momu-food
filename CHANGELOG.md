@@ -22,6 +22,18 @@ What was merged into `main` and what was deployed to the free Render test site. 
 
 ## Merged pull requests
 
+### 15 Dec 2026
+
+| PR | By | What |
+|---|---|---|
+| #24 | Vimleshkumari | Student app: sample food photos (free-licence, from Wikimedia Commons; credits in `apps/student/public/food/CREDITS.txt`) instead of the drawn pictures, and a floating Menu button on the shop page that jumps to a menu section. |
+| #23 | kanaram98 | Shop app: orders list and order panel side by side on computers when no order is chosen. |
+| #22 | kanaram98 | Student app: Violet + Mango theme, item options, live order extras, account tools, installable app. |
+| #21 | kanaram98 | Shop app features and the Violet + Mango theme, with the API for both apps (item options, opening hours, push alerts). |
+| #20 | kanaram98 | Shop app redesign: side menu, orders list and order side by side. |
+| #19 | kanaram98 | Student app redesign: food cards, food circles, ADD buttons, order tracker. |
+| #18 | kanaram98 | Change log, project stage, and a deploy branch for the student app. |
+
 ### 14 Dec 2026
 
 | PR | By | What |
