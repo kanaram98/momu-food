@@ -44,6 +44,7 @@ import { CurrentUser, Roles } from '../auth/decorators';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { PartnerAccessService } from './partner-access.service';
 import { PartnerOrdersService } from './partner-orders.service';
+import { PartnerSalesService } from './partner-sales.service';
 import { PartnerShopService } from './partner-shop.service';
 import { PartnerStaffService } from './partner-staff.service';
 
@@ -61,6 +62,7 @@ export class PartnerController {
     private readonly shop: PartnerShopService,
     private readonly orders: PartnerOrdersService,
     private readonly staff: PartnerStaffService,
+    private readonly salesService: PartnerSalesService,
   ) {}
 
   // ---------- My shop ----------
@@ -87,6 +89,14 @@ export class PartnerController {
   async reportProblem(@CurrentUser() user: AuthUser, @Body(new ZodValidationPipe(problemReportSchema)) body: { text: string }) {
     const a = await this.access.forUser(user.id);
     return this.shop.reportProblem(a.shopId, user.id, body.text);
+  }
+
+  // ---------- Sales (owner only) ----------
+
+  @Get('sales') // GET /v1/partner/sales: today, this week day by day, this month (no commission yet)
+  async sales(@CurrentUser() user: AuthUser) {
+    const a = await this.access.ownerOnly(user.id);
+    return this.salesService.sales(a.shopId);
   }
 
   // ---------- Staff (owner only) ----------

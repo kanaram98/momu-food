@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { indiaDate, indiaDates, startOfIndiaDay, startOfIndiaWeek } from './india-time';
+import { indiaDate, indiaDates, startOfIndiaDay, startOfIndiaMonth, startOfIndiaWeek } from './india-time';
 
 describe('India days and weeks', () => {
   it('starts the day at midnight India time', () => {
@@ -36,5 +36,11 @@ describe('India days and weeks', () => {
       '2026-12-14',
       '2026-12-15',
     ]);
+  });
+
+  it('starts the month on the 1st in India time', () => {
+    // 1 Jan 2027, 02:00 in India is still 31 Dec in UTC
+    expect(startOfIndiaMonth(new Date('2026-12-31T20:30:00Z')).toISOString()).toBe('2026-12-31T18:30:00.000Z');
+    expect(startOfIndiaMonth(new Date('2026-12-16T10:00:00Z')).toISOString()).toBe('2026-11-30T18:30:00.000Z');
   });
 });
