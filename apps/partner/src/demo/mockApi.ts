@@ -19,13 +19,15 @@ import {
   removeItemsSchema,
   shopProfileSchema,
   shopStatusSchema,
+  SHOP_STAFF_LIMIT,
+  staffAddSchema,
   stockSchema,
   SHOP_ACTIVE_STATUSES,
   type OrderStatus,
 } from '@momu/shared';
 import type { ZodType } from 'zod';
 import { ApiError, type ApiOptions } from '../api';
-import type { MenuCategory, MenuItem, OptionGroup, ShopMe, ShopOrder } from '../types';
+import type { MenuCategory, MenuItem, OptionGroup, ShopMe, ShopOrder, StaffList } from '../types';
 
 const MIN = 60_000;
 const id = () => crypto.randomUUID();
@@ -40,7 +42,8 @@ type Order = ShopOrder & { shopId: string };
 const shops: Shop[] = [];
 const menus = new Map<string, MenuCategory[]>(); // shopId -> categories
 const orders: Order[] = [];
-const users = new Map<string, { shopId: string; role: 'owner' | 'staff' }>(); // phone -> link
+const users = new Map<string, { shopId: string; role: 'owner' | 'staff'; id: string; name: string; addedAt: string }>(); // phone -> link
+const link = (shopId: string, role: 'owner' | 'staff', name: string) => ({ shopId, role, id: id(), name, addedAt: iso(Date.now() - 20 * 24 * 60 * MIN) });
 const sessions = new Map<string, string>(); // token -> phone
 const otps = new Map<string, string>(); // phone -> code
 let orderNo = 40;
@@ -100,16 +103,16 @@ const chai = addShop('Shree Chai Point', 'Shop no 143, opposite UCO bank Achrol'
   Sandwiches: [['Corn sandwich', 80, true, false], ['Paneer sandwich', 120]],
   Drinks: [['Cold coffee', 80]],
 });
-users.set('+919000000011', { shopId: annapurna.id, role: 'owner' });
-users.set('+919000000012', { shopId: annapurna.id, role: 'staff' });
+users.set('+919000000011', link(annapurna.id, 'owner', 'Ramesh (sample)'));
+users.set('+919000000012', link(annapurna.id, 'staff', 'Suresh (sample)'));
 const momo = addShop('Raghu Momo Point (Direct from home)', 'Shop 9895, opposite UCO bank, Achrol', {
   'Veg momos': [['Veg steamed momos', 60], ['Veg fried momos', 70], ['Paneer steamed momos', 80], ['Veg kurkure momos', 90], ['Veg tandoori momos', 110]],
   'Non-veg momos': [['Chicken steamed momos', 90, false], ['Chicken fried momos', 100, false], ['Chicken kurkure momos', 120, false], ['Chicken tandoori momos', 140, false], ['Chicken cheese momos', 130, false, false]],
   'Darjeeling special': [['Darjeeling veg jhol momos', 90], ['Darjeeling chicken jhol momos', 120, false], ['Veg kothey momos', 90], ['Chilli paneer momos', 110], ['Chilli chicken momos', 130, false]],
   Extras: [['Veg thukpa', 90], ['Clear veg soup', 40], ['Extra red chutney', 10], ['Extra mayo dip', 15], ['Cold drink (250 ml)', 25]],
 });
-users.set('+919000000021', { shopId: chai.id, role: 'owner' });
-users.set('+919000000022', { shopId: momo.id, role: 'owner' });
+users.set('+919000000021', link(chai.id, 'owner', 'Mohan (sample)'));
+users.set('+919000000022', link(momo.id, 'owner', 'Raghu (sample)'));
 
 const STUDENTS = ['Rohit', 'Priya', 'Aman', 'Sneha', 'Karan', 'Neha', 'Vikas', 'Anjali'];
 const NOTES = [null, null, 'Less spicy please', 'No onion in one roll', 'Extra chutney'];
@@ -251,11 +254,11 @@ export async function mockApi(path: string, options: ApiOptions, token: string |
   // --- Everything else needs a login
   const phone = token ? sessions.get(token) : undefined;
   if (!phone) throw new ApiError(401, 'Please log in');
-  const link = users.get(phone)!;
-  const shop = shops.find((s) => s.id === link.shopId)!;
+  const me = users.get(phone)!;
+  const shop = shops.find((s) => s.id === me.shopId)!;
   const menu = menus.get(shop.id)!;
   const ownerOnly = () => {
-    if (link.role !== 'owner') throw new ApiError(403, 'Only the shop owner can do this');
+    if (me.role !== 'owner') throw new ApiError(403, 'Only the shop owner can do this');
   };
   const findItem = (itemId: string) => {
     const it = menu.flatMap((c) => c.items).find((i) => i.id === itemId);
@@ -277,7 +280,7 @@ export async function mockApi(path: string, options: ApiOptions, token: string |
     if (!shop.isOpen) throw new ApiError(409, `${shop.name} is closed right now`);
     return view(makeOrder(shop.id, Date.now()));
   }
-  if (r === 'GET /partner/me') return clone(shopView(shop, link.role));
+  if (r === 'GET /partner/me') return clone(shopView(shop, me.role));
 
   if (r === 'PATCH /partner/shop/status') {
     const input = check(shopStatusSchema, body);
@@ -287,13 +290,44 @@ export async function mockApi(path: string, options: ApiOptions, token: string |
       shop.busyExtraMin = input.busyExtraMin;
       shop.busyUntil = input.busyExtraMin === 0 ? null : Date.now() + input.busyForMin! * MIN;
     }
-    return clone(shopView(shop, link.role));
+    return clone(shopView(shop, me.role));
   }
 
   if (r === 'PATCH /partner/shop/profile') {
     ownerOnly();
     Object.assign(shop, check(shopProfileSchema, body));
-    return clone(shopView(shop, link.role));
+    return clone(shopView(shop, me.role));
+  }
+  // --- Staff (owner only), like PartnerStaffService
+  const staffList = (): StaffList => {
+    const people = [...users.entries()]
+      .filter(([, u]) => u.shopId === shop.id)
+      .map(([p, u]) => ({ id: u.id, name: u.name, phone: p, role: u.role, addedAt: u.addedAt, isMe: p === phone }))
+      .sort((a, b) => (a.role === b.role ? a.addedAt.localeCompare(b.addedAt) : a.role === 'owner' ? -1 : 1));
+    return { people, staffCount: people.filter((p) => p.role === 'staff').length, staffLimit: SHOP_STAFF_LIMIT };
+  };
+  if (r === 'GET /partner/staff') {
+    ownerOnly();
+    return staffList();
+  }
+  if (r === 'POST /partner/staff') {
+    ownerOnly();
+    const input = check(staffAddSchema, body);
+    if (staffList().staffCount >= SHOP_STAFF_LIMIT) throw new ApiError(409, `A shop can have at most ${SHOP_STAFF_LIMIT} staff phones. Remove one first`);
+    const known = users.get(input.phone);
+    if (known?.shopId === shop.id) throw new ApiError(409, 'This number is already in your shop');
+    if (known) throw new ApiError(409, 'This number already works for another shop');
+    users.set(input.phone, { shopId: shop.id, role: 'staff', id: id(), name: input.name, addedAt: iso(Date.now()) });
+    return staffList();
+  }
+  if ((m = r.match(/^DELETE \/partner\/staff\/([\w-]+)$/))) {
+    ownerOnly();
+    const found = [...users.entries()].find(([, u]) => u.id === m![1] && u.shopId === shop.id);
+    if (!found) throw new ApiError(404, 'This person is not in your shop');
+    if (found[1].role === 'owner') throw new ApiError(409, 'The owner cannot be removed. Call Momu to change the owner');
+    users.delete(found[0]);
+    for (const [t, p] of sessions) if (p === found[0]) sessions.delete(t);
+    return staffList();
   }
   if (r === 'POST /partner/problems') {
     check(problemReportSchema, body);
@@ -402,7 +436,7 @@ export async function mockApi(path: string, options: ApiOptions, token: string |
   if ((m = r.match(/^POST \/partner\/orders\/([\w-]+)\/accept$/))) {
     const o = findOrder(m[1]!);
     const { prepMin } = check(acceptOrderSchema, body);
-    move(o, 'accepted', { prepMin, acceptedAt: iso(Date.now()), acceptedBy: link.role === 'owner' ? 'Ramesh' : 'Suresh' });
+    move(o, 'accepted', { prepMin, acceptedAt: iso(Date.now()), acceptedBy: me.role === 'owner' ? 'Ramesh' : 'Suresh' });
     return clone(view(o));
   }
   if ((m = r.match(/^POST \/partner\/orders\/([\w-]+)\/reject$/))) {

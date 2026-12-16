@@ -123,3 +123,19 @@ export interface HistoryFilter {
   from?: string;
   to?: string;
 }
+
+/** Shop-Staff screen (owner only): the owner first, then up to 5 staff phones. */
+export interface StaffPerson {
+  id: string;
+  name: string | null;
+  phone: string;
+  role: 'owner' | 'staff';
+  addedAt: string;
+  isMe: boolean;
+}
+
+export interface StaffList {
+  people: StaffPerson[];
+  staffCount: number;
+  staffLimit: number;
+}

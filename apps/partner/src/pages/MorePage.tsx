@@ -65,6 +65,18 @@ export function MorePage() {
           </span>
           <Icon name="right" />
         </Link>
+        {s.staffRole === 'owner' && (
+          <Link to="/staff" className="item-row link-row">
+            <span className="set-icon">
+              <Icon name="users" />
+            </span>
+            <span className="grow">
+              <strong className="block">Staff</strong>
+              <span className="small muted">Add or remove the phones of people who take orders</span>
+            </span>
+            <Icon name="right" />
+          </Link>
+        )}
         <Link to="/setup" className="item-row link-row">
           <span className="set-icon">
             <Icon name="bell" />

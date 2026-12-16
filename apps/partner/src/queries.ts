@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './api';
-import type { ItemOptionsInput, ItemUpdateInput, ShopProfileInput } from '@momu/shared';
-import type { HistoryFilter, MenuCategory, ShopMe, ShopOrder } from './types';
+import type { ItemOptionsInput, ItemUpdateInput, ShopProfileInput, StaffAddInput } from '@momu/shared';
+import type { HistoryFilter, MenuCategory, ShopMe, ShopOrder, StaffList } from './types';
 
 /** All API reads and writes of the shop app, in one place. */
 
@@ -78,6 +78,15 @@ export const useUpdateProfile = () =>
 
 export const useReportProblem = () =>
   useWrite((text: string) => api('/partner/problems', { method: 'POST', body: { text } }), []);
+
+/** Shop-Staff (owner only). */
+export const useStaff = () => useQuery({ queryKey: ['staff'], queryFn: () => api<StaffList>('/partner/staff') });
+
+export const useAddStaff = () =>
+  useWrite((body: StaffAddInput) => api<StaffList>('/partner/staff', { method: 'POST', body }), [['staff']]);
+
+export const useRemoveStaff = () =>
+  useWrite((id: string) => api<StaffList>(`/partner/staff/${id}`, { method: 'DELETE' }), [['staff']]);
 
 export const useRemoveItem = () =>
   useWrite((id: string) => api(`/partner/items/${id}`, { method: 'DELETE' }), [['menu']]);
