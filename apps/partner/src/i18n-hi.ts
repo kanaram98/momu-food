@@ -247,6 +247,171 @@ export const HI: Record<string, string> = {
   'Half / Full': 'हाफ़ / फ़ुल',
   'Add-ons': 'ऐड-ऑन',
 
+  // ---------- Shop status ----------
+  'Students can order from you now.': 'छात्र अभी आपसे ऑर्डर कर सकते हैं।',
+  'Students see your shop greyed out.': 'छात्रों को आपकी दुकान बंद दिखती है।',
+  'Busy mode': 'व्यस्त मोड',
+  'Students see a longer delivery time. Use it instead of rejecting orders.':
+    'छात्रों को डिलीवरी का समय ज़्यादा दिखता है। ऑर्डर मना करने की जगह इसे चालू करें।',
+  'Busy: +{n} min until {time}': 'व्यस्त: {time} तक +{n} मिनट',
+  'Busy mode is off.': 'व्यस्त मोड बंद है।',
+  'Add to cooking time': 'बनाने के समय में जोड़ें',
+  Off: 'बंद',
+  '+{n} min': '+{n} मिनट',
+  'For how long (from now)': 'कितनी देर के लिए (अभी से)',
+  '1 hour': '1 घंटा',
+  '{n} hours': '{n} घंटे',
+  'When this many are open, new orders wait until you finish one.':
+    'इतने ऑर्डर खुले होने पर, नए ऑर्डर तब तक रुकेंगे जब तक आप एक पूरा न कर लें।',
+  Fewer: 'कम',
+
+  // ---------- Shop profile ----------
+  'Only the owner can change these.': 'इन्हें सिर्फ़ मालिक बदल सकता है।',
+  'Students see when you open. The shop closes by itself at closing time; you can’t open outside these hours.':
+    'छात्रों को दिखता है कि आप कब खुलते हैं। बंद होने के समय दुकान अपने आप बंद हो जाती है; इस समय के बाहर दुकान नहीं खोल सकते।',
+  'Fixed opening hours': 'तय खुलने का समय',
+  'Opens at': 'खुलने का समय',
+  'Closes at': 'बंद होने का समय',
+  'No fixed hours: you open and close with the switch.':
+    'कोई तय समय नहीं: आप बटन से दुकान खोलते और बंद करते हैं।',
+  '{open} to {close}': '{open} से {close} तक',
+  ' (past midnight)': ' (आधी रात के बाद)',
+  'Used for the delivery time students see, and chosen first when you accept.':
+    'छात्रों को दिखने वाले डिलीवरी समय में जुड़ता है, और ऑर्डर मंज़ूर करते समय पहले से चुना रहता है।',
+  'Set by Momu': 'Momu ने तय किया',
+  'Momu commission on food, + 18% GST': 'खाने पर Momu का कमीशन, + 18% GST',
+  'Shop phone': 'दुकान का फ़ोन',
+  'To change these, send a report from Help.': 'इन्हें बदलने के लिए मदद से रिपोर्ट भेजें।',
+  'Save changes': 'बदलाव सेव करें',
+  Saved: 'सेव हो गया',
+
+  // ---------- Set up this device ----------
+  'Turn on the order sound': 'ऑर्डर की आवाज़ चालू करें',
+  'A new order rings again and again until someone accepts or rejects it. Turn the phone volume up.':
+    'नया ऑर्डर तब तक बार-बार बजता है जब तक कोई उसे मंज़ूर या मना न करे। फ़ोन की आवाज़ तेज़ रखें।',
+  'Test sound': 'आवाज़ जाँचें',
+  'Allow notifications': 'नोटिफ़िकेशन चालू करें',
+  'So you hear about orders while another app is open.':
+    'ताकि दूसरा ऐप खुला होने पर भी ऑर्डर की ख़बर मिले।',
+  Allow: 'चालू करें',
+  'Blocked: allow it in the browser settings': 'बंद है: ब्राउज़र की सेटिंग में जाकर चालू करें',
+  'Not on this browser': 'इस ब्राउज़र में नहीं',
+  'Keep the screen on': 'स्क्रीन चालू रखें',
+  'The screen does not go dark while the app is open at the counter.':
+    'काउंटर पर ऐप खुला होने पर स्क्रीन बंद नहीं होगी।',
+  'Turn off battery saver for the browser': 'ब्राउज़र के लिए बैटरी सेवर बंद करें',
+  'Android: Settings › Apps › Chrome › Battery › Unrestricted. Keep the phone on the charger during shop hours.':
+    'Android: Settings › Apps › Chrome › Battery › Unrestricted। दुकान के समय फ़ोन चार्जर पर लगा रखें।',
+  'Add Momu Partner to the home screen': 'Momu Partner को होम स्क्रीन पर जोड़ें',
+  'Chrome menu ⋮ › Add to Home screen (iPhone: Share › Add to Home Screen). It opens like an app.':
+    'Chrome मेन्यू ⋮ › Add to Home screen (iPhone: Share › Add to Home Screen)। यह ऐप की तरह खुलेगा।',
+  '{done} of {total} done': '{total} में से {done} हो गए',
+  'Do this once on every phone or computer that takes orders.':
+    'ऑर्डर लेने वाले हर फ़ोन या कंप्यूटर पर यह एक बार करें।',
+  Done: 'हो गया',
+  'Mark done': 'हो गया दबाएँ',
+  'New order': 'नया ऑर्डर',
+  '{no}: open Momu Partner to accept': '{no}: मंज़ूर करने के लिए Momu Partner खोलें',
+
+  // ---------- Help ----------
+  'Common questions': 'आम सवाल',
+  'An order came but I can’t make it': 'ऑर्डर आया पर मैं बना नहीं सकता',
+  'Tap Reject and choose the reason. The student pays nothing. Too many rejects lower your shop’s place in the list.':
+    'मना करें दबाएँ और वजह चुनें। छात्र को कुछ नहीं देना पड़ता। बहुत ज़्यादा मना करने से लिस्ट में आपकी दुकान नीचे चली जाती है।',
+  'One item ran out after I accepted': 'मंज़ूर करने के बाद एक आइटम ख़त्म हो गया',
+  'Open the order and tap “Item out of stock”. Pick the item. The student has 3 minutes to say OK or cancel.':
+    'ऑर्डर खोलें और “आइटम ख़त्म” दबाएँ। आइटम चुनें। छात्र के पास हाँ कहने या रद्द करने के लिए 3 मिनट होते हैं।',
+  'The food will be late': 'खाना देर से बनेगा',
+  'Tap “Need 10 more min” on the order (once per order). The student is told.':
+    'ऑर्डर पर “10 मिनट और चाहिए” दबाएँ (हर ऑर्डर पर एक बार)। छात्र को बता दिया जाता है।',
+  'The rider took the food but the app still says Ready':
+    'राइडर खाना ले गया पर ऐप में अब भी तैयार दिख रहा है',
+  'Tap “Rider took the order” so the student sees the food is on the way.':
+    '“राइडर ऑर्डर ले गया” दबाएँ ताकि छात्र को दिखे कि खाना रास्ते में है।',
+  'I didn’t hear the new order': 'मुझे नए ऑर्डर की आवाज़ नहीं सुनाई दी',
+  'Go to More › Set up this device. Test the sound, allow notifications and keep the screen on.':
+    'और › यह डिवाइस सेट करें में जाएँ। आवाज़ जाँचें, नोटिफ़िकेशन चालू करें और स्क्रीन चालू रखें।',
+  'How do I stop orders for a while?': 'कुछ देर के लिए ऑर्डर कैसे रोकें?',
+  'Use the Open / Closed switch, or Busy mode on the Shop status screen to add time instead.':
+    'खुली / बंद बटन इस्तेमाल करें, या दुकान की स्थिति में व्यस्त मोड से समय बढ़ाएँ।',
+  'Report a problem': 'समस्या बताएँ',
+  'Tell Momu what went wrong: an order, a payment, the app. We read every report.':
+    'Momu को बताएँ क्या गड़बड़ हुई: कोई ऑर्डर, पैसे, या ऐप। हम हर रिपोर्ट पढ़ते हैं।',
+  'e.g. Order MF-261215-004: the rider did not come for 30 minutes':
+    'जैसे ऑर्डर MF-261215-004: राइडर 30 मिनट तक नहीं आया',
+  'Send report': 'रिपोर्ट भेजें',
+  'Thank you. Momu will look into it.': 'धन्यवाद। Momu इसे देखेगा।',
+  'Talk to Momu': 'Momu से बात करें',
+  'Call {phone}': '{phone} पर कॉल करें',
+  'The support phone number will be added here before launch. Until then, send a report.':
+    'शुरू होने से पहले यहाँ मदद का फ़ोन नंबर जुड़ जाएगा। तब तक रिपोर्ट भेजें।',
+
+  // ---------- Staff ----------
+  'Only the owner can see and change staff.': 'स्टाफ सिर्फ़ मालिक देख और बदल सकता है।',
+  '{n} of {max} staff phones used.': '{max} में से {n} स्टाफ फ़ोन जुड़े हैं।',
+  'You have {n} staff phones, the most a shop can have. Remove one to add someone new.':
+    'आपके {n} स्टाफ फ़ोन हैं, एक दुकान में इससे ज़्यादा नहीं हो सकते। नया जोड़ने के लिए पहले एक हटाएँ।',
+  'What staff can do': 'स्टाफ क्या कर सकता है',
+  'Get the new-order alert': 'नए ऑर्डर की घंटी सुन सकता है',
+  'Accept, reject and mark orders ready': 'ऑर्डर मंज़ूर, मना और तैयार कर सकता है',
+  'Switch items in or out of stock': 'आइटम स्टॉक में या ख़त्म कर सकता है',
+  'Use Busy mode': 'व्यस्त मोड चला सकता है',
+  'Only you, the owner, can': 'सिर्फ़ आप, मालिक, कर सकते हैं',
+  'Change the menu and prices': 'मेन्यू और दाम बदलना',
+  'Change opening hours': 'खुलने का समय बदलना',
+  'See earnings': 'कमाई देखना',
+  'Add or remove staff': 'स्टाफ जोड़ना या हटाना',
+  'No name': 'कोई नाम नहीं',
+  '(you)': '(आप)',
+  ' · added {date}': ' · {date} को जोड़ा',
+  Keep: 'रहने दें',
+  'Removing…': 'हटा रहे हैं…',
+  Remove: 'हटाएँ',
+  'Check the phone and name': 'फ़ोन और नाम जाँचें',
+  'Add staff': 'स्टाफ जोड़ें',
+  'They log in to Momu Partner with this number and an OTP. No password needed.':
+    'वे इसी नंबर और OTP से Momu Partner में लॉग इन करेंगे। पासवर्ड की ज़रूरत नहीं।',
+  'Mobile number': 'मोबाइल नंबर',
+  Name: 'नाम',
+  'e.g. Sita': 'जैसे सीता',
+  'Adding…': 'जोड़ रहे हैं…',
+  '{name} can now log in with {phone}.': '{name} अब {phone} से लॉग इन कर सकते हैं।',
+
+  // ---------- Earnings ----------
+  'Only the owner can see earnings.': 'कमाई सिर्फ़ मालिक देख सकता है।',
+  '{n} said no': '{n} मना किए',
+  '{n} missed': '{n} छूटे',
+  '1 order': '1 ऑर्डर',
+  '{n} orders': '{n} ऑर्डर',
+  'Your share today': 'आज आपका हिस्सा',
+  '{orders} · sold {sold} · Momu {rate} {commission} + GST {gst}':
+    '{orders} · बिक्री {sold} · Momu {rate} {commission} + GST {gst}',
+  'Your share this month · {orders}': 'इस महीने आपका हिस्सा · {orders}',
+  'Not taken this week': 'इस हफ़्ते नहीं लिए',
+  'Momu takes {rate} of the food price, plus 18% GST on that. Packaging is all yours. Payouts and statements will show here soon.':
+    'Momu खाने के दाम का {rate} लेता है, उस पर 18% GST। पैकिंग का पूरा पैसा आपका। भुगतान और स्टेटमेंट जल्द यहाँ दिखेंगे।',
+  'Today’s orders': 'आज के ऑर्डर',
+  'No order picked up yet today.': 'आज अभी तक कोई ऑर्डर नहीं गया।',
+  'Picked up {time}': '{time} बजे राइडर ले गया',
+  ' · not delivered': ' · नहीं पहुँचा',
+  'Food {food}': 'खाना {food}',
+  ' + packaging {amount}': ' + पैकिंग {amount}',
+  ' − Momu {commission} − GST {gst}': ' − Momu {commission} − GST {gst}',
+  'Your share this week': 'इस हफ़्ते आपका हिस्सा',
+  Mon: 'सोम',
+  Tue: 'मंगल',
+  Wed: 'बुध',
+  Thu: 'गुरु',
+  Fri: 'शुक्र',
+  Sat: 'शनि',
+  Sun: 'रवि',
+  '{day}: not yet': '{day}: अभी नहीं',
+  '{orders} since Monday {date} · sold {sold} · Momu {paid} with GST':
+    'सोमवार {date} से {orders} · बिक्री {sold} · Momu {paid} GST के साथ',
+  'You kept about {amount} more this month': 'इस महीने आपने लगभग {amount} ज़्यादा बचाए',
+  'You paid Momu {paid} (with GST) on {orders}. On other delivery apps the same orders would cost about {other}. Estimate, at about 25% + GST.':
+    'आपने {orders} पर Momu को {paid} (GST के साथ) दिए। दूसरे डिलीवरी ऐप पर इन्हीं ऑर्डर का लगभग {other} लगता। यह अंदाज़ा है, लगभग 25% + GST पर।',
+
   // ---------- Messages from the server (most common) ----------
   'Something went wrong': 'कुछ गड़बड़ हो गई',
   'Please log in': 'कृपया लॉग इन करें',
@@ -257,4 +422,16 @@ export const HI: Record<string, string> = {
   'Too many wrong tries. Try again later': 'बहुत बार गलत कोशिश हुई। थोड़ी देर बाद कोशिश करें',
   'Only the shop owner can do this': 'यह सिर्फ़ दुकान का मालिक कर सकता है',
   'This account is not active': 'यह खाता चालू नहीं है',
+  'Enter a valid 10-digit mobile number': 'सही 10 अंकों का मोबाइल नंबर डालें',
+  'Write the name (at least 2 letters)': 'नाम लिखें (कम से कम 2 अक्षर)',
+  'This number already has another Momu account. Use a different number':
+    'इस नंबर पर Momu का दूसरा खाता है। कोई और नंबर डालें',
+  'This number is already in your shop': 'यह नंबर पहले से आपकी दुकान में है',
+  'This number already works for another shop': 'यह नंबर पहले से दूसरी दुकान में है',
+  'A shop can have at most 5 staff phones. Remove one first':
+    'एक दुकान में ज़्यादा से ज़्यादा 5 स्टाफ फ़ोन हो सकते हैं। पहले एक हटाएँ',
+  'The owner cannot be removed. Call Momu to change the owner':
+    'मालिक को नहीं हटा सकते। मालिक बदलने के लिए Momu को कॉल करें',
+  'Momu has not activated your shop yet': 'Momu ने अभी आपकी दुकान चालू नहीं की है',
+  'Write a few words': 'कुछ शब्द लिखें',
 };

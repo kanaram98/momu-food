@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { errorText } from '../api';
 import { Icon } from '../components/icons';
+import { t } from '../i18n';
 import { ErrorBox, Spinner, Switch, clock } from '../components/ui';
 import { useMe, useUpdateStatus } from '../queries';
 
@@ -19,9 +20,9 @@ export function StatusPage() {
   return (
     <section className="stack">
       <Link to="/more" className="back">
-        <Icon name="back" size={18} /> More
+        <Icon name="back" size={18} /> {t('More')}
       </Link>
-      <h2>Shop status</h2>
+      <h2>{t('Shop status')}</h2>
 
       <div className="settings-grid">
       <div className="card row gap setting">
@@ -29,12 +30,12 @@ export function StatusPage() {
           <Icon name="power" />
         </span>
         <div className="grow">
-          <strong>{s.isOpen ? 'Open' : 'Closed'}</strong>
+          <strong>{t(s.isOpen ? 'Open' : 'Closed')}</strong>
           <p className="muted small">
-            {s.isOpen ? 'Students can order from you now.' : 'Students see your shop greyed out.'}
+            {t(s.isOpen ? 'Students can order from you now.' : 'Students see your shop greyed out.')}
           </p>
         </div>
-        <Switch label="Shop open" on={s.isOpen} onChange={(isOpen) => update.mutate({ isOpen })} />
+        <Switch label={t('Shop open')} on={s.isOpen} onChange={(isOpen) => update.mutate({ isOpen })} />
       </div>
 
       <div className="card stack setting">
@@ -42,11 +43,13 @@ export function StatusPage() {
           <span className={s.busy ? 'set-icon warn' : 'set-icon'}>
             <Icon name="fire" />
           </span>
-          <strong>Busy mode</strong>
+          <strong>{t('Busy mode')}</strong>
         </div>
-        <p className="muted small">Students see a longer delivery time. Use it instead of rejecting orders.</p>
-        <p className="small">{s.busy ? `Busy: +${s.busy.extraMin} min until ${clock(s.busy.until)}` : 'Busy mode is off.'}</p>
-        <p className="label">Add to cooking time</p>
+        <p className="muted small">{t('Students see a longer delivery time. Use it instead of rejecting orders.')}</p>
+        <p className="small">{s.busy
+            ? t('Busy: +{n} min until {time}', { n: s.busy.extraMin, time: clock(s.busy.until) })
+            : t('Busy mode is off.')}</p>
+        <p className="label">{t('Add to cooking time')}</p>
         <div className="pills">
           {EXTRAS.map((m) => (
             <button
@@ -54,17 +57,17 @@ export function StatusPage() {
               className={busyExtra === m ? 'pill-btn on' : 'pill-btn'}
               onClick={() => update.mutate(m === 0 ? { busyExtraMin: 0 } : { busyExtraMin: m, busyForMin: 60 })}
             >
-              {m === 0 ? 'Off' : `+${m} min`}
+              {m === 0 ? t('Off') : t('+{n} min', { n: m })}
             </button>
           ))}
         </div>
         {busyExtra !== 0 && (
           <>
-            <p className="label">For how long (from now)</p>
+            <p className="label">{t('For how long (from now)')}</p>
             <div className="pills">
               {SPANS.map((m) => (
                 <button key={m} className="pill-btn" onClick={() => update.mutate({ busyExtraMin: busyExtra, busyForMin: m })}>
-                  {m < 60 ? `${m} min` : `${m / 60} hour${m > 60 ? 's' : ''}`}
+                  {m < 60 ? t('{n} min', { n: m }) : t(m > 60 ? '{n} hours' : '1 hour', { n: m / 60 })}
                 </button>
               ))}
             </div>
@@ -77,21 +80,21 @@ export function StatusPage() {
           <Icon name="gauge" />
         </span>
         <div className="grow">
-          <strong>Most orders at one time</strong>
-          <p className="muted small">When this many are open, new orders wait until you finish one.</p>
+          <strong>{t('Most orders at one time')}</strong>
+          <p className="muted small">{t('When this many are open, new orders wait until you finish one.')}</p>
         </div>
         <div className="stepper">
           <button
-            aria-label="Fewer"
+            aria-label={t('Fewer')}
             onClick={() =>
               update.mutate({ maxOpenOrders: s.maxOpenOrders && s.maxOpenOrders > 1 ? s.maxOpenOrders - 1 : null })
             }
           >
             −
           </button>
-          <span>{s.maxOpenOrders ?? 'No limit'}</span>
+          <span>{s.maxOpenOrders ?? t('No limit')}</span>
           <button
-            aria-label="More"
+            aria-label={t('More')}
             onClick={() => update.mutate({ maxOpenOrders: Math.min(50, (s.maxOpenOrders ?? 0) + 1) })}
           >
             +

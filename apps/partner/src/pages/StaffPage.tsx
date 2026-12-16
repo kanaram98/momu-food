@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { staffAddSchema } from '@momu/shared';
 import { errorText } from '../api';
 import { Icon } from '../components/icons';
+import { t } from '../i18n';
 import { day, ErrorBox, Spinner } from '../components/ui';
 import { useAddStaff, useMe, useRemoveStaff, useStaff } from '../queries';
 import type { StaffPerson } from '../types';
@@ -31,13 +32,13 @@ export function StaffPage() {
   return (
     <section className="stack">
       <Link to="/more" className="back">
-        <Icon name="back" size={18} /> More
+        <Icon name="back" size={18} /> {t('More')}
       </Link>
-      <h2>Staff</h2>
+      <h2>{t('Staff')}</h2>
       {me.data.staffRole === 'owner' ? (
         <StaffScreen />
       ) : (
-        <p className="banner amber">Only the owner can see and change staff.</p>
+        <p className="banner amber">{t('Only the owner can see and change staff.')}</p>
       )}
     </section>
   );
@@ -59,32 +60,31 @@ function StaffScreen() {
           ))}
         </div>
         <p className="small muted">
-          {staffCount} of {staffLimit} staff phones used.
+          {t('{n} of {max} staff phones used.', { n: staffCount, max: staffLimit })}
         </p>
       </div>
       <div className="stack">
         {full ? (
           <p className="banner amber">
-            You have {staffLimit} staff phones, the most a shop can have. Remove one to add someone
-            new.
+            {t('You have {n} staff phones, the most a shop can have. Remove one to add someone new.', { n: staffLimit })}
           </p>
         ) : (
           <AddStaffForm />
         )}
         <div className="card stack">
-          <strong>What staff can do</strong>
+          <strong>{t('What staff can do')}</strong>
           <ul className="ticks">
-            {CAN.map((t) => (
-              <li key={t}>
-                <Icon name="check" size={16} /> {t}
+            {CAN.map((line) => (
+              <li key={line}>
+                <Icon name="check" size={16} /> {t(line)}
               </li>
             ))}
           </ul>
-          <strong>Only you, the owner, can</strong>
+          <strong>{t('Only you, the owner, can')}</strong>
           <ul className="ticks no">
-            {OWNER_ONLY.map((t) => (
-              <li key={t}>
-                <Icon name="x" size={16} /> {t}
+            {OWNER_ONLY.map((line) => (
+              <li key={line}>
+                <Icon name="x" size={16} /> {t(line)}
               </li>
             ))}
           </ul>
@@ -97,7 +97,7 @@ function StaffScreen() {
 function PersonRow({ p }: { p: StaffPerson }) {
   const remove = useRemoveStaff();
   const [asking, setAsking] = useState(false);
-  const name = p.name ?? 'No name';
+  const name = p.name ?? t('No name');
 
   return (
     <div className="item-row">
@@ -107,34 +107,34 @@ function PersonRow({ p }: { p: StaffPerson }) {
       <span className="grow">
         <strong className="block">
           {name}
-          {p.isMe && <span className="muted"> (you)</span>}
+          {p.isMe && <span className="muted"> {t('(you)')}</span>}
         </strong>
         <span className="small muted">
           {phoneText(p.phone)}
-          {p.role === 'staff' && ` · added ${day(p.addedAt)}`}
+          {p.role === 'staff' && t(' · added {date}', { date: day(p.addedAt) })}
         </span>
-        {remove.error && <span className="small error-text block">{remove.error.message}</span>}
+        {remove.error && <span className="small error-text block">{errorText(remove.error)}</span>}
       </span>
       {p.role === 'owner' ? (
-        <span className="pill owner-pill">Owner</span>
+        <span className="pill owner-pill">{t('Owner')}</span>
       ) : asking ? (
         <span className="row gap">
           <button className="btn small ghost" onClick={() => setAsking(false)}>
-            Keep
+            {t('Keep')}
           </button>
           <button
             className="btn small danger"
             disabled={remove.isPending}
             onClick={() => remove.mutate(p.id)}
           >
-            {remove.isPending ? 'Removing…' : 'Remove'}
+            {t(remove.isPending ? 'Removing…' : 'Remove')}
           </button>
         </span>
       ) : (
         <button
           className="icon-btn"
-          title={`Remove ${name}`}
-          aria-label={`Remove ${name}`}
+          title={t('Remove {name}', { name })}
+          aria-label={t('Remove {name}', { name })}
           onClick={() => setAsking(true)}
         >
           <Icon name="trash" size={18} />
@@ -155,7 +155,7 @@ function AddStaffForm() {
     e.preventDefault();
     const parsed = staffAddSchema.safeParse({ phone, name });
     if (!parsed.success) {
-      setProblem(parsed.error.issues[0]?.message ?? 'Check the phone and name');
+      setProblem(t(parsed.error.issues[0]?.message ?? 'Check the phone and name'));
       return;
     }
     setProblem(null);
@@ -176,43 +176,43 @@ function AddStaffForm() {
           <Icon name="plus" />
         </span>
         <div className="grow">
-          <strong>Add staff</strong>
+          <strong>{t('Add staff')}</strong>
           <p className="muted small">
-            They log in to Momu Partner with this number and an OTP. No password needed.
+            {t('They log in to Momu Partner with this number and an OTP. No password needed.')}
           </p>
         </div>
       </div>
       <label className="field">
-        <span>Mobile number</span>
+        <span>{t('Mobile number')}</span>
         <input
           className="input"
           type="tel"
           inputMode="numeric"
           autoComplete="off"
-          placeholder="10-digit number"
+          placeholder={t('10-digit number')}
           maxLength={14}
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
         />
       </label>
       <label className="field">
-        <span>Name</span>
+        <span>{t('Name')}</span>
         <input
           className="input"
           autoComplete="off"
-          placeholder="e.g. Sita"
+          placeholder={t('e.g. Sita')}
           maxLength={60}
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
       </label>
       <button className="btn primary" disabled={add.isPending || !phone.trim() || !name.trim()}>
-        {add.isPending ? 'Adding…' : 'Add staff'}
+        {t(add.isPending ? 'Adding…' : 'Add staff')}
       </button>
       {(problem || add.error) && <p className="error-box">{problem ?? errorText(add.error)}</p>}
       {added && (
         <p className="banner success">
-          {added.name} can now log in with {phoneText(added.phone)}.
+          {t('{name} can now log in with {phone}.', { name: added.name, phone: phoneText(added.phone) })}
         </p>
       )}
     </form>

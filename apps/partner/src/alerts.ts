@@ -1,4 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { t } from './i18n';
 
 /**
  * New-order alerts (doc 02 P-NOTIF-01, P-ORD-01): a loud ring that repeats until someone
@@ -87,12 +88,12 @@ export function useNewOrderAlert(newOrders: { id: string; orderNo: string }[]) {
       return;
     }
     let on = false;
-    const t = setInterval(() => {
+    const timer = setInterval(() => {
       on = !on;
-      document.title = on ? `🔔 ${count} new order${count === 1 ? '' : 's'}!` : base;
+      document.title = on ? `🔔 ${count === 1 ? t('1 new order') : t('{n} new orders', { n: count })}!` : base;
     }, 1000);
     return () => {
-      clearInterval(t);
+      clearInterval(timer);
       document.title = base;
     };
   }, [count]);
@@ -103,7 +104,7 @@ export function useNewOrderAlert(newOrders: { id: string; orderNo: string }[]) {
       told.current.add(o.id);
       if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
         try {
-          const n = new Notification('New order', { body: `${o.orderNo}: open Momu Partner to accept`, tag: o.id, requireInteraction: true });
+          const n = new Notification(t('New order'), { body: t('{no}: open Momu Partner to accept', { no: o.orderNo }), tag: o.id, requireInteraction: true });
           n.onclick = () => {
             window.focus();
             n.close();

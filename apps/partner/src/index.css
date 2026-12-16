@@ -342,6 +342,8 @@ p { margin: 0; }
 
 /* ---------- Status and More ---------- */
 .settings-grid { display: grid; gap: 14px; align-items: start; }
+/* Text keeps room on a phone; the control moves under it when there is none. */
+.setting.wrap > .grow { min-width: 200px; }
 @media (min-width: 1024px) { .settings-grid { grid-template-columns: 1fr 1fr; } }
 .set-icon { flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: var(--brand-tint); color: var(--brand-deep); }
 .set-icon.on { background: var(--brand); color: #fff; }

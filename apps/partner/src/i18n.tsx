@@ -11,7 +11,8 @@ import { HI } from './i18n-hi';
 export type Lang = 'en' | 'hi';
 
 const KEY = 'momu.partner.lang';
-const DEFAULT_LANG: Lang = 'en';
+// Hindi first for shops (owner decided 2026-12-16); English is one tap away.
+const DEFAULT_LANG: Lang = 'hi';
 
 function saved(): Lang {
   try {
@@ -38,6 +39,9 @@ export function setLang(lang: Lang) {
 }
 
 export const getLang = () => current;
+
+/** For dates: "14 दिस॰" in Hindi, "14 Dec" in English. */
+export const dateLocale = () => (current === 'hi' ? 'hi-IN' : 'en-IN');
 
 export function useLang(): Lang {
   return useSyncExternalStore(
