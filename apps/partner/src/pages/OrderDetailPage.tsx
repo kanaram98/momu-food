@@ -1,14 +1,16 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { formatINR } from '@momu/shared';
 import { errorText } from '../api';
 import { Icon } from '../components/icons';
+import { shrinkPhoto, type ShrunkPhoto } from '../components/photo';
 import { ErrorBox, STATUS_TEXT, Spinner, VegDot, clock, timeLeft, useNow } from '../components/ui';
 import {
   useAccept,
   useMe,
   useMoreTime,
   useOrder,
+  usePackingPhoto,
   useReady,
   useReject,
   useRemoveItems,
@@ -290,14 +292,11 @@ export function OrderDetailPage() {
               </div>
             </div>
           )}
-          {/* Packing photo before Ready is [Approved] in the docs; it comes with photo upload. */}
-          <button
-            className="btn primary big"
-            disabled={ready.isPending || !!o.changeAskedAt}
-            onClick={() => ready.mutate(o.id)}
-          >
-            <Icon name="bag" /> {ready.isPending ? 'Saving…' : 'Food is packed: mark ready'}
-          </button>
+          <ReadyWithPhoto
+            disabled={!!o.changeAskedAt}
+            saving={ready.isPending}
+            onReady={(photo) => ready.mutate({ id: o.id, packingPhoto: { mime: photo.mime, base64: photo.base64 } })}
+          />
           <div className="row gap action-row">
             <button
               className="btn grow"
@@ -326,6 +325,7 @@ export function OrderDetailPage() {
 
       {o.status === 'ready' && (
         <div className="card action">
+          <PackingPhoto order={o} />
           <p className="row gap">
             <Icon name="bike" />{' '}
             <span className="grow">
@@ -407,4 +407,95 @@ function prepDone(fromIso: string, toIso: string, now: number) {
   const from = new Date(fromIso).getTime();
   const span = new Date(toIso).getTime() - from;
   return span > 0 ? Math.min(100, Math.max(0, ((now - from) / span) * 100)) : 100;
+}
+
+/**
+ * "Food is packed" (doc 02 P-ORD-08): opens the camera (not the gallery) for a photo of the
+ * sealed packet, shows it with Retake, then marks Ready. The photo protects the shop when a
+ * student says something was missing.
+ */
+function ReadyWithPhoto({
+  disabled,
+  saving,
+  onReady,
+}: {
+  disabled: boolean;
+  saving: boolean;
+  onReady: (photo: ShrunkPhoto) => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const [photo, setPhoto] = useState<ShrunkPhoto | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => () => void (photo && URL.revokeObjectURL(photo.previewUrl)), [photo]);
+
+  const take = () => {
+    setError(null);
+    if (input.current) input.current.value = ''; // the same photo again still counts as a change
+    input.current?.click();
+  };
+  const got = async (file: File | undefined) => {
+    if (!file) return;
+    setBusy(true);
+    try {
+      setPhoto(await shrinkPhoto(file));
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        hidden
+        onChange={(e) => void got(e.target.files?.[0])}
+      />
+      {photo ? (
+        <div className="packing-check">
+          <img src={photo.previewUrl} alt="Packing photo" />
+          <div className="stack tight grow">
+            <strong>Is the packet sealed?</strong>
+            <span className="small muted">The rider and Momu see this photo if there is a complaint.</span>
+          </div>
+        </div>
+      ) : (
+        <p className="small muted packing-hint">
+          <Icon name="camera" size={16} /> Take a photo of the sealed packet to mark it ready.
+        </p>
+      )}
+      {error && <p className="error-box">{error}</p>}
+      {photo ? (
+        <div className="row gap">
+          <button className="btn grow" disabled={saving} onClick={take}>
+            <Icon name="camera" size={18} /> Retake
+          </button>
+          <button className="btn primary big grow" disabled={saving || disabled} onClick={() => onReady(photo)}>
+            <Icon name="bag" /> {saving ? 'Saving…' : 'Mark ready'}
+          </button>
+        </div>
+      ) : (
+        <button className="btn primary big" disabled={disabled || busy} onClick={take}>
+          <Icon name="camera" /> {busy ? 'Getting the photo ready…' : 'Food is packed: take photo'}
+        </button>
+      )}
+    </>
+  );
+}
+
+/** The packing photo taken at Ready, small, tap to see it big. */
+function PackingPhoto({ order }: { order: ShopOrder }) {
+  const photo = usePackingPhoto(order);
+  if (!photo.data) return null;
+  return (
+    <a className="packing-check" href={photo.data} target="_blank" rel="noreferrer">
+      <img src={photo.data} alt="Packing photo" />
+      <span className="small muted grow">Packing photo, taken at Ready.</span>
+    </a>
+  );
 }

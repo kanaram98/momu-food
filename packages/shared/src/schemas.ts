@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { photoUploadSchema } from './complaints';
 import { OPTION_LIMITS } from './menu-options';
 import { STUDENT_CANCEL_REASONS, type StudentCancelReason } from './order-rules';
 import { HOURS_PATTERN } from './shop-hours';
@@ -156,6 +157,10 @@ export const rejectOrderSchema = z
     path: ['note'],
   });
 export type RejectOrderInput = z.infer<typeof rejectOrderSchema>;
+
+/** Mark Ready with a camera photo of the sealed packet (doc 02 P-ORD-08) [Approved]. */
+export const readyOrderSchema = z.object({ packingPhoto: photoUploadSchema });
+export type ReadyOrderInput = z.infer<typeof readyOrderSchema>;
 
 // ---------- Student app: placing an order ----------
 

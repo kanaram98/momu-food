@@ -65,6 +65,10 @@ export type OrderStatus =
 
 export interface ShopOrder {
   id: string;
+  /** A packing photo was taken at Ready (P-ORD-08). */
+  hasPackingPhoto: boolean;
+  /** Demo build only: the photo itself. */
+  demoPackingPhotoUrl?: string;
   orderNo: string;
   status: OrderStatus;
   paymentMethod: 'cod' | 'online';
