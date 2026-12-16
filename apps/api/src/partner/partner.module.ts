@@ -5,10 +5,11 @@ import { PartnerAccessService } from './partner-access.service';
 import { PartnerController } from './partner.controller';
 import { PartnerOrdersService } from './partner-orders.service';
 import { PartnerShopService } from './partner-shop.service';
+import { PartnerStaffService } from './partner-staff.service';
 
 @Module({
   imports: [AuthModule, OrdersModule], // AuthGuard + OrderStatusService
   controllers: [PartnerController],
-  providers: [PartnerAccessService, PartnerShopService, PartnerOrdersService],
+  providers: [PartnerAccessService, PartnerShopService, PartnerOrdersService, PartnerStaffService],
 })
 export class PartnerModule {}

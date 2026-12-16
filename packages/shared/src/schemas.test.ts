@@ -9,6 +9,7 @@ import {
   riderStateSchema,
   searchQuerySchema,
   shopListQuerySchema,
+  staffAddSchema,
 } from './schemas';
 
 describe('rider schemas', () => {
@@ -102,6 +103,20 @@ describe('profile', () => {
     expect(profileSetupSchema.safeParse({ name: 'Rohit' }).success).toBe(false);
     expect(profileSetupSchema.safeParse({ name: 'Rohit', acceptTerms: false }).success).toBe(false);
     expect(profileSetupSchema.safeParse({ name: 'Rohit', acceptTerms: true }).success).toBe(true);
+  });
+});
+
+describe('staffAddSchema', () => {
+  it('gives the phone in +91 form and tidies the name', () => {
+    expect(staffAddSchema.parse({ phone: '90000 00041', name: '  Sita   Devi ' })).toEqual({
+      phone: '+919000000041',
+      name: 'Sita Devi',
+    });
+  });
+
+  it('refuses a bad phone or a too-short name', () => {
+    expect(staffAddSchema.safeParse({ phone: '12345', name: 'Sita' }).success).toBe(false);
+    expect(staffAddSchema.safeParse({ phone: '9000000041', name: 'S' }).success).toBe(false);
   });
 });
 
