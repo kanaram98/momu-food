@@ -93,7 +93,8 @@ export class PartnerStaffService {
       } else {
         await tx.shopStaff.create({ data: { shopId, userId: user.id, staffRole: 'staff' } });
       }
-      if (!user.name) await tx.user.update({ where: { id: user.id }, data: { name: input.name } });
+      // The owner adds them under the name typed now, even if an old one was saved.
+      await tx.user.update({ where: { id: user.id }, data: { name: input.name } });
     });
     return this.list(shopId, myUserId);
   }
