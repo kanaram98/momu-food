@@ -5,7 +5,7 @@
  *
  *   pnpm --filter @momu/api test-order                       (your PC, http://localhost:3000)
  *   pnpm --filter @momu/api test-order -- --api https://momu-api-ymfk.onrender.com
- *   options: --shop annapurna|chai   --to amity|achrol|nims   --cash (default; online comes later)
+ *   options: --shop annapurna|chai|momo   --to amity|achrol|nims   --cash (default; online comes later)
  *
  * It prints the order number and the 4-digit delivery code the student would tell the rider.
  */
@@ -16,7 +16,7 @@ const DROPS = {
   achrol: { line: 'Achrol market, near bus stop (TEST)', landmark: 'Bus stop', pin: { lat: 27.2012, lng: 75.9768 } },
   nims: { line: 'Outside NIMS main gate (TEST)', landmark: 'Main gate', pin: { lat: 27.2265, lng: 75.9902 } },
 } as const;
-const SHOPS = { annapurna: 'Annapurna', chai: 'Shree Chai' } as const;
+const SHOPS = { annapurna: 'Annapurna', chai: 'Shree Chai', momo: 'Raghu Momo' } as const;
 const STUDENT = '9000000001';
 
 function arg(name: string, fallback: string): string {
@@ -53,8 +53,12 @@ async function main() {
   if (!shop) throw new Error(`Shop "${SHOPS[shopKey]}" not found`);
   if (!shop.isOpen) throw new Error(`${shop.name} is closed. Open it in the shop app first`);
 
-  const menu = await call<{ categories: { items: { id: string; name: string; inStock: boolean }[] }[] }>(`/shops/${shop.id}`);
-  const item = menu.categories.flatMap((c) => c.items).find((i) => i.inStock);
+  type Item = { id: string; name: string; inStock: boolean; optionGroups?: { minSelect: number }[] };
+  const menu = await call<{ categories: { items: Item[] }[] }>(`/shops/${shop.id}`);
+  // The first item in stock that needs no choice (e.g. not momos with "Plate: 6 or 10 pieces").
+  const item = menu.categories
+    .flatMap((c) => c.items)
+    .find((i) => i.inStock && !(i.optionGroups ?? []).some((g) => g.minSelect > 0));
   if (!item) throw new Error(`${shop.name} has nothing in stock`);
 
   const order = await call<{ orderNo: string; grandTotalPaise: number; tripMeters: number | null; deliveryCode: string }>(

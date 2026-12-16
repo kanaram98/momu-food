@@ -46,8 +46,18 @@ const otps = new Map<string, string>(); // phone -> code
 let orderNo = 40;
 let lastAutoOrder = Date.now();
 
-/** Sample options, like the test server's (Size on rolls, add-ons on cold coffee). */
+/** Plate size on the momo shop's plain momos, like the test server's. */
+const plate = (): OptionGroup[] => [
+  { id: id(), name: 'Plate', minSelect: 1, maxSelect: 1, choices: [{ id: id(), name: '6 pieces', pricePaise: 0 }, { id: id(), name: '10 pieces', pricePaise: rs(40) }] },
+];
+
+/** Sample options, like the test server's (Size on rolls, add-ons on cold coffee, plate on momos). */
 const SAMPLE_OPTIONS: Record<string, () => OptionGroup[]> = {
+  'Veg steamed momos': plate,
+  'Veg fried momos': plate,
+  'Paneer steamed momos': plate,
+  'Chicken steamed momos': plate,
+  'Chicken fried momos': plate,
   'Paneer roll': () => [
     { id: id(), name: 'Size', minSelect: 1, maxSelect: 1, choices: [{ id: id(), name: 'Regular', pricePaise: 0 }, { id: id(), name: 'Large', pricePaise: rs(30) }] },
   ],
@@ -92,7 +102,14 @@ const chai = addShop('Shree Chai Point', 'Shop no 143, opposite UCO bank Achrol'
 });
 users.set('+919000000011', { shopId: annapurna.id, role: 'owner' });
 users.set('+919000000012', { shopId: annapurna.id, role: 'staff' });
+const momo = addShop('Raghu Momo Point (Direct from home)', 'Shop 9895, opposite UCO bank, Achrol', {
+  'Veg momos': [['Veg steamed momos', 60], ['Veg fried momos', 70], ['Paneer steamed momos', 80], ['Veg kurkure momos', 90], ['Veg tandoori momos', 110]],
+  'Non-veg momos': [['Chicken steamed momos', 90, false], ['Chicken fried momos', 100, false], ['Chicken kurkure momos', 120, false], ['Chicken tandoori momos', 140, false], ['Chicken cheese momos', 130, false, false]],
+  'Darjeeling special': [['Darjeeling veg jhol momos', 90], ['Darjeeling chicken jhol momos', 120, false], ['Veg kothey momos', 90], ['Chilli paneer momos', 110], ['Chilli chicken momos', 130, false]],
+  Extras: [['Veg thukpa', 90], ['Clear veg soup', 40], ['Extra red chutney', 10], ['Extra mayo dip', 15], ['Cold drink (250 ml)', 25]],
+});
 users.set('+919000000021', { shopId: chai.id, role: 'owner' });
+users.set('+919000000022', { shopId: momo.id, role: 'owner' });
 
 const STUDENTS = ['Rohit', 'Priya', 'Aman', 'Sneha', 'Karan', 'Neha', 'Vikas', 'Anjali'];
 const NOTES = [null, null, 'Less spicy please', 'No onion in one roll', 'Extra chutney'];
