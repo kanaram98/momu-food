@@ -26,6 +26,7 @@ export function CartPage() {
   const a = address.data;
   const place = usePlaceOrder();
   const [priceNotice, setPriceNotice] = useState<string | null>(null);
+  const [useCredit, setUseCredit] = useState(true); // Momu credit is used unless switched off (S-CART-05)
   // From "Order again": items that could not be added.
   const skipped = (useLocation().state as { skipped?: string[] } | null)?.skipped ?? [];
 
@@ -44,9 +45,10 @@ export function CartPage() {
             shopId: cart.shopId,
             items: items!,
             addressId: a?.id,
+            useCredit,
           }
         : null,
-    [cart?.shopId, itemsKey, a?.id],
+    [cart?.shopId, itemsKey, a?.id, useCredit],
   );
   const quote = useQuote(address.isPending ? null : quoteInput);
   const q = quote.isPlaceholderData ? undefined : quote.data;
@@ -103,6 +105,7 @@ export function CartPage() {
         idempotencyKey: cart.checkoutKey,
         note: cart.note.trim() || undefined,
         expectedTotalPaise: q.bill.total, // the total shown on this screen
+        useCredit,
       },
       {
         onSuccess: (order) => {
@@ -229,7 +232,18 @@ export function CartPage() {
 
       {quote.error && <ErrorBox error={quote.error} />}
       {!q && !quote.error && <Spinner />}
-      {q && <BillCard bill={q.bill} tripMeters={q.tripMeters} />}
+      {q && (
+        <BillCard
+          bill={q.bill}
+          tripMeters={q.tripMeters}
+          extras={{
+            dues: q.bill.dues,
+            duesLines: q.bill.duesLines,
+            creditUsed: q.bill.creditUsed,
+            credit: { balance: q.bill.creditBalance, on: useCredit, onChange: setUseCredit },
+          }}
+        />
+      )}
 
       <div className="card row gap info-row">
         <span className="info-icon">

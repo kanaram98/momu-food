@@ -682,3 +682,24 @@ textarea.input { resize: vertical; min-height: 64px; }
 .shop-hero .food-photo { z-index: 0; }
 .shop-hero.has-photo::after { background: linear-gradient(to bottom, rgb(20 14 50 / 0.45), transparent 55%); z-index: 0; }
 .photo-note { text-align: center; }
+
+/* ---------- Momu credit, dues and complaints (S-CART-05, S-WAL-01, S-HELP-01) ---------- */
+.bill-minus { color: var(--veg); font-weight: 700; }
+.credit-switch { display: flex; align-items: center; gap: 12px; padding: 12px 0 4px; border-bottom: 1px dashed var(--line); cursor: pointer; font-size: 14px; }
+.credit-switch input { width: 40px; height: 22px; accent-color: var(--brand); flex: none; margin: 0; }
+.chip-grid { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 0 4px; }
+.photo-drop { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 110px; margin-top: 8px; border: 2px dashed var(--border); border-radius: 16px; color: var(--muted); font-weight: 600; font-size: 14px; cursor: pointer; text-align: center; padding: 12px; }
+.photo-drop:hover, .photo-drop:focus-within { border-color: var(--brand); color: var(--brand-deep); }
+.photo-drop.busy { opacity: 0.6; cursor: progress; }
+.photo-drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.photo-picked { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+.photo-picked img, .complaint-photo { width: 96px; height: 96px; object-fit: cover; border-radius: 14px; border: 1px solid var(--line); flex: none; }
+.sheet-body textarea { width: 100%; border: 1.5px solid var(--border); border-radius: 12px; padding: 10px 12px; resize: vertical; min-height: 72px; background: var(--surface); }
+.complaint-card .info-icon.ok { background: var(--brand-tint); color: var(--veg); }
+.credit-note { display: flex; gap: 10px; align-items: center; }
+.wallet-hero { display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: 20px; background: var(--brand-deep); color: #fff; }
+.wallet-hero .wallet-amount { font-size: 30px; font-weight: 800; line-height: 1.1; }
+.wallet-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px dashed var(--line); }
+.wallet-row:first-of-type { border-top: 0; }
+.wallet-plus { color: var(--veg); font-weight: 700; }
+.wallet-minus { color: var(--muted); font-weight: 700; }

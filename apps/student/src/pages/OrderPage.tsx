@@ -1,27 +1,31 @@
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import {
+  COMPLAINT_TYPES,
   formatINR,
   isFinished,
+  ORDER_RULES,
   STUDENT_CANCEL_REASONS,
   type StudentCancelReason,
 } from '@momu/shared';
 import { errorText } from '../api';
 import { BillCard, ConfirmDialog, money } from '../components/cart';
+import { ComplaintSheet } from '../components/ComplaintSheet';
 import { PushPrompt } from '../components/PushPrompt';
 import { ReorderButton } from '../components/ReorderButton';
 import { STATUS_EMOJI, STATUS_TEXT, statusTone, whenText } from '../components/orderStatus';
 import { Icon } from '../components/icons';
 import { LiveRider } from '../components/LiveRider';
 import { ErrorBox, LABEL_TEXT, Spinner, VegDot, timeLeft, useNow } from '../components/ui';
-import type { Order } from '../types';
-import { logRiderCall, useAnswerChange, useCancelOrder, useOrder } from '../queries';
+import type { Order, OrderComplaint } from '../types';
+import { logRiderCall, useAnswerChange, useCancelOrder, useComplaintPhoto, useOrder } from '../queries';
 
 /**
  * One order (doc 01 S-ORD-01..05): status and steps, the 4-digit delivery code while it is on
  * its way, the rider with a call button, "Running late", "Your rider is here", the shop's
  * out-of-stock question, cancel (free before the shop accepts, with a reason and a fee after),
- * receipt and "Order again".
+ * receipt and "Order again". After delivery: a complaint within 30 minutes (S-HELP-01), and
+ * Momu credit for a late delivery (S-ORD-06). Not reachable: why, and what it costs (S-ORD-07).
  */
 export function OrderPage() {
   const { id = '' } = useParams();
@@ -33,6 +37,7 @@ export function OrderPage() {
   const now = useNow();
   const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState<StudentCancelReason | null>(null);
+  const [complaining, setComplaining] = useState(false);
 
   if (order.isPending) return <Spinner />;
   if (order.error) return <ErrorBox error={order.error} />;
@@ -46,6 +51,7 @@ export function OrderPage() {
   const riderHere = o.status === 'picked_up' && !!o.arrivedAt;
   const canCancel = o.cancelFeePaise !== null && !o.changeAskedAt;
   const paidFee = o.status === 'cancelled' && o.cancelledBy === 'student' && !!o.acceptedAt;
+  const notCharged = ['cancelled', 'rejected', 'expired', 'undelivered'].includes(o.status);
 
   return (
     <section className="stack">
@@ -79,6 +85,35 @@ export function OrderPage() {
           {o.cancelReason && <span className="small">{o.cancelReason}</span>}
         </div>
       </div>
+
+      {o.status === 'undelivered' && (
+        <div className="card row gap info-row">
+          <span className="info-icon warn">
+            <Icon name="alert" />
+          </span>
+          <span className="small">
+            The rider waited 10 minutes at your pin and called you, but couldn’t reach you.
+            {o.paymentMethod === 'cod'
+              ? ` As this was a cash order, a ${money(ORDER_RULES.refusalFee)} fee is added to your next order and cash on delivery is turned off. Contact Momu if this is a mistake.`
+              : ' Online-paid orders aren’t refunded when the rider can’t reach you.'}
+          </span>
+        </div>
+      )}
+
+      {/* Complaint refunds show in the complaint card below. */}
+      {o.credits
+        .filter((c) => c.kind !== 'refund')
+        .map((c) => (
+          <p key={c.createdAt + c.kind} className="banner credit-note">
+            <Icon name="wallet" />
+            <span>
+              <b>
+                {money(c.amountPaise)} Momu credit {c.kind === 'given_back' ? 'given back' : 'added'}.
+              </b>{' '}
+              {c.note}.
+            </span>
+          </p>
+        ))}
 
       {riderHere && (
         <div className="here-card" role="status">
@@ -249,6 +284,8 @@ export function OrderPage() {
           platformGst: o.platformGstPaise,
           total: o.grandTotalPaise,
         }}
+        extras={{ dues: o.duesPaise, creditUsed: o.creditUsedPaise }}
+        totalLabel={notCharged ? 'Total (not charged)' : o.status === 'delivered' ? 'Paid' : 'To pay'}
       />
       <p className="small muted">
         {o.paymentMethod === 'cod'
@@ -270,6 +307,15 @@ export function OrderPage() {
           <Icon name="receipt" size={18} /> Receipt
         </Link>
       </div>
+
+      {o.complaint && <ComplaintCard complaint={o.complaint} order={o} />}
+      {o.canComplain && o.complaintOpenUntil && (
+        <button type="button" className="btn" onClick={() => setComplaining(true)}>
+          <Icon name="help" size={18} /> Problem with this order?
+          <span className="small muted">· {timeLeft(o.complaintOpenUntil, now)} left</span>
+        </button>
+      )}
+      {complaining && <ComplaintSheet order={o} onClose={() => setComplaining(false)} />}
 
       {canCancel && (
         <>
@@ -353,6 +399,52 @@ export function OrderPage() {
         />
       )}
     </section>
+  );
+}
+
+const COMPLAINT_STATUS: Record<OrderComplaint['status'], string> = {
+  open: 'Momu is checking it. We’ll send you an alert when it’s decided.',
+  auto_approved: 'Approved.',
+  approved: 'Approved.',
+  auto_rejected: 'Not approved.',
+  rejected: 'Not approved.',
+  withdrawn: 'You withdrew this complaint.',
+};
+
+/** The complaint on this order and Momu's decision (S-HELP-01). */
+function ComplaintCard({ complaint: c, order: o }: { complaint: OrderComplaint; order: Order }) {
+  const photo = useComplaintPhoto(c.hasPhoto ? c.id : null);
+  const approved = c.status === 'approved' || c.status === 'auto_approved';
+  const items = o.items.filter((i) => c.itemIds.includes(i.id)).map((i) => i.name);
+  return (
+    <div className="card stack complaint-card">
+      <div className="row gap">
+        <span className={approved ? 'info-icon ok' : c.status === 'open' ? 'info-icon' : 'info-icon warn'}>
+          <Icon name={approved ? 'check' : c.status === 'open' ? 'clock' : 'alert'} />
+        </span>
+        <div className="grow stack tight">
+          <strong>
+            Your complaint: {COMPLAINT_TYPES[c.type]}
+            {items.length > 0 && ` (${items.join(', ')})`}
+          </strong>
+          <span className="small muted">{COMPLAINT_STATUS[c.status]}</span>
+        </div>
+      </div>
+      {approved && c.refundPaise > 0 && (
+        <p className="banner">
+          {c.refundTo === 'credit'
+            ? `${money(c.refundPaise)} is added to your Momu credit.`
+            : `${money(c.refundPaise)} is on its way to your bank (3–7 days).`}
+        </p>
+      )}
+      {c.decisionNote && c.status !== 'open' && <p className="small">Momu: {c.decisionNote}</p>}
+      {(c.text || photo.data) && (
+        <div className="row gap">
+          {photo.data && <img className="complaint-photo" src={photo.data} alt="Your photo" />}
+          {c.text && <p className="small muted grow">“{c.text}”</p>}
+        </div>
+      )}
+    </div>
   );
 }
 

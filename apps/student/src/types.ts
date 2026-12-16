@@ -3,6 +3,7 @@ import type {
   AppLanguage,
   Bill,
   ChosenOption,
+  ComplaintType,
   LatLng,
   OptionGroup,
   OrderStatus,
@@ -114,13 +115,51 @@ export interface Quote {
     unavailable: 'removed' | 'out_of_stock' | 'options' | null;
     optionsProblem: string | null;
   }[];
-  bill: Bill;
+  bill: QuoteBill;
   cod: { allowed: true } | { allowed: false; reason: string };
   /** Shop to the delivery pin by road (estimate), when both are known. */
   tripMeters: number | null;
   /** What stops the order now (shop closed, out of stock, limits...). Empty = can be placed. */
   problems: { code: string; message: string }[];
   canPlace: boolean;
+}
+
+/** The cart's bill, with old dues added and Momu credit taken off (S-CART-05). */
+export interface QuoteBill extends Bill {
+  /** Food, packaging, fees and GST: before dues and credit. */
+  subtotal: number;
+  dues: number;
+  duesLines: { reason: string; amountPaise: number }[];
+  creditUsed: number;
+  creditBalance: number;
+  /** What the student pays. */
+  total: number;
+}
+
+export type CreditKind = 'refund' | 'late_credit' | 'goodwill_credit' | 'promo_credit' | 'used' | 'given_back';
+export type ComplaintStatus = 'open' | 'auto_approved' | 'auto_rejected' | 'approved' | 'rejected' | 'withdrawn';
+
+/** A complaint on an order (S-HELP-01). */
+export interface OrderComplaint {
+  id: string;
+  type: ComplaintType;
+  text: string | null;
+  itemIds: string[];
+  status: ComplaintStatus;
+  refundPaise: number;
+  refundTo: 'credit' | 'bank' | null;
+  decisionNote: string | null;
+  decidedAt: string | null;
+  createdAt: string;
+  hasPhoto: boolean;
+}
+
+/** Momu credit and dues (S-WAL-01, S-WAL-02). */
+export interface Wallet {
+  balancePaise: number;
+  entries: { id: string; kind: CreditKind; amountPaise: number; note: string; createdAt: string; order: { id: string; orderNo: string } | null }[];
+  dues: { id: string; amountPaise: number; reason: string; createdAt: string; orderId: string }[];
+  duesPaise: number;
 }
 
 /** An order as the student sees it. */
@@ -150,6 +189,10 @@ export interface Order {
   deliveryGstPaise: number;
   platformFeePaise: number;
   platformGstPaise: number;
+  /** Old fees collected with this order. */
+  duesPaise: number;
+  /** Momu credit used. */
+  creditUsedPaise: number;
   grandTotalPaise: number;
   placedAt: string;
   acceptedAt: string | null;
@@ -185,6 +228,12 @@ export interface Order {
   } | null;
   /** Past the promised time. */
   late: boolean;
+  /** Credit added because of this order (late delivery, refund, given back). */
+  credits: { kind: CreditKind; amountPaise: number; note: string; createdAt: string }[];
+  complaint: OrderComplaint | null;
+  /** A complaint can be raised until then; canComplain = now, and none is open. */
+  complaintOpenUntil: string | null;
+  canComplain: boolean;
   /** What cancelling now costs; null = can't cancel now. */
   cancelFeePaise: number | null;
 }

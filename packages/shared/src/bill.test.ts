@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateBill } from './bill';
+import { applyDuesAndCredit, calculateBill } from './bill';
 import { formatINR, formatRupees, rupees } from './money';
 
 describe('calculateBill', () => {
@@ -28,5 +28,19 @@ describe('formatRupees', () => {
     expect(formatRupees(500_000)).toBe('₹5,000');
     expect(formatRupees(1_234_550)).toBe('₹12,345.50');
     expect(formatRupees(30_000)).toBe('₹300');
+  });
+});
+
+describe('applyDuesAndCredit', () => {
+  it('adds dues and takes off credit', () => {
+    expect(applyDuesAndCredit(20_000, 3_000, 5_000)).toEqual({ dues: 3_000, creditUsed: 5_000, total: 18_000 });
+  });
+
+  it('never goes below zero: uses only the credit it needs', () => {
+    expect(applyDuesAndCredit(10_000, 0, 50_000)).toEqual({ dues: 0, creditUsed: 10_000, total: 0 });
+  });
+
+  it('keeps the credit when the student switches it off', () => {
+    expect(applyDuesAndCredit(10_000, 3_000, 5_000, false)).toEqual({ dues: 3_000, creditUsed: 0, total: 13_000 });
   });
 });

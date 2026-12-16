@@ -3,6 +3,7 @@ import { canMoveOrder, isFinished, type OrderActor } from '@momu/shared';
 import type { OrderStatus, Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PushService } from '../push/push.service';
+import { WalletService } from '../wallet/wallet.service';
 
 interface StatusChange {
   orderId: string;
@@ -42,12 +43,15 @@ const STUDENT_ALERT: Partial<Record<OrderStatus, [string, string]>> = {
  * - Changes it only if the status is still what we read ("compare and set"), so two
  *   taps or two people at once can never both win.
  * - Writes the timeline row (order_events) in the same transaction.
+ * - Settles the student's money for the new status in the same transaction (dues and credit
+ *   given back, refusal fee, late credit: WalletService.afterStatus).
  */
 @Injectable()
 export class OrderStatusService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly push: PushService,
+    private readonly wallet: WalletService,
   ) {}
 
   async change(c: StatusChange) {
@@ -87,12 +91,15 @@ export class OrderStatusService {
           data: c.data ?? {},
         },
       });
-      return { from, to: c.to };
+      const moneyAlert = await this.wallet.afterStatus(tx, c.orderId, c.to);
+      return { from, to: c.to, moneyAlert };
     });
     // Alerts go out after the change is saved, and never for the student's own action.
     const alert = STUDENT_ALERT[c.to];
     if (alert && c.actor !== 'student') void this.push.toStudent(c.orderId, alert[0], alert[1]);
     else if (c.to === 'cancelled' && c.actor !== 'student') void this.push.toStudent(c.orderId, 'Order cancelled', 'Open the app to see why');
-    return result;
+    const { moneyAlert, ...change } = result;
+    if (moneyAlert) void this.push.toStudent(c.orderId, moneyAlert[0], moneyAlert[1]);
+    return change;
   }
 }

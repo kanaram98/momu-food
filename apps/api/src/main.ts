@@ -16,6 +16,9 @@ async function bootstrap() {
   // (saved with each consent as proof, doc 05). On your PC there is no proxy; nothing changes.
   app.set('trust proxy', 1);
 
+  // Complaint photos come inside JSON as base64 (up to 2 MB, so about 2.7 MB of text).
+  app.useBodyParser('json', { limit: '3mb' });
+
   // Which websites may call the API. Locally: any. Online: only the addresses in
   // CORS_ORIGINS, e.g. "https://momu-partner.onrender.com" (comma-separated).
   const origins = process.env.CORS_ORIGINS?.split(',').map((o) => o.trim()).filter(Boolean);

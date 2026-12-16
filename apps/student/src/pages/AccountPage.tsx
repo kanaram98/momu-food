@@ -6,7 +6,7 @@ import { turnOffAlerts, turnOnAlerts, usePushState } from '../push';
 import { ProfileForm } from '../components/ProfileForm';
 import { Icon, type IconName } from '../components/icons';
 import { ErrorBox, Spinner, Switch } from '../components/ui';
-import { useAddresses, useProfile, useUpdateProfile } from '../queries';
+import { useAddresses, useProfile, useUpdateProfile, useWallet } from '../queries';
 
 /**
  * Account: profile (edit name, second phone, language: doc 01 S-AUTH-04), a paused account's
@@ -16,6 +16,7 @@ export function AccountPage() {
   const profile = useProfile();
   const update = useUpdateProfile();
   const addresses = useAddresses();
+  const wallet = useWallet();
   const count = addresses.data?.length ?? 0;
   const [editing, setEditing] = useState(false);
 
@@ -110,6 +111,12 @@ export function AccountPage() {
           sub={addresses.isPending ? '…' : count === 0 ? 'None saved yet' : `${count} saved`}
         />
         <MenuRow to="/orders" icon="orders" title="Your orders" sub="On the way and past orders" />
+        <MenuRow
+          to="/credit"
+          icon="wallet"
+          title="Momu credit"
+          sub={wallet.data ? `${formatINR(wallet.data.balancePaise)} to use on your next order` : 'Refunds and late-delivery credit'}
+        />
         <MenuRow to="/help" icon="help" title="Help" sub="Questions and Report a problem" />
         <MenuRow to="/terms" icon="info" title="Terms" sub="Rules for using Momu" />
         <MenuRow to="/privacy" icon="lock" title="Privacy Policy" sub="What we keep and why" />
