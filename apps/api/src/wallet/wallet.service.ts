@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ORDER_RULES } from '@momu/shared';
 import type { CreditKind, OrderStatus, Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ACCT, LedgerService } from '../ledger/ledger.service';
 
 type Tx = Prisma.TransactionClient;
 
@@ -15,7 +16,10 @@ const NOT_PAID: OrderStatus[] = ['cancelled', 'rejected', 'expired', 'undelivere
  */
 @Injectable()
 export class WalletService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly ledger: LedgerService,
+  ) {}
 
   /** Credit balance. Pass `tx` inside a transaction that has locked the student (lockStudent). */
   async balance(userId: string, tx: Tx = this.prisma): Promise<number> {
@@ -75,7 +79,7 @@ export class WalletService {
   async afterStatus(tx: Tx, orderId: string, to: OrderStatus): Promise<[string, string] | null> {
     const o = await tx.order.findUnique({
       where: { id: orderId },
-      select: { studentId: true, orderNo: true, paymentMethod: true, creditUsedPaise: true, promisedAt: true, deliveredAt: true },
+      select: { studentId: true, shopId: true, orderNo: true, paymentMethod: true, creditUsedPaise: true, promisedAt: true, deliveredAt: true },
     });
     if (!o) return null;
 
@@ -97,6 +101,14 @@ export class WalletService {
       await tx.studentDue.create({
         data: { userId: o.studentId, orderId, amountPaise: ORDER_RULES.refusalFee, reason: 'Not reachable at delivery (cash order)' },
       });
+      await this.ledger.fee(tx, {
+        type: 'refusal_fee',
+        studentId: o.studentId,
+        shopId: o.shopId,
+        orderId,
+        amountPaise: ORDER_RULES.refusalFee,
+        note: `Order ${o.orderNo}: not reachable at delivery (cash order)`,
+      });
     }
 
     if (to === 'delivered' && o.promisedAt && o.deliveredAt) {
@@ -109,6 +121,14 @@ export class WalletService {
           amountPaise: ORDER_RULES.lateCreditPaise,
           orderId,
           note: `Sorry, order ${o.orderNo} was late`,
+        });
+        await this.ledger.credit(tx, {
+          type: 'late_credit',
+          studentId: o.studentId,
+          amountPaise: ORDER_RULES.lateCreditPaise,
+          payer: ACCT.momuExpense,
+          orderId,
+          note: `Order ${o.orderNo} was late`,
         });
         const rupees = ORDER_RULES.lateCreditPaise / 100;
         return ['Sorry we were late', `₹${rupees} Momu credit is added for your next order`];

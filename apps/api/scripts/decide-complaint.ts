@@ -19,6 +19,7 @@ import { ComplaintsService } from '../src/orders/complaints.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import type { PushService } from '../src/push/push.service';
 import { WalletService } from '../src/wallet/wallet.service';
+import { LedgerService } from '../src/ledger/ledger.service';
 
 const TEST_ADMIN = { phone: '+919000000090', name: 'Momu Admin Test' };
 
@@ -26,7 +27,8 @@ async function main() {
   const [orderNo, verdict, rupees = '0', fault = 'unclear', ...noteWords] = process.argv.slice(2);
   const prisma = new PrismaService();
   const noPush = { toStudent: async () => undefined } as unknown as PushService;
-  const complaints = new ComplaintsService(prisma, new WalletService(prisma), noPush);
+  const ledger = new LedgerService(prisma);
+  const complaints = new ComplaintsService(prisma, new WalletService(prisma, ledger), noPush, ledger);
   try {
     if (!orderNo || orderNo === 'list') {
       const open = await complaints.list('open');

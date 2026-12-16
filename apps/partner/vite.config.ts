@@ -21,7 +21,9 @@ export default defineConfig({
   server: {
     // The page calls /v1/... on its own address; Vite passes those calls on to the API.
     // So one link (laptop, phone on Wi-Fi, or a Cloudflare tunnel) serves both the app and the API.
-    proxy: { '/v1': 'http://localhost:3000' },
+    // 127.0.0.1, not localhost: on some PCs localhost means IPv6 first, where another program may
+    // be listening on port 3000; the API listens on IPv4.
+    proxy: { '/v1': 'http://127.0.0.1:3000' },
     // Allow temporary Cloudflare quick-tunnel links (https://<random>.trycloudflare.com).
     allowedHosts: ['.trycloudflare.com'],
   },

@@ -5,6 +5,13 @@
  */
 import {
   acceptOrderSchema,
+  BIG_APP_COMMISSION_BP,
+  COMMISSION_DEFAULT_BP,
+  commissionOn,
+  earningsQuerySchema,
+  startOfIndiaDay,
+  startOfIndiaMonth,
+  startOfIndiaWeek,
   canMoveOrder,
   categoryCreateSchema,
   categoryOrderSchema,
@@ -25,7 +32,7 @@ import {
 } from '@momu/shared';
 import type { ZodType } from 'zod';
 import { ApiError, type ApiOptions } from '../api';
-import type { MenuCategory, MenuItem, OptionGroup, ShopMe, ShopOrder } from '../types';
+import type { EarningsOrder, MenuCategory, MenuItem, OptionGroup, ShopEarnings, ShopMe, ShopOrder } from '../types';
 
 const MIN = 60_000;
 const id = () => crypto.randomUUID();
@@ -375,6 +382,52 @@ export async function mockApi(path: string, options: ApiOptions, token: string |
     findItem(m[1]!);
     for (const c of menu) c.items = c.items.filter((i) => i.id !== m![1]);
     return { removed: true };
+  }
+
+  // Doc 02 P-MONEY: earnings from the demo's own orders that left the shop (no real money here).
+  if (r === 'GET /partner/earnings') {
+    ownerOnly();
+    const { period } = check(earningsQuerySchema, Object.fromEntries(new URLSearchParams(query)));
+    const from = { today: startOfIndiaDay, week: startOfIndiaWeek, month: startOfIndiaMonth }[period](new Date());
+    const lines: EarningsOrder[] = orders
+      .filter((o) => o.shopId === shop.id && o.pickedAt && new Date(o.pickedAt) >= from)
+      .map((o) => {
+        const { commission, gst } = commissionOn(o.itemsPaise, COMMISSION_DEFAULT_BP);
+        return {
+          id: o.id,
+          orderNo: o.orderNo,
+          deliveredAt: o.pickedAt!,
+          foodPaise: o.itemsPaise,
+          packagingPaise: o.packagingPaise,
+          commissionPercent: COMMISSION_DEFAULT_BP / 100,
+          commissionPaise: commission,
+          gstOnCommissionPaise: gst,
+          refundPaise: 0,
+          deliveryPayPaise: 0,
+          shopSharePaise: o.itemsPaise + o.packagingPaise - commission - gst,
+        };
+      });
+    const sum = (k: keyof EarningsOrder) => lines.reduce((t, l) => t + (l[k] as number), 0);
+    const big = commissionOn(sum('foodPaise'), BIG_APP_COMMISSION_BP);
+    const out: ShopEarnings = {
+      period,
+      from: from.toISOString(),
+      summary: {
+        orders: lines.length,
+        salesPaise: sum('foodPaise') + sum('packagingPaise'),
+        commissionPaise: sum('commissionPaise'),
+        gstOnCommissionPaise: sum('gstOnCommissionPaise'),
+        deliveryPayPaise: 0,
+        refundsPaise: 0,
+        cancelFeesPaise: 0,
+        netPaise: sum('shopSharePaise'),
+      },
+      savings: { momuPaise: sum('commissionPaise') + sum('gstOnCommissionPaise'), bigAppPaise: big.commission + big.gst, bigAppPercent: BIG_APP_COMMISSION_BP / 100 },
+      owedPaise: sum('shopSharePaise'),
+      payouts: [],
+      orders: lines,
+    };
+    return out;
   }
 
   if (r === 'GET /partner/orders') {

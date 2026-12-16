@@ -286,6 +286,12 @@ async function main() {
 
     // 3. Start clean, so running the seed twice doesn't create duplicates.
     //    Delete children before parents (orders before shops, items before categories ...).
+    //    Money, complaints and photos first, in one TRUNCATE: ledger rows refuse DELETE (they are
+    //    insert-only, doc 05), and dues, credits and complaints point at orders.
+    await prisma.$executeRawUnsafe(
+        'TRUNCATE payout_lines, payouts, account_balances, ledger_entries, ledger_transactions, ledger_accounts, ' +
+            'order_files, complaints, files, student_credits, student_dues RESTART IDENTITY',
+    );
     await prisma.dispatchOffer.deleteMany();
     await prisma.deliveryCheck.deleteMany();
     await prisma.orderEvent.deleteMany();

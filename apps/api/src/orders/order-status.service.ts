@@ -4,6 +4,7 @@ import type { OrderStatus, Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PushService } from '../push/push.service';
 import { WalletService } from '../wallet/wallet.service';
+import { LedgerService } from '../ledger/ledger.service';
 
 interface StatusChange {
   orderId: string;
@@ -52,6 +53,7 @@ export class OrderStatusService {
     private readonly prisma: PrismaService,
     private readonly push: PushService,
     private readonly wallet: WalletService,
+    private readonly ledger: LedgerService,
   ) {}
 
   async change(c: StatusChange) {
@@ -92,6 +94,8 @@ export class OrderStatusService {
         },
       });
       const moneyAlert = await this.wallet.afterStatus(tx, c.orderId, c.to);
+      // Delivered: share out the money in the ledger, in this same transaction (doc 05 section 6).
+      if (c.to === 'delivered') await this.ledger.settleDelivered(tx, c.orderId);
       return { from, to: c.to, moneyAlert };
     });
     // Alerts go out after the change is saved, and never for the student's own action.

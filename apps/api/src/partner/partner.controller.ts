@@ -17,6 +17,8 @@ import {
 } from '@nestjs/common';
 import {
   acceptOrderSchema,
+  earningsQuerySchema,
+  type EarningsQuery,
   categoryCreateSchema,
   categoryOrderSchema,
   categoryUpdateSchema,
@@ -47,6 +49,7 @@ import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { PartnerAccessService } from './partner-access.service';
 import { PartnerOrdersService } from './partner-orders.service';
 import { PartnerShopService } from './partner-shop.service';
+import { ShopEarningsService } from '../money/shop-earnings.service';
 
 /**
  * Everything the shop app ("Momu Partner") calls. All routes start with /v1/partner
@@ -61,6 +64,7 @@ export class PartnerController {
     private readonly access: PartnerAccessService,
     private readonly shop: PartnerShopService,
     private readonly orders: PartnerOrdersService,
+    private readonly earnings: ShopEarningsService,
   ) {}
 
   // ---------- My shop ----------
@@ -69,6 +73,12 @@ export class PartnerController {
   async me(@CurrentUser() user: AuthUser) {
     const a = await this.access.forUser(user.id);
     return this.shop.me(a.shopId, a.staffRole);
+  }
+
+  @Get('earnings') // GET /v1/partner/earnings?period=today|week|month (owner only, doc 02 P-MONEY)
+  async myEarnings(@CurrentUser() user: AuthUser, @Query(new ZodValidationPipe(earningsQuerySchema)) q: EarningsQuery) {
+    const a = await this.access.ownerOnly(user.id);
+    return this.earnings.forShop(a.shopId, q.period);
   }
 
   @Patch('shop/status') // PATCH /v1/partner/shop/status  { isOpen?, busyExtraMin?, busyForMin?, maxOpenOrders? }

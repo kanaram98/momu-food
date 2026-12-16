@@ -11,10 +11,11 @@ import { RedisModule } from './redis/redis.module';
 import { RiderModule } from './rider/rider.module';
 import { ShopsModule } from './shops/shops.module';
 import { WalletModule } from './wallet/wallet.module';
+import { LedgerModule } from './ledger/ledger.service';
 
 @Module({
   // Feature modules go here; each brings its own controller + service.
-  imports: [PrismaModule, RedisModule, AuthModule, PushModule, ShopsModule, OrdersModule, PartnerModule, RiderModule, PlacesModule, ProfileModule, WalletModule],
+  imports: [PrismaModule, LedgerModule, RedisModule, AuthModule, PushModule, ShopsModule, OrdersModule, PartnerModule, RiderModule, PlacesModule, ProfileModule, WalletModule],
   controllers: [HealthController],
 })
 export class AppModule {}

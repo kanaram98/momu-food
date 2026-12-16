@@ -260,6 +260,7 @@ model Shop {
   lat            Float? // the shop's map point; set by the admin (empty = no rider pay or distance yet)
   lng            Float?
   packagingPaise Int            @default(0) @map("packaging_paise")
+  commissionBp   Int            @default(1000) @map("commission_bp") // 1000 = 10% of food [Proposal], doc 05
   avgPrepMin     Int            @default(20) @map("avg_prep_min")
   status         ShopStatus     @default(pending)
   isOpen         Boolean        @default(false) @map("is_open")
@@ -426,6 +427,12 @@ model Order {
   // grandTotalPaise = items + packaging + GST + fees + dues − credit.
   duesPaise        Int                @default(0) @map("dues_paise")
   creditUsedPaise  Int                @default(0) @map("credit_used_paise")
+  // Commission (doc 05): the rate is copied from the shop when the order is placed; the amounts
+  // are fixed when it is delivered (the food total can still change before then).
+  commissionBp         Int @default(1000) @map("commission_bp")
+  commissionPaise      Int @default(0) @map("commission_paise")
+  gstOnCommissionPaise Int @default(0) @map("gst_on_commission_paise")
+  ledgerTxns           LedgerTransaction[]
   createdAt        DateTime           @default(now()) @map("created_at")
   updatedAt        DateTime           @updatedAt @map("updated_at")
   items            OrderItem[]
@@ -766,4 +773,170 @@ model ProblemReport {
   createdAt DateTime @default(now()) @map("created_at")
 
   @@map("problem_reports")
+}
+
+// ───────────── Money ledger (doc 05 sections 4.7 and 6) ─────────────
+// Sign rule: money Momu holds is +, money Momu owes to someone is −. The entries of one
+// transaction always add up to zero. Entries are never changed or deleted: a mistake is fixed
+// with a reversal. Both rules are enforced by triggers in the database (migration *_money_ledger).
+
+enum LedgerOwnerType {
+  student
+  shop
+  rider
+  momu
+  gst
+  gateway
+  cash
+
+  @@map("ledger_owner_type")
+}
+
+enum LedgerAccountKind {
+  credit_wallet
+  dues
+  payable
+  earnings
+  cash_held
+  revenue
+  expense
+  gst_payable
+  clearing
+
+  @@map("ledger_account_kind")
+}
+
+enum LedgerTxnType {
+  order_settlement
+  cancel_fee
+  refusal_fee
+  refund
+  late_credit
+  goodwill_credit
+  promo_credit
+  fine
+  gateway_fee
+  payout
+  rider_dues_paid
+  adjustment
+  reversal
+
+  @@map("ledger_txn_type")
+}
+
+enum PayeeType {
+  shop
+  rider
+
+  @@map("payee_type")
+}
+
+enum PayoutStatus {
+  pending
+  paid
+  failed
+  cancelled
+
+  @@map("payout_status")
+}
+
+enum PayoutMethod {
+  manual_upi
+  api
+
+  @@map("payout_method")
+}
+
+/// One account per owner and kind (e.g. a shop's payable account). Momu-wide accounts have no owner id.
+model LedgerAccount {
+  id        String            @id @default(uuid()) @db.Uuid
+  ownerType LedgerOwnerType   @map("owner_type")
+  ownerId   String?           @map("owner_id") @db.Uuid
+  kind      LedgerAccountKind
+  createdAt DateTime          @default(now()) @map("created_at")
+  entries   LedgerEntry[]
+  balance   AccountBalance?
+
+  // NULLS NOT DISTINCT (added in the migration): one Momu revenue account, not one per insert.
+  @@unique([ownerType, ownerId, kind])
+  @@map("ledger_accounts")
+}
+
+/// A group of entries that belong together. Insert only.
+model LedgerTransaction {
+  id          String        @id @default(uuid()) @db.Uuid
+  type        LedgerTxnType
+  orderId     String?       @map("order_id") @db.Uuid
+  order       Order?        @relation(fields: [orderId], references: [id])
+  complaintId String?       @map("complaint_id") @db.Uuid
+  payoutId    String?       @map("payout_id") @db.Uuid
+  reversesId  String?       @map("reverses_id") @db.Uuid
+  note        String?
+  createdBy   String?       @map("created_by") @db.Uuid // empty = the system
+  createdAt   DateTime      @default(now()) @map("created_at")
+  entries     LedgerEntry[]
+  payoutLine  PayoutLine?
+
+  @@index([orderId, type])
+  @@index([type, createdAt])
+  @@map("ledger_transactions")
+}
+
+/// The money lines. Insert only. Not zero; + money in, − money out.
+model LedgerEntry {
+  id            BigInt            @id @default(autoincrement())
+  transactionId String            @map("transaction_id") @db.Uuid
+  transaction   LedgerTransaction @relation(fields: [transactionId], references: [id])
+  accountId     String            @map("account_id") @db.Uuid
+  account       LedgerAccount     @relation(fields: [accountId], references: [id])
+  amountPaise   Int               @map("amount_paise")
+  createdAt     DateTime          @default(now()) @map("created_at")
+
+  @@index([accountId, createdAt])
+  @@index([transactionId])
+  @@map("ledger_entries")
+}
+
+/// Current balance of each account, kept up to date by a trigger on ledger_entries.
+model AccountBalance {
+  accountId    String        @id @map("account_id") @db.Uuid
+  account      LedgerAccount @relation(fields: [accountId], references: [id])
+  balancePaise Int           @default(0) @map("balance_paise")
+  updatedAt    DateTime      @default(now()) @map("updated_at")
+
+  @@map("account_balances")
+}
+
+/// Money paid to a shop or rider. Pilot: the owner pays by UPI from the admin payout list.
+model Payout {
+  id          String       @id @default(uuid()) @db.Uuid
+  payeeType   PayeeType    @map("payee_type")
+  payeeId     String       @map("payee_id") @db.Uuid
+  amountPaise Int          @map("amount_paise")
+  periodFrom  DateTime     @map("period_from") @db.Date
+  periodTo    DateTime     @map("period_to") @db.Date
+  status      PayoutStatus @default(pending)
+  method      PayoutMethod @default(manual_upi)
+  utrRef      String?      @map("utr_ref") // bank/UPI reference; needed to mark it paid
+  paidAt      DateTime?    @map("paid_at")
+  paidBy      String?      @map("paid_by") @db.Uuid
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+  lines       PayoutLine[]
+
+  @@index([payeeType, payeeId, status])
+  @@map("payouts")
+}
+
+/// Which ledger transactions make up a payout (for the statement). Each is paid only once.
+model PayoutLine {
+  id                  String            @id @default(uuid()) @db.Uuid
+  payoutId            String            @map("payout_id") @db.Uuid
+  payout              Payout            @relation(fields: [payoutId], references: [id], onDelete: Cascade)
+  ledgerTransactionId String            @unique @map("ledger_transaction_id") @db.Uuid
+  ledgerTransaction   LedgerTransaction @relation(fields: [ledgerTransactionId], references: [id])
+  amountPaise         Int               @map("amount_paise")
+
+  @@index([payoutId])
+  @@map("payout_lines")
 }

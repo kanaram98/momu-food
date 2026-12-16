@@ -19,6 +19,14 @@ export function startOfIndiaWeek(now: Date = new Date()): Date {
   return new Date(day.getTime() - ((weekday + 6) % 7) * DAY_MS);
 }
 
+/** Start of the India month (1st, 00:00) that `now` falls in. */
+export function startOfIndiaMonth(now: Date = new Date()): Date {
+  const india = new Date(now.getTime() + IST_MS);
+  india.setUTCDate(1);
+  india.setUTCHours(0, 0, 0, 0);
+  return new Date(india.getTime() - IST_MS);
+}
+
 /** The India date of a moment, e.g. "2026-12-15". */
 export function indiaDate(at: Date): string {
   return new Date(at.getTime() + IST_MS).toISOString().slice(0, 10);

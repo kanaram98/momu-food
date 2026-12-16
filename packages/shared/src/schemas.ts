@@ -3,6 +3,7 @@ import { photoUploadSchema } from './complaints';
 import { OPTION_LIMITS } from './menu-options';
 import { STUDENT_CANCEL_REASONS, type StudentCancelReason } from './order-rules';
 import { SEARCH_MIN_LETTERS } from './search';
+import { EARNINGS_PERIODS } from './ledger';
 import { HOURS_PATTERN } from './shop-hours';
 
 /**
@@ -427,3 +428,23 @@ export const riderHistoryQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
 export type RiderHistoryQuery = z.infer<typeof riderHistoryQuerySchema>;
+
+// ───────────── Money: shop earnings and payouts (doc 02 P-MONEY, doc 04 A-MONEY-01) ─────────────
+
+export const earningsQuerySchema = z.object({ period: z.enum(EARNINGS_PERIODS).default('today') });
+export type EarningsQuery = z.output<typeof earningsQuerySchema>;
+
+/** Admin: make a payout of everything owed to a shop so far. */
+export const payoutCreateSchema = z.object({ shopId: z.uuid() });
+export type PayoutCreateInput = z.output<typeof payoutCreateSchema>;
+
+/** Admin: the owner paid it by UPI; the UPI/bank reference (UTR) is needed. */
+export const payoutPaidSchema = z.object({
+  utrRef: z
+    .string()
+    .trim()
+    .min(6, 'Type the UPI or bank reference (UTR)')
+    .max(40)
+    .regex(/^[A-Za-z0-9-]+$/, 'Letters and numbers only'),
+});
+export type PayoutPaidInput = z.output<typeof payoutPaidSchema>;

@@ -34,6 +34,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ZonesService } from '../places/zones.service';
 import { ProfileService } from '../profile/profile.service';
 import { WalletService } from '../wallet/wallet.service';
+import { LedgerService } from '../ledger/ledger.service';
 import { deliveryCodeFor, deliveryCodeHash, shownDeliveryCode } from './delivery-code';
 import { nextOrderNo } from './order-number';
 import { OrderStatusService } from './order-status.service';
@@ -147,6 +148,7 @@ export class OrdersService {
     private readonly zones: ZonesService,
     private readonly profile: ProfileService,
     private readonly wallet: WalletService,
+    private readonly ledger: LedgerService,
   ) {}
 
   /**
@@ -231,6 +233,7 @@ export class OrdersService {
             orderNo,
             studentId,
             shopId: shop.id,
+            commissionBp: shop.commissionBp,
             addressId: drop.addressId,
             paymentMethod: 'cod',
             paymentStatus: 'cod_due',
@@ -323,7 +326,7 @@ export class OrdersService {
   async cancelMine(studentId: string, id: string, reason?: StudentCancelReason) {
     const order = await this.prisma.order.findFirst({
       where: { id, studentId },
-      select: { status: true, changeAskedAt: true, shop: { select: { name: true } } },
+      select: { status: true, changeAskedAt: true, orderNo: true, shopId: true, shop: { select: { name: true } } },
     });
     if (!order) throw new NotFoundException('Order not found');
     if (order.status === 'placed') {
@@ -350,8 +353,19 @@ export class OrdersService {
       data: { reason, feePaise: fee },
     });
     if (fee > 0) {
-      await this.prisma.studentDue.create({
-        data: { userId: studentId, orderId: id, amountPaise: fee, reason: 'Cancelled after the shop accepted' },
+      // The fee is owed to the shop (it had started cooking); the student pays it with their next order.
+      await this.prisma.$transaction(async (tx) => {
+        await tx.studentDue.create({
+          data: { userId: studentId, orderId: id, amountPaise: fee, reason: 'Cancelled after the shop accepted' },
+        });
+        await this.ledger.fee(tx, {
+          type: 'cancel_fee',
+          studentId,
+          shopId: order.shopId,
+          orderId: id,
+          amountPaise: fee,
+          note: `Order ${order.orderNo} cancelled after the shop accepted`,
+        });
       });
     }
     return this.findMine(studentId, id);

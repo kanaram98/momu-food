@@ -11,6 +11,7 @@ import type { ComplaintStatus, Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PushService } from '../push/push.service';
 import { WalletService } from '../wallet/wallet.service';
+import { LedgerService, refundPayer } from '../ledger/ledger.service';
 
 /** What the admin panel sees of a complaint. */
 const ADMIN_COMPLAINT = {
@@ -56,6 +57,7 @@ export class ComplaintsService {
     private readonly prisma: PrismaService,
     private readonly wallet: WalletService,
     private readonly push: PushService,
+    private readonly ledger: LedgerService,
   ) {}
 
   async raise(studentId: string, orderId: string, input: ComplaintInput) {
@@ -139,7 +141,7 @@ export class ComplaintsService {
           status: true,
           raisedBy: true,
           orderId: true,
-          order: { select: { orderNo: true, grandTotalPaise: true, creditUsedPaise: true } },
+          order: { select: { orderNo: true, grandTotalPaise: true, creditUsedPaise: true, shopId: true, riderId: true } },
         },
       });
       if (!c) throw new NotFoundException('Complaint not found');
@@ -170,6 +172,14 @@ export class ComplaintsService {
           complaintId: id,
           note: `Refund for order ${c.order.orderNo}`,
         });
+      }
+      // Whoever was at fault pays for the refund (doc 05 6.3): the shop or rider from their next
+      // payout, otherwise Momu.
+      if (refundTo) {
+        const payer = refundPayer(d.fault, c.order);
+        const head = { studentId: c.raisedBy, amountPaise: refund, payer, orderId: c.orderId, complaintId: id, createdBy: adminId };
+        if (refundTo === 'credit') await this.ledger.credit(tx, { ...head, type: 'refund', note: `Refund for order ${c.order.orderNo} (to Momu credit)` });
+        else await this.ledger.refundToBank(tx, { ...head, note: `Refund for order ${c.order.orderNo} (to bank, paid by UPI)` });
       }
       await tx.orderEvent.create({
         data: {

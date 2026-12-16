@@ -127,3 +127,51 @@ export interface HistoryFilter {
   from?: string;
   to?: string;
 }
+
+/** Doc 02 P-MONEY: the owner's Earnings screen (GET /partner/earnings). Amounts in paise. */
+export type EarningsPeriod = 'today' | 'week' | 'month';
+
+export interface ShopPayout {
+  id: string;
+  amountPaise: number;
+  periodFrom: string;
+  periodTo: string;
+  status: 'pending' | 'paid' | 'failed' | 'cancelled';
+  utrRef: string | null;
+  paidAt: string | null;
+  createdAt: string;
+}
+
+export interface EarningsOrder {
+  id: string;
+  orderNo: string;
+  deliveredAt: string;
+  foodPaise: number;
+  packagingPaise: number;
+  commissionPercent: number;
+  commissionPaise: number;
+  gstOnCommissionPaise: number;
+  refundPaise: number;
+  deliveryPayPaise: number;
+  shopSharePaise: number;
+}
+
+export interface ShopEarnings {
+  period: EarningsPeriod;
+  from: string;
+  summary: {
+    orders: number;
+    salesPaise: number;
+    commissionPaise: number;
+    gstOnCommissionPaise: number;
+    deliveryPayPaise: number;
+    refundsPaise: number;
+    cancelFeesPaise: number;
+    netPaise: number;
+  };
+  savings: { momuPaise: number; bigAppPaise: number; bigAppPercent: number };
+  /** What Momu owes the shop now; below zero = the shop owes Momu. */
+  owedPaise: number;
+  payouts: ShopPayout[];
+  orders: EarningsOrder[];
+}

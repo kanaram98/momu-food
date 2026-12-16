@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, API_URL, getToken } from './api';
 import type { ItemOptionsInput, ItemUpdateInput, ShopProfileInput } from '@momu/shared';
-import type { HistoryFilter, MenuCategory, ShopMe, ShopOrder } from './types';
+import type { EarningsPeriod, HistoryFilter, MenuCategory, ShopEarnings, ShopMe, ShopOrder } from './types';
 
 /** All API reads and writes of the shop app, in one place. */
 
@@ -23,6 +23,15 @@ export const useOrders = (view: 'active' | 'history', filter: HistoryFilter = {}
 
 export const useOrder = (id: string) =>
   useQuery({ queryKey: ['order', id], queryFn: () => api<ShopOrder>(`/partner/orders/${id}`), refetchInterval: 5_000 });
+
+/** Owner only (doc 02 P-MONEY). Refreshed each minute while open. */
+export const useEarnings = (period: EarningsPeriod, enabled: boolean) =>
+  useQuery({
+    queryKey: ['earnings', period],
+    queryFn: () => api<ShopEarnings>(`/partner/earnings?period=${period}`),
+    enabled,
+    refetchInterval: 60_000,
+  });
 
 /** A write that refreshes the given lists when it succeeds. */
 function useWrite<TVars>(fn: (v: TVars) => Promise<unknown>, refresh: string[][]) {

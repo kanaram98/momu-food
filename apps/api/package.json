@@ -10,7 +10,9 @@
     "start": "node dist/main.js",
     "typecheck": "tsc --noEmit",
     "test-order": "tsx scripts/test-order.ts",
-    "decide-complaint": "tsx scripts/decide-complaint.ts"
+    "decide-complaint": "tsx scripts/decide-complaint.ts",
+    "payouts": "tsx scripts/payouts.ts",
+    "ledger-backfill": "tsx scripts/ledger-backfill.ts"
   },
   "dependencies": {
     "@momu/shared": "workspace:*",
