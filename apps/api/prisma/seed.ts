@@ -20,6 +20,7 @@ const PHONES = {
     annapurnaOwner: '+919000000011',
     annapurnaStaff: '+919000000012',
     chaiOwner: '+919000000021',
+    momoOwner: '+919000000022',
 };
 
 // Approximate test map points near the Amity campus and Achrol (Amity: 27.1764 N, 75.9568 E,
@@ -27,6 +28,7 @@ const PHONES = {
 const PINS = {
     annapurna: { lat: 27.1781, lng: 75.9549 }, // near Amity Gate 2
     chai: { lat: 27.199, lng: 75.974 }, // Achrol market
+    momo: { lat: 27.1985, lng: 75.9735 }, // Achrol market, near the UCO bank
 };
 
 // FAKE test riders (+91 90000 0003x). R-03 is still waiting for document checks,
@@ -73,6 +75,52 @@ const AREAS = [
 ];
 
 type SeedItem = { name: string; price: number; isVeg?: boolean; inStock?: boolean; description?: string };
+
+/**
+ * The third test shop, a momo shop (added 16 Dec 2026). It is also added by topUp() to databases
+ * that already have data, so the test server gets it without a wipe. Fake numbers only.
+ */
+const MOMO_SHOP = {
+    name: 'Raghu Momo Point (Direct from home)',
+    phone: '+919000000103',
+    addressText: 'Shop 9895, opposite UCO bank, Achrol',
+    packaging: 10,
+    owner: { phone: PHONES.momoOwner, name: 'Raghu Test' },
+    menu: {
+        'Veg momos': [
+            { name: 'Veg steamed momos', price: 60, description: 'Cabbage, carrot and onion filling, with red chutney and mayo' },
+            { name: 'Veg fried momos', price: 70, description: 'Steamed, then fried golden' },
+            { name: 'Paneer steamed momos', price: 80, description: 'Paneer, onion and coriander filling' },
+            { name: 'Veg kurkure momos', price: 90, description: 'Crunchy cornflake coating' },
+            { name: 'Veg tandoori momos', price: 110, description: 'Tossed in tandoori masala, roasted in the oven' },
+        ],
+        'Non-veg momos': [
+            { name: 'Chicken steamed momos', price: 90, isVeg: false, description: 'Minced chicken, ginger and garlic' },
+            { name: 'Chicken fried momos', price: 100, isVeg: false },
+            { name: 'Chicken kurkure momos', price: 120, isVeg: false, description: 'Crunchy cornflake coating' },
+            { name: 'Chicken tandoori momos', price: 140, isVeg: false, description: 'Roasted with tandoori masala' },
+            { name: 'Chicken cheese momos', price: 130, isVeg: false, inStock: false },
+        ],
+        'Darjeeling special': [
+            { name: 'Darjeeling veg jhol momos', price: 90, description: 'Steamed momos in a spicy tomato and sesame soup (jhol)' },
+            { name: 'Darjeeling chicken jhol momos', price: 120, isVeg: false, description: 'Chicken momos in jhol' },
+            { name: 'Veg kothey momos', price: 90, description: 'Pan-fried on one side, soft on the other' },
+            { name: 'Chilli paneer momos', price: 110, description: 'Fried momos tossed with peppers in chilli sauce' },
+            { name: 'Chilli chicken momos', price: 130, isVeg: false, description: 'Fried chicken momos in chilli sauce' },
+        ],
+        Extras: [
+            { name: 'Veg thukpa', price: 90, description: 'Tibetan noodle soup with vegetables' },
+            { name: 'Clear veg soup', price: 40, description: 'Light hot soup, goes with steamed momos' },
+            { name: 'Extra red chutney', price: 10 },
+            { name: 'Extra mayo dip', price: 15 },
+            { name: 'Cold drink (250 ml)', price: 25 },
+        ],
+    } as Record<string, SeedItem[]>,
+};
+
+/** Plate size on the plain momos of the momo shop (doc 01 S-BRW-05): choose 1. */
+const MOMO_PLATE = { name: 'Plate', minSelect: 1, maxSelect: 1, choices: [['6 pieces', 0], ['10 pieces', 40]] as [string, number][] };
+const MOMO_PLATE_ITEMS = ['Veg steamed momos', 'Veg fried momos', 'Paneer steamed momos', 'Chicken steamed momos', 'Chicken fried momos'];
 
 /** Makes a shop with its owner (and staff), categories and items in one go. */
 async function createShop(shop: {
@@ -162,9 +210,17 @@ async function topUp() {
         });
     }
 
+    // The momo shop came after the first seed: add it (with its owner) if it isn't there yet.
+    if (!(await prisma.shop.findFirst({ where: { phone: MOMO_SHOP.phone } }))) {
+        const ownerTaken = await prisma.user.findUnique({ where: { phone: MOMO_SHOP.owner.phone } });
+        if (ownerTaken) console.warn(`${MOMO_SHOP.owner.phone} is already used: test shop "${MOMO_SHOP.name}" skipped.`);
+        else await createShop({ ...MOMO_SHOP, pin: PINS.momo });
+    }
+
     const shopPins: [string, { lat: number; lng: number }][] = [
         ['+919000000101', PINS.annapurna],
         ['+919000000102', PINS.chai],
+        [MOMO_SHOP.phone, PINS.momo],
     ];
     for (const [phone, pin] of shopPins) {
         await prisma.shop.updateMany({ where: { phone, lat: null }, data: pin });
@@ -172,24 +228,27 @@ async function topUp() {
 
     await prisma.area.createMany({ data: AREAS, skipDuplicates: true }); // never changes existing areas
 
-    // Sample options (doc 01 S-BRW-05) on two items of each test shop, only if the item never had any.
-    for (const [phone] of shopPins) {
-        for (const [itemName, group] of SAMPLE_OPTIONS) {
-            const item = await prisma.menuItem.findFirst({
-                where: { name: itemName, shop: { phone } },
-                include: { _count: { select: { optionGroups: true } } },
-            });
-            if (!item || item._count.optionGroups > 0) continue;
-            await prisma.optionGroup.create({
-                data: {
-                    itemId: item.id,
-                    name: group.name,
-                    minSelect: group.minSelect,
-                    maxSelect: group.maxSelect,
-                    choices: { create: group.choices.map(([name, rupees], sort) => ({ name, pricePaise: rupees * 100, sort })) },
-                },
-            });
-        }
+    // Sample options (doc 01 S-BRW-05): two items of each of the first two test shops, and the plate size
+    // on the momo shop's plain momos; only if the item never had any.
+    const sampleOptions: [string, string, (typeof SAMPLE_OPTIONS)[number][1]][] = [
+        ...shopPins.slice(0, 2).flatMap(([phone]) => SAMPLE_OPTIONS.map(([item, group]) => [phone, item, group] as [string, string, typeof group])),
+        ...MOMO_PLATE_ITEMS.map((item) => [MOMO_SHOP.phone, item, MOMO_PLATE] as [string, string, typeof MOMO_PLATE]),
+    ];
+    for (const [phone, itemName, group] of sampleOptions) {
+        const item = await prisma.menuItem.findFirst({
+            where: { name: itemName, shop: { phone } },
+            include: { _count: { select: { optionGroups: true } } },
+        });
+        if (!item || item._count.optionGroups > 0) continue;
+        await prisma.optionGroup.create({
+            data: {
+                itemId: item.id,
+                name: group.name,
+                minSelect: group.minSelect,
+                maxSelect: group.maxSelect,
+                choices: { create: group.choices.map(([name, rupees], sort) => ({ name, pricePaise: rupees * 100, sort })) },
+            },
+        });
     }
 
     for (const r of RIDERS) {
@@ -221,7 +280,7 @@ async function main() {
     // so friends' test orders are not wiped each time the code is updated.
     if (process.env.SEED_IF_EMPTY === '1' && (await prisma.user.count()) > 0) {
         await topUp();
-        console.log('Database already has data: full seed skipped; test riders, areas, shop pins, zone and student addresses checked.');
+        console.log('Database already has data: full seed skipped; momo shop, test riders, areas, shop pins, zone and student addresses checked.');
         return;
     }
 
@@ -301,6 +360,8 @@ async function main() {
         },
     });
 
+    await createShop({ ...MOMO_SHOP, pin: PINS.momo });
+
     // 6. Test riders, the pilot zone, the student's addresses (anything added after the first seed).
     await topUp();
 
@@ -317,7 +378,7 @@ async function main() {
     console.log('Test logins (OTP is printed in the API console):');
     console.log(`  student app:  ${PHONES.student}`);
     console.log(`  rider app:    ${RIDERS.map((r) => `${r.phone} (${r.code}${r.kycStatus === 'pending' ? ', documents pending' : ''})`).join(', ')}`);
-    console.log(`  partner app:  ${PHONES.annapurnaOwner} (Annapurna owner), ${PHONES.annapurnaStaff} (Annapurna staff), ${PHONES.chaiOwner} (Shree Chai owner)`);
+    console.log(`  partner app:  ${PHONES.annapurnaOwner} (Annapurna owner), ${PHONES.annapurnaStaff} (Annapurna staff), ${PHONES.chaiOwner} (Shree Chai owner), ${PHONES.momoOwner} (Raghu Momo owner)`);
 }
 
 // 8. Run main(). If anything fails, show the error. Always close the connection at the end.

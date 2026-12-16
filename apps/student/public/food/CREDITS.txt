@@ -127,3 +127,128 @@ thali-2.jpg
   "Traditional Bengali Thali (veg)" by Chaitali Sarkar
   Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
   Original: https://commons.wikimedia.org/wiki/File:Traditional_Bengali_Thali_(veg).jpg
+
+chai-2.jpg
+  "Masala Tea" by AlekhyaDas
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Masala_Tea.jpg
+
+chutney.jpg
+  "Momo Jardin" by TanyaM95
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Momo_Jardin.jpg
+
+cold-drink.jpg
+  "Chilled mocktail" by Abhisheka kumar
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Chilled_mocktail.jpg
+
+corn-sandwich.jpg
+  "Bazlama tostu" by E4024
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Bazlama_tostu.jpg
+
+egg-roll.jpg
+  "Egg roll" by Hrishikes
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Egg_roll.jpg
+
+ginger-tea.jpg
+  "Masala Tea - 1" by Sarkar Sayantan
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Masala_Tea_-_1.jpg
+
+mayo.jpg
+  "Concha de Ajo-Murcia" by Tamorlan
+  Licence: CC BY 3.0 (https://creativecommons.org/licenses/by/3.0)
+  Original: https://commons.wikimedia.org/wiki/File:Concha_de_Ajo-Murcia.JPG
+
+momo-2.jpg
+  "Steamed Momos - KOLKATA" by TAPAS KUMAR HALDER
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Steamed_Momos_-_KOLKATA.jpg
+
+momo-chicken-cheese.jpg
+  "Chicken momo" by Gaurav Dhwaj Khadka
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Chicken_momo.jpg
+
+momo-chicken-fried.jpg
+  "Fried Chicken Momos" by vishnu surapaneni
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Fried_Chicken_Momos.JPG
+
+momo-chicken-kurkure.jpg
+  "Crispy momo - Napier, New Zealand" by Daderot
+  Licence: CC0 (https://creativecommons.org/publicdomain/zero/1.0/deed.en)
+  Original: https://commons.wikimedia.org/wiki/File:Crispy_momo_-_Napier,_New_Zealand.jpg
+
+momo-chicken-tandoori.jpg
+  "Hot and Garlic Tandoori momos 01" by YKanchan07
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Hot_and_Garlic_Tandoori_momos_01.jpg
+
+momo-chicken.jpg
+  "Chicken Momo 1" by Gaurav Dhwaj Khadka
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Chicken_Momo_1.jpg
+
+momo-chilli-chicken.jpg
+  "Schezwan Pan-Fried Momos" by Sannidhishetty
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Schezwan_Pan-Fried_Momos.jpg
+
+momo-chilli-paneer.jpg
+  "Paneer fried momos" by YKanchan07
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Paneer_fried_momos.jpg
+
+momo-fried.jpg
+  "Fried momos 5" by Yakshitha
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Fried_momos_5.jpg
+
+momo-jhol-veg.jpg
+  "Veg Boiled Momos" by Vishi4111
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Veg_Boiled_Momos.JPG
+
+momo-jhol.jpg
+  "Buff Momos with Sauce" by Gaurav Dhwaj Khadka
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Buff_Momos_with_Sauce.jpg
+
+momo-kothey.jpg
+  "Vegetables Kothay Momo - Bhatti Pasal 2024-11-26" by Andy Li
+  Licence: CC0 (https://creativecommons.org/publicdomain/zero/1.0/deed.en)
+  Original: https://commons.wikimedia.org/wiki/File:Vegetables_Kothay_Momo_-_Bhatti_Pasal_2024-11-26.jpg
+
+momo-kurkure.jpg
+  "Crispy street-style fried vegetarian momos seasoned with chaat masala on a silver paper plate in Vidisha, India" by Dev Jadiya
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Crispy_street-style_fried_vegetarian_momos_seasoned_with_chaat_masala_on_a_silver_paper_plate_in_Vidisha,_India.jpg
+
+momo-paneer.jpg
+  "Paneer momo" by Soumendra Kumar Sahoo
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Paneer_momo.jpg
+
+momo-tandoori.jpg
+  "Veg tandoori momos at Hunger Strike, Amar Colony, Delhi, India." by Contrapunctus-1
+  Licence: CC0 (https://creativecommons.org/publicdomain/zero/1.0/deed.en)
+  Original: https://commons.wikimedia.org/wiki/File:Veg_tandoori_momos_at_Hunger_Strike,_Amar_Colony,_Delhi,_India..jpg
+
+soup.jpg
+  "Fennel soup" by jetsun
+  Licence: CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0)
+  Original: https://commons.wikimedia.org/wiki/File:Fennel_soup.jpg
+
+thali-3.jpg
+  "Assamese Veg Thali" by পল্লৱ কুমাৰ নাথ
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Assamese_Veg_Thali.jpg
+
+thukpa.jpg
+  "Vegetable Thukpa" by Gaurav Dhwaj Khadka
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Original: https://commons.wikimedia.org/wiki/File:Vegetable_Thukpa.jpg

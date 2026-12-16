@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router';
 import { AddToCart, money } from '../components/cart';
 import { FoodArt, gradientFor } from '../components/FoodArt';
-import { photoFor } from '../components/foodPhotos';
+import { menuPhotos, shopCover } from '../components/foodPhotos';
 import { Icon } from '../components/icons';
 import { MenuButton, sectionId } from '../components/MenuButton';
 import { ShopTags, shopClosedText } from '../components/ShopTags';
@@ -31,11 +31,18 @@ export function ShopPage() {
     ? s.categories.map((c) => ({ ...c, items: c.items.filter((i) => i.isVeg) })).filter((c) => c.items.length > 0)
     : s.categories;
   const catNames = s.categories.map((c) => c.name);
+  // One photo per dish, never the same photo for two dishes nor the shop's own picture (worked
+  // out on the whole menu, so the Veg only switch doesn't change them).
+  const cover = shopCover(s.name, catNames);
+  const photos = menuPhotos(
+    s.categories.flatMap((c) => c.items.map((i) => ({ name: i.name, hints: [c.name], veg: i.isVeg }))),
+    [cover],
+  );
 
   return (
     <section className="stack shop-page">
-      <div className={photoFor(s.name, catNames) ? 'shop-hero has-photo' : 'shop-hero'} style={{ background: gradientFor(s.name) }}>
-        <FoodArt name={s.name} hint={catNames} className="cover-art" letter={false} />
+      <div className={cover ? 'shop-hero has-photo' : 'shop-hero'} style={{ background: gradientFor(s.name) }}>
+        <FoodArt name={s.name} hint={catNames} className="cover-art" letter={false} photoSrc={cover} />
         <Link to="/" className="round-btn" aria-label="All shops">
           <Icon name="back" />
         </Link>
@@ -43,7 +50,7 @@ export function ShopPage() {
 
       <div className="card shop-info">
         <div className="row gap">
-          <FoodArt name={s.name} hint={catNames} className="thumb" />
+          <FoodArt name={s.name} hint={catNames} className="thumb" photoSrc={cover} />
           <div className="grow stack tight">
             <h2>{s.name}</h2>
             {catNames.length > 0 && <span className="shop-cats">{catNames.slice(0, 4).join(' · ')}</span>}
@@ -116,7 +123,7 @@ export function ShopPage() {
                   {i.description && <p className="dish-desc">{i.description}</p>}
                 </div>
                 <div className="dish-side">
-                  <FoodArt name={i.name} hint={[c.name, s.name]} className="dish-art" letter={false} veg={i.isVeg} />
+                  <FoodArt name={i.name} className="dish-art" letter={false} photoSrc={photos.get(i.name)} />
                   <div className="dish-add">
                     {!i.inStock ? (
                       <span className="sold-out">Sold out</span>

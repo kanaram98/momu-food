@@ -76,6 +76,7 @@ export function FoodArt({
   letter = true,
   photo = true,
   veg = false,
+  photoSrc,
 }: {
   name: string;
   hint?: (string | null | undefined)[];
@@ -85,8 +86,10 @@ export function FoodArt({
   photo?: boolean;
   /** A veg dish: never show a photo with meat or egg. */
   veg?: boolean;
+  /** The photo already chosen for this dish (menuPhotos), or null for none. Unset = choose here. */
+  photoSrc?: string | null;
 }) {
-  const src = photo ? photoFor(name, hint, veg) : null;
+  const src = !photo ? null : photoSrc !== undefined ? photoSrc : photoFor(name, hint, veg);
   const [shown, setShown] = useState<string | null>(null); // the src that has loaded
   const [failed, setFailed] = useState<string | null>(null);
   const showPhoto = !!src && failed !== src;

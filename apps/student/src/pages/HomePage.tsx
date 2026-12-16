@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { formatEstimate, SEARCH_MIN_LETTERS } from '@momu/shared';
 import { money } from '../components/cart';
 import { FoodArt } from '../components/FoodArt';
+import { menuPhotos, shopCover } from '../components/foodPhotos';
 import { Icon } from '../components/icons';
 import { ShopTags, shopClosedText } from '../components/ShopTags';
 import { ErrorBox, VegDot } from '../components/ui';
@@ -34,6 +35,11 @@ export function HomePage() {
   // Food circles: categories found in the most shops first (shown after the veg filter).
   const visibleShops = useMemo(() => (shops.data ?? []).filter((s) => !vegOnly || s.hasVeg), [shops.data, vegOnly]);
   const chips = useMemo(() => topCategories(visibleShops), [visibleShops]);
+  // Food circles take photos that no shop card shows, and never the same one twice.
+  const chipPhotos = useMemo(
+    () => menuPhotos(chips.map((c) => ({ name: c })), visibleShops.map((s) => shopCover(s.name, s.categories))),
+    [chips, visibleShops],
+  );
   // A chosen category that is no longer shown (e.g. after Veg only) stops filtering.
   const activeCategory = category && chips.includes(category) ? category : null;
   const hasTimes = visibleShops.some((s) => s.delivery);
@@ -118,7 +124,7 @@ export function HomePage() {
                     aria-pressed={c === activeCategory}
                     onClick={() => setCategory(c === activeCategory ? null : c)}
                   >
-                    <FoodArt name={c} className="circle-art" letter={false} />
+                    <FoodArt name={c} className="circle-art" letter={false} photoSrc={chipPhotos.get(c)} />
                     <span>{c}</span>
                   </button>
                 ))}
@@ -162,7 +168,7 @@ function ShopCardBig({ shop: s }: { shop: ShopListItem }) {
   return (
     <Link to={`/shops/${s.id}`} className={closed ? 'shop-card closed' : 'shop-card'}>
       <div className="shop-cover">
-        <FoodArt name={s.name} hint={s.categories} className="cover-art" />
+        <FoodArt name={s.name} hint={s.categories} className="cover-art" photoSrc={shopCover(s.name, s.categories)} />
         {s.vegOnly && (
           <span className="cover-badge veg">
             <Icon name="leaf" size={13} /> Pure veg
@@ -189,7 +195,7 @@ function ShopRowSmall({ shop: s }: { shop: ShopListItem }) {
   const closed = shopClosedText(s);
   return (
     <Link to={`/shops/${s.id}`} className={closed ? 'card shop-row closed' : 'card shop-row'}>
-      <FoodArt name={s.name} hint={s.categories} className="thumb" />
+      <FoodArt name={s.name} hint={s.categories} className="thumb" photoSrc={shopCover(s.name, s.categories)} />
       <div className="stack tight grow">
         <strong>{s.name}</strong>
         <span className="small muted ellipsis">{s.addressText}</span>
@@ -235,6 +241,7 @@ function SearchResults({
   if (search.error) return <ErrorBox error={search.error} />;
   const { shops, dishes } = filterVeg(search.data, vegOnly);
   const remember = () => recent.add(query); // a search is kept once a result is opened
+  const photos = menuPhotos(dishes.map((d) => ({ name: d.name, veg: d.isVeg }))); // no photo twice
 
   if (shops.length === 0 && dishes.length === 0) {
     return (
@@ -266,7 +273,7 @@ function SearchResults({
                 to={`/shops/${d.shop.id}`}
                 className={d.inStock && d.shop.canOrder ? 'item-row' : 'item-row out'}
               >
-                <FoodArt name={d.name} className="thumb small-thumb" letter={false} veg={d.isVeg} />
+                <FoodArt name={d.name} className="thumb small-thumb" letter={false} photoSrc={photos.get(d.name)} />
                 <div className="grow">
                   <div className="row gap">
                     <VegDot veg={d.isVeg} />

@@ -94,7 +94,7 @@ export function LoginPage() {
             {(IS_DEMO || import.meta.env.VITE_TEST_MODE === '1') && (
               <div className="banner amber small">
                 Demo test numbers (fake): <b>9000000011</b> shop owner · <b>9000000012</b> staff ·{' '}
-                <b>9000000021</b> another shop
+                <b>9000000021</b> another shop · <b>9000000022</b> momo shop
               </div>
             )}
             <button className="btn primary" disabled={busy || phone.length !== 10}>

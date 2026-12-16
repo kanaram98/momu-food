@@ -47,12 +47,12 @@ Both of us can see the running apps here.
 | Rider app (web preview of the Android app) | https://momu-rider.onrender.com |
 | API health check | https://momu-api-ymfk.onrender.com/v1/health |
 
-- Log in with a fake test number: `9000000011` (shop owner), `9000000012` (staff), `9000000021` (another shop). The OTP is shown on the screen.
+- Log in with a fake test number: `9000000011` (shop owner), `9000000012` (staff), `9000000021` (another shop), `9000000022` (Raghu Momo Point, the momo shop). The OTP is shown on the screen.
 - Rider test numbers (rider app): `9000000031` (R-01) and `9000000032` (R-02) are verified; `9000000033` (R-03) still has documents pending. The student test number is `9000000001`.
 - Try an offer: in the rider app go **Available** (the test app pretends you are at Amity Gate 2; switch it off on Home to use your real location). Place a test order (below) and accept it in the shop app: within a few seconds the rider gets a 30-second offer with a sound. The browser plays the sound only after you have tapped somewhere on the page.
 - Try a delivery: after accepting, tap **Open order** and follow the big buttons: Arrived at shop, then (after the shop taps Ready) Picked up, Arrived at the pin, and Delivered with the 4-digit code that the test-order command printed. Cash orders need “I got the cash” first. Calls never dial in the test app.
 - No student app yet? Place a test order from your PC, then accept it in the shop app within 3 minutes:
-  `pnpm --filter @momu/api test-order -- --api https://momu-api-ymfk.onrender.com` (options: `--shop annapurna|chai`, `--to amity|achrol|nims`). It prints the order number and the 4-digit delivery code.
+  `pnpm --filter @momu/api test-order -- --api https://momu-api-ymfk.onrender.com` (options: `--shop annapurna|chai|momo`, `--to amity|achrol|nims`). It prints the order number and the 4-digit delivery code.
 - The API sleeps after 15 minutes with no use, so the first call after that takes about a minute.
 - Render deletes the free database after 30 days. To start again, create the database from the Blueprint again; the test data fills itself in.
 - **Test only.** Never use a real phone number, real names or real money here: anyone with the link can log in as any number.
