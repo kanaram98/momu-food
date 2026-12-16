@@ -5,6 +5,11 @@
  *   EXPO_PUBLIC_MOMU_HELPLINE  Momu's helpline number, once the owner decides it
  *   EXPO_PUBLIC_MAP_TILES      map picture server (default: the free OpenStreetMap one, as in the student app)
  */
+import Constants from 'expo-constants';
+
+/** This app's own version (app.json), sent to Momu with every call to check for updates. */
+export const APP_VERSION = Constants.expoConfig?.version ?? '0.0.0';
+
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 export const TEST_MODE = process.env.EXPO_PUBLIC_TEST_MODE === '1';
 export const MOMU_HELPLINE = process.env.EXPO_PUBLIC_MOMU_HELPLINE ?? '';

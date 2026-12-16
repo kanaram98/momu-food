@@ -19,6 +19,19 @@ export interface RiderMe {
   today: { orders: number; earningsPaise: number };
   cashHeldPaise: number;
   heading: Heading | null;
+  /** App updates (R-APP-01). Missing on an API from before the update check. */
+  app?: AppInfo;
+}
+
+export interface AppInfo {
+  version: string | null;
+  minVersion: string | null;
+  latestVersion: string | null;
+  downloadUrl: string | null;
+  /** Too old: must update before going Available. */
+  updateRequired: boolean;
+  /** A newer app is out; this one still works. */
+  updateAvailable: boolean;
 }
 
 /** "Heading to" (doc 03 R-HEAD-01): clears itself at `until`. */
