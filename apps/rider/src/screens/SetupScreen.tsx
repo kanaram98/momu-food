@@ -3,6 +3,7 @@ import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
 import * as IntentLauncher from 'expo-intent-launcher';
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
+import { askBackgroundLocation, backgroundAllowed } from '../background';
 import { colors, radius } from '@momu/tokens';
 import { load, save } from '../storage';
 import { useMe } from '../queries';
@@ -23,7 +24,13 @@ interface Step {
 }
 
 const STEPS: Step[] = [
-  { id: 'location', title: 'Allow location', help: 'Used only while Available or on a Momu order', action: 'Allow', icon: 'map-marker-outline' },
+  {
+    id: 'location',
+    title: 'Allow location all the time',
+    help: 'Choose “Allow all the time”, so offers reach you while Zomato is open. Used only while Available or on a Momu order',
+    action: 'Allow',
+    icon: 'map-marker-outline',
+  },
   { id: 'notifications', title: 'Allow notifications', help: 'So order offers can reach you', action: 'Allow', icon: 'bell-outline' },
   { id: 'battery', title: 'Turn off battery saving', help: 'For Momu Rider only. Find Momu Rider, choose “Don’t optimise”', action: 'Open', icon: 'battery-heart-variant' },
   {
@@ -41,7 +48,7 @@ const STEPS: Step[] = [
  * let offers reach the rider while the Zomato app is open.
  * Location and notifications are checked for real. Battery saving and auto-start can't be
  * read by an app on every phone brand, so the rider ticks them after doing them.
- * "Allow all the time" location comes with Phase R5.
+ * Location needs "Allow all the time" on phones, so offers ring with the screen off (background.ts).
  */
 export function SetupScreen({ onDone, onBack }: { onDone: () => void; onBack?: () => void }) {
   const me = useMe();
@@ -57,10 +64,11 @@ export function SetupScreen({ onDone, onBack }: { onDone: () => void; onBack?: (
   const refresh = useCallback(async () => {
     const ticks = JSON.parse((await load(TICKS_KEY)) ?? '{}') as Partial<Record<StepId, boolean>>;
     const loc = await Location.getForegroundPermissionsAsync().catch(() => null);
+    const always = await backgroundAllowed();
     const notif = onWeb ? null : await Notifications.getPermissionsAsync().catch(() => null);
     setDone((d) => ({
       ...d,
-      location: loc?.status === 'granted',
+      location: loc?.status === 'granted' && always,
       notifications: onWeb ? true : notif?.status === 'granted',
       battery: onAndroid ? !!ticks.battery : true,
       autostart: onAndroid ? !!ticks.autostart : true,
@@ -81,7 +89,7 @@ export function SetupScreen({ onDone, onBack }: { onDone: () => void; onBack?: (
   }
 
   async function act(step: Step) {
-    if (step.id === 'location') await Location.requestForegroundPermissionsAsync().catch(() => null);
+    if (step.id === 'location') await askBackgroundLocation();
     if (step.id === 'notifications') await Notifications.requestPermissionsAsync().catch(() => null);
     if (step.id === 'battery') {
       await IntentLauncher.startActivityAsync(IntentLauncher.ActivityAction.IGNORE_BATTERY_OPTIMIZATION_SETTINGS).catch(() => null);

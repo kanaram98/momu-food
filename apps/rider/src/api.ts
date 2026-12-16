@@ -16,6 +16,8 @@ export async function loadToken(): Promise<string | null> {
   token = await load(TOKEN_KEY);
   return token;
 }
+/** True once a login token is loaded (the background task checks this after a restart). */
+export const hasToken = () => !!token;
 export async function setToken(t: string) {
   token = t;
   await save(TOKEN_KEY, t);
