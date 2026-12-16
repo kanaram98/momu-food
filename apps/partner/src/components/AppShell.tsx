@@ -5,6 +5,7 @@ import { unlockSound, useNewOrderAlert, useSoundReady, useWakeLock } from '../al
 import { errorText, IS_DEMO } from '../api';
 import { DemoBar } from './DemoBar';
 import { t } from '../i18n';
+import { useNewVersion } from '../useNewVersion';
 import { useMe, useOrders, useUpdateStatus } from '../queries';
 import { Icon, type IconName } from './icons';
 import { Switch, clock } from './ui';
@@ -35,6 +36,7 @@ export function AppShell() {
   useNewOrderAlert(newOrders);
   useWakeLock();
   const soundOn = useSoundReady();
+  const newVersion = useNewVersion();
 
   const openSwitch = shop && (
     <label className={shop.isOpen ? 'open-toggle on' : 'open-toggle'}>
@@ -101,6 +103,15 @@ export function AppShell() {
 
       <main className="content">
         {IS_DEMO && <DemoBar />}
+        {newVersion && (
+          <div className="banner row gap update-bar" role="status">
+            <Icon name="info" />
+            <span className="grow">{t('A new version of Momu Partner is ready.')}</span>
+            <button className="btn small primary" onClick={() => window.location.reload()}>
+              {t('Reload')}
+            </button>
+          </div>
+        )}
         {!soundOn && !IS_DEMO && (
           <button className="banner amber row gap sound-off" onClick={() => void unlockSound(true)}>
             <Icon name="bell" />
