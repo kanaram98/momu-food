@@ -5,6 +5,7 @@
  * - If the login has ended (401), forgets the token and goes back to the login page.
  * - In the demo build (vite build --mode demo) calls go to a fake in-browser API instead.
  */
+import { t } from './i18n';
 
 // Empty = same address as the page: in development Vite passes /v1 calls on to the API
 // (see vite.config.ts). Set VITE_API_URL when the API lives somewhere else.
@@ -113,4 +114,5 @@ export async function logout() {
   onLoggedOut();
 }
 
-export const errorText = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong');
+/** The error for the screen, in Hindi when there is a Hindi line for it. */
+export const errorText = (e: unknown) => t(e instanceof Error ? e.message : 'Something went wrong');

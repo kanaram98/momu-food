@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from 'react-router';
 import { setOnLoggedOut } from './api';
+import { LangRoot } from './i18n';
 import { router } from './router';
 import './index.css';
 
@@ -20,7 +21,9 @@ setOnLoggedOut(() => {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <LangRoot>
+        <RouterProvider router={router} />
+      </LangRoot>
     </QueryClientProvider>
   </StrictMode>,
 );
