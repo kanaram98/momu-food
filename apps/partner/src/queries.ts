@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './api';
 import type { ItemOptionsInput, ItemUpdateInput, ShopProfileInput, StaffAddInput } from '@momu/shared';
-import type { HistoryFilter, MenuCategory, ShopMe, ShopOrder, StaffList } from './types';
+import type { HistoryFilter, MenuCategory, ShopMe, SalesSummary, ShopOrder, StaffList } from './types';
 
 /** All API reads and writes of the shop app, in one place. */
 
@@ -78,6 +78,10 @@ export const useUpdateProfile = () =>
 
 export const useReportProblem = () =>
   useWrite((text: string) => api('/partner/problems', { method: 'POST', body: { text } }), []);
+
+/** Shop-Earnings, sales only (owner only). */
+export const useSales = () =>
+  useQuery({ queryKey: ['sales'], queryFn: () => api<SalesSummary>('/partner/sales'), refetchInterval: 60_000 });
 
 /** Shop-Staff (owner only). */
 export const useStaff = () => useQuery({ queryKey: ['staff'], queryFn: () => api<StaffList>('/partner/staff') });

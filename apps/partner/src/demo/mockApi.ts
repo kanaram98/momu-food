@@ -6,6 +6,11 @@
 import {
   acceptOrderSchema,
   canMoveOrder,
+  indiaDate,
+  indiaDates,
+  startOfIndiaDay,
+  startOfIndiaMonth,
+  startOfIndiaWeek,
   categoryCreateSchema,
   categoryOrderSchema,
   categoryUpdateSchema,
@@ -27,7 +32,7 @@ import {
 } from '@momu/shared';
 import type { ZodType } from 'zod';
 import { ApiError, type ApiOptions } from '../api';
-import type { MenuCategory, MenuItem, OptionGroup, ShopMe, ShopOrder, StaffList } from '../types';
+import type { MenuCategory, MenuItem, OptionGroup, SalesSummary, SalesTotals, ShopMe, ShopOrder, StaffList } from '../types';
 
 const MIN = 60_000;
 const id = () => crypto.randomUUID();
@@ -146,6 +151,13 @@ function makeOrder(shopId: string, placedAt: number, status: OrderStatus = 'plac
 // A realistic starting screen for each shop: one new, one cooking, two in history.
 for (const s of [annapurna, chai]) {
   const now = Date.now();
+  // Delivered orders since Monday, so Earnings has something to show.
+  for (let t = startOfIndiaWeek(new Date(now)).getTime() + 12 * 60 * MIN; t < now - 2 * 60 * MIN; t += (40 + Math.random() * 200) * MIN) {
+    const hour = new Date(t + 330 * MIN).getUTCHours(); // India time
+    if (hour < 11 || hour > 21) continue;
+    const sold = makeOrder(s.id, t, 'delivered');
+    Object.assign(sold, { prepMin: 15, acceptedAt: iso(t + MIN), readyAt: iso(t + 15 * MIN), pickedAt: iso(t + 20 * MIN), closedAt: iso(t + 32 * MIN), acceptedBy: 'Ramesh' });
+  }
   const done = makeOrder(s.id, now - 95 * MIN, 'rejected');
   Object.assign(done, { cancelledBy: 'shop', cancelReason: 'Too busy right now', closedAt: iso(now - 94 * MIN) });
   const missed = makeOrder(s.id, now - 60 * MIN, 'expired');
@@ -306,6 +318,37 @@ export async function mockApi(path: string, options: ApiOptions, token: string |
       .sort((a, b) => (a.role === b.role ? a.addedAt.localeCompare(b.addedAt) : a.role === 'owner' ? -1 : 1));
     return { people, staffCount: people.filter((p) => p.role === 'staff').length, staffLimit: SHOP_STAFF_LIMIT };
   };
+  // --- Sales (owner only), like PartnerSalesService
+  if (r === 'GET /partner/sales') {
+    ownerOnly();
+    const now = new Date();
+    const sold = orders.filter((o) => o.shopId === shop.id && ['picked_up', 'delivered', 'undelivered'].includes(o.status) && o.pickedAt);
+    const since = (start: Date) => sold.filter((o) => new Date(o.pickedAt!) >= start);
+    const totals = (rows: Order[]): SalesTotals => {
+      const foodPaise = rows.reduce((n, o) => n + o.itemsPaise, 0);
+      const packagingPaise = rows.reduce((n, o) => n + o.packagingPaise, 0);
+      return { orders: rows.length, foodPaise, packagingPaise, totalPaise: foodPaise + packagingPaise };
+    };
+    const weekStart = startOfIndiaWeek(now);
+    const week = since(weekStart);
+    const today = since(startOfIndiaDay(now)).sort((a, b) => b.pickedAt!.localeCompare(a.pickedAt!));
+    const missed = (s: OrderStatus) => orders.filter((o) => o.shopId === shop.id && o.status === s && new Date(o.placedAt) >= weekStart).length;
+    const summary: SalesSummary = {
+      today: { date: indiaDate(now), ...totals(today) },
+      week: {
+        from: indiaDate(weekStart),
+        ...totals(week),
+        days: indiaDates(weekStart, now).map((date) => {
+          const t = totals(week.filter((o) => indiaDate(new Date(o.pickedAt!)) === date));
+          return { date, orders: t.orders, totalPaise: t.totalPaise };
+        }),
+      },
+      month: { from: indiaDate(startOfIndiaMonth(now)), ...totals(since(startOfIndiaMonth(now))) },
+      missedThisWeek: { rejected: missed('rejected'), expired: missed('expired') },
+      todayOrders: today.map((o) => ({ id: o.id, orderNo: o.orderNo, status: o.status, pickedAt: o.pickedAt!, foodPaise: o.itemsPaise, packagingPaise: o.packagingPaise })),
+    };
+    return summary;
+  }
   if (r === 'GET /partner/staff') {
     ownerOnly();
     return staffList();
