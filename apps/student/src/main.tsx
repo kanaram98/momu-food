@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from 'react-router';
 import { setOnLoggedOut } from './api';
 import { forgetSavedData, registerServiceWorker } from './pwa';
-import { router } from './router';
+import { preloadLikelyScreens, router } from './router';
 import './index.css';
 
 // Remembers API answers and refreshes them; shared by every screen.
@@ -29,3 +29,6 @@ createRoot(document.getElementById('root')!).render(
     </QueryClientProvider>
   </StrictMode>,
 );
+
+// Once the first screen is up, fetch the next likely screens in the background.
+preloadLikelyScreens();
