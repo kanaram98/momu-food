@@ -6,6 +6,9 @@
 import {
   acceptOrderSchema,
   canMoveOrder,
+  DEFAULT_COMMISSION_BP,
+  otherAppsCost,
+  shopShare,
   indiaDate,
   indiaDates,
   startOfIndiaDay,
@@ -80,7 +83,7 @@ const SAMPLE_OPTIONS: Record<string, () => OptionGroup[]> = {
 function addShop(name: string, addressText: string, menu: Record<string, [string, number, boolean?, boolean?][]>) {
   const shop: Shop = {
     id: id(), name, phone: '+919000000100', addressText, status: 'active', isOpen: true,
-    packagingPaise: rs(15), avgPrepMin: 20, maxOpenOrders: null, busyUntil: null, busyExtraMin: 0,
+    packagingPaise: rs(15), commissionBp: DEFAULT_COMMISSION_BP, avgPrepMin: 20, maxOpenOrders: null, busyUntil: null, busyExtraMin: 0,
     openTime: null, closeTime: null,
   };
   shops.push(shop);
@@ -327,25 +330,35 @@ export async function mockApi(path: string, options: ApiOptions, token: string |
     const totals = (rows: Order[]): SalesTotals => {
       const foodPaise = rows.reduce((n, o) => n + o.itemsPaise, 0);
       const packagingPaise = rows.reduce((n, o) => n + o.packagingPaise, 0);
-      return { orders: rows.length, foodPaise, packagingPaise, totalPaise: foodPaise + packagingPaise };
+      const parts = rows.map((o) => shopShare(o.itemsPaise, o.packagingPaise, shop.commissionBp));
+      const add = (k: 'commissionPaise' | 'commissionGstPaise' | 'sharePaise') => parts.reduce((n, p) => n + p[k], 0);
+      return {
+        orders: rows.length, foodPaise, packagingPaise, totalPaise: foodPaise + packagingPaise,
+        commissionPaise: add('commissionPaise'), commissionGstPaise: add('commissionGstPaise'), sharePaise: add('sharePaise'),
+      };
     };
     const weekStart = startOfIndiaWeek(now);
     const week = since(weekStart);
     const today = since(startOfIndiaDay(now)).sort((a, b) => b.pickedAt!.localeCompare(a.pickedAt!));
     const missed = (s: OrderStatus) => orders.filter((o) => o.shopId === shop.id && o.status === s && new Date(o.placedAt) >= weekStart).length;
+    const month = totals(since(startOfIndiaMonth(now)));
     const summary: SalesSummary = {
+      commissionBp: shop.commissionBp,
       today: { date: indiaDate(now), ...totals(today) },
       week: {
         from: indiaDate(weekStart),
         ...totals(week),
         days: indiaDates(weekStart, now).map((date) => {
           const t = totals(week.filter((o) => indiaDate(new Date(o.pickedAt!)) === date));
-          return { date, orders: t.orders, totalPaise: t.totalPaise };
+          return { date, orders: t.orders, totalPaise: t.totalPaise, sharePaise: t.sharePaise };
         }),
       },
-      month: { from: indiaDate(startOfIndiaMonth(now)), ...totals(since(startOfIndiaMonth(now))) },
+      month: {
+        from: indiaDate(startOfIndiaMonth(now)), ...month, otherAppsCostPaise: otherAppsCost(month.foodPaise),
+        savedPaise: Math.max(0, otherAppsCost(month.foodPaise) - month.commissionPaise - month.commissionGstPaise),
+      },
       missedThisWeek: { rejected: missed('rejected'), expired: missed('expired') },
-      todayOrders: today.map((o) => ({ id: o.id, orderNo: o.orderNo, status: o.status, pickedAt: o.pickedAt!, foodPaise: o.itemsPaise, packagingPaise: o.packagingPaise })),
+      todayOrders: today.map((o) => ({ id: o.id, orderNo: o.orderNo, status: o.status, pickedAt: o.pickedAt!, foodPaise: o.itemsPaise, packagingPaise: o.packagingPaise, commissionBp: shop.commissionBp, ...shopShare(o.itemsPaise, o.packagingPaise, shop.commissionBp) })),
     };
     return summary;
   }
