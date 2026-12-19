@@ -132,6 +132,22 @@ export type ShopProfileInput = z.infer<typeof shopProfileSchema>;
 /** Help: "Report a problem" with a short text (doc 02 P-HELP-01). */
 export const problemReportSchema = z.object({ text: z.string().trim().min(5, 'Write a few words').max(500) });
 
+// ---------- Shop app: staff ----------
+
+/** One owner and up to 5 staff phones per shop (doc 02 P-AUTH-03 [Proposal]). */
+export const SHOP_STAFF_LIMIT = 5;
+
+/** The owner adds a staff phone; that person then logs in to the shop app with it. */
+export const staffAddSchema = z.object({
+  phone: phoneSchema,
+  name: z
+    .string()
+    .trim()
+    .transform((v) => v.replace(/\s+/g, ' '))
+    .pipe(z.string().min(2, 'Write the name (at least 2 letters)').max(60, 'The name can have at most 60 characters')),
+});
+export type StaffAddInput = z.infer<typeof staffAddSchema>;
+
 // ---------- Shop app: orders ----------
 
 export const acceptOrderSchema = z.object({ prepMin: z.number().int().min(5).max(90) });
