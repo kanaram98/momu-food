@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import {
   riderAtPlaceSchema,
   riderCallSchema,
@@ -26,6 +26,7 @@ import { AuthGuard } from '../auth/auth.guard';
 import type { AuthUser } from '../auth/auth.types';
 import { CurrentUser, Roles } from '../auth/decorators';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
+import { APP_VERSION_HEADER } from './rider-app';
 import { RiderDeliveryService } from './rider-delivery.service';
 import { RiderMoneyService } from './rider-money.service';
 import { RiderWorkService } from './rider-work.service';
@@ -47,13 +48,17 @@ export class RiderController {
   ) {}
 
   @Get('me') // GET /v1/rider/me
-  me(@CurrentUser() user: AuthUser) {
-    return this.rider.me(user.id);
+  me(@CurrentUser() user: AuthUser, @Headers(APP_VERSION_HEADER) appVersion?: string) {
+    return this.rider.me(user.id, appVersion);
   }
 
   @Patch('state') // PATCH /v1/rider/state  { state: available|busy|offline, location? }
-  setState(@CurrentUser() user: AuthUser, @Body(new ZodValidationPipe(riderStateSchema)) body: RiderStateInput) {
-    return this.rider.setState(user.id, body);
+  setState(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(riderStateSchema)) body: RiderStateInput,
+    @Headers(APP_VERSION_HEADER) appVersion?: string,
+  ) {
+    return this.rider.setState(user.id, body, appVersion);
   }
 
   @Post('location') // POST /v1/rider/location  { lat, lng, accuracyM? }
@@ -91,8 +96,12 @@ export class RiderController {
   }
 
   @Patch('heading') // PATCH /v1/rider/heading  { areaId | null }
-  heading(@CurrentUser() user: AuthUser, @Body(new ZodValidationPipe(riderHeadingSchema)) body: RiderHeadingInput) {
-    return this.rider.setHeading(user.id, body);
+  heading(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(riderHeadingSchema)) body: RiderHeadingInput,
+    @Headers(APP_VERSION_HEADER) appVersion?: string,
+  ) {
+    return this.rider.setHeading(user.id, body, appVersion);
   }
 
   // ---------- Money and History (doc 03 section 5.5) ----------

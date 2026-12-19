@@ -1,4 +1,4 @@
-import { ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, HttpException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import {
   RIDER_RULES,
   startOfIndiaDay,
@@ -8,6 +8,7 @@ import {
   type RiderStateInput,
 } from '@momu/shared';
 import { PrismaService } from '../prisma/prisma.service';
+import { riderAppInfo } from './rider-app';
 import { cashHeld, headingActive, RIDER_ACTIVE } from './rider-data';
 
 @Injectable()
@@ -23,7 +24,7 @@ export class RiderService {
   }
 
   /** The rider's own profile, state and today's numbers (Home, Profile and Setup screens). */
-  async me(userId: string) {
+  async me(userId: string, appVersion?: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: {
@@ -62,6 +63,7 @@ export class RiderService {
       cashHeld(this.prisma, [userId]),
     ]);
 
+    const app = riderAppInfo(appVersion);
     const { rider, ...person } = user;
     const { headingSetAt, headingArea, ...details } = rider;
     return {
@@ -77,16 +79,21 @@ export class RiderService {
             }
           : null,
       // Doc 03 R-AUTH-02 / R-STATE-01: verified documents and not paused.
-      canGoAvailable: rider.kycStatus === 'verified' && !rider.paused,
+      canGoAvailable: rider.kycStatus === 'verified' && !rider.paused && !app.updateRequired,
+      /** App updates (R-APP-01): this app's version, the minimum and where to download the newest. */
+      app,
       today: { orders: today._count, earningsPaise: today._sum.riderPayPaise ?? 0 },
       cashHeldPaise: cash.get(userId) ?? 0,
     };
   }
 
   /** The big Available / Busy / Offline switch on Home. */
-  async setState(userId: string, input: RiderStateInput) {
+  async setState(userId: string, input: RiderStateInput, appVersion?: string) {
     const rider = await this.rider(userId);
     if (input.state === 'available') {
+      if (riderAppInfo(appVersion).updateRequired) {
+        throw new HttpException('This Momu Rider app is too old. Update it to go Available', 426); // 426 Upgrade Required
+      }
       if (rider.kycStatus !== 'verified') {
         throw new ConflictException('Momu is still checking your documents. You can go Available once they are verified');
       }
@@ -102,7 +109,7 @@ export class RiderService {
         ...(input.location ? { lastLat: input.location.lat, lastLng: input.location.lng, lastSeenAt: now } : {}),
       },
     });
-    return this.me(userId);
+    return this.me(userId, appVersion);
   }
 
   /**
@@ -123,7 +130,7 @@ export class RiderService {
   }
 
   /** Set or clear "Heading to" (doc 03 R-HEAD-01). */
-  async setHeading(userId: string, input: RiderHeadingInput) {
+  async setHeading(userId: string, input: RiderHeadingInput, appVersion?: string) {
     await this.rider(userId);
     if (input.areaId) {
       const area = await this.prisma.area.findFirst({ where: { id: input.areaId, active: true } });
@@ -133,7 +140,7 @@ export class RiderService {
       where: { userId },
       data: { headingAreaId: input.areaId, headingSetAt: input.areaId ? new Date() : null },
     });
-    return this.me(userId);
+    return this.me(userId, appVersion);
   }
 
   /**
