@@ -3,6 +3,21 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
+  build: {
+    rolldownOptions: {
+      output: {
+        // Libraries change rarely, so each gets its own file. After a deploy that only
+        // changes our screens, the browser downloads just the small app file again.
+        codeSplitting: {
+          groups: [
+            { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+            { name: 'router', test: /node_modules[\\/]react-router[\\/]/ },
+            { name: 'query', test: /node_modules[\\/]@tanstack[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
   server: {
     // The page calls /v1/... on its own address; Vite passes those calls on to the API.
     // So one link (laptop, phone on Wi-Fi, or a Cloudflare tunnel) serves both the app and the API.
