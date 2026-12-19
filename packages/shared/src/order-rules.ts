@@ -19,6 +19,16 @@ export const ORDER_RULES = {
   itemChangeAnswerMin: 3,
   /** "Need more time": minutes the shop can add, once per order (P-ORD-07). */
   moreTimeMin: 10,
+  /** Cash order where the student couldn't be reached: a refusal, this fee goes to their dues (S-ORD-07, ₹30). */
+  refusalFee: 3_000 as Paise,
+  /** Delivered this many minutes after the promised time: Momu credit is added (S-ORD-06) [Approved]. */
+  lateCreditAfterMin: 30,
+  /** The late-delivery credit (₹30). */
+  lateCreditPaise: 3_000 as Paise,
+  /** A complaint can be raised up to this long after delivery (S-HELP-01) [Approved]. */
+  complaintWindowMin: 30,
+  /** Complaint refunds up to this go to Momu credit at once; bigger ones go to the bank (₹300). */
+  creditRefundMax: 30_000 as Paise,
 } as const;
 
 /** Why a student cancels after the shop has accepted (doc 01 S-ORD-04). */
@@ -39,10 +49,17 @@ export const SUPPORT_PHONE: string | null = null;
 export type CodCheck = { allowed: true } | { allowed: false; reason: string };
 
 /**
- * Can this student pay cash on delivery for this total?
- * (Refusals and a low trust score will also turn it off once those records exist.)
+ * Can this student pay cash on delivery for this total? One refusal (a cash order the student
+ * couldn't be reached for) turns it off (doc 00, S-ORD-07). A low trust score will too, once
+ * trust scores exist.
  */
-export function codAllowed(deliveredOrders: number, total: Paise, rules = ORDER_RULES): CodCheck {
+export function codAllowed(deliveredOrders: number, total: Paise, refusals = 0, rules = ORDER_RULES): CodCheck {
+  if (refusals > 0) {
+    return {
+      allowed: false,
+      reason: 'Cash on delivery is off for your account after an order that couldn’t be delivered. Contact Momu to turn it on again.',
+    };
+  }
   if (deliveredOrders >= rules.codFullAfterDelivered || total <= rules.codNewStudentLimit) return { allowed: true };
   const limit = formatRupees(rules.codNewStudentLimit);
   return {

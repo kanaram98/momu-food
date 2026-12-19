@@ -172,11 +172,31 @@ export function CartBar() {
   );
 }
 
+/** Old dues and Momu credit on a bill (S-CART-05). */
+export interface BillExtras {
+  dues: number;
+  /** Why each fee is owed (in the cart). */
+  duesLines?: { reason: string; amountPaise: number }[];
+  creditUsed: number;
+  /** The cart shows the credit switch: balance, whether it is on, and how to change it. */
+  credit?: { balance: number; on: boolean; onChange: (on: boolean) => void };
+}
+
 /**
- * The bill, line by line (doc 01 S-CART-03). Tapping a line explains it. Credit, dues and
- * round-off come with later phases.
+ * The bill, line by line (doc 01 S-CART-03). Tapping a line explains it. Old dues are added and
+ * Momu credit taken off (S-CART-05); in the cart the student can switch the credit off.
  */
-export function BillCard({ bill, tripMeters }: { bill: Bill; tripMeters?: number | null }) {
+export function BillCard({
+  bill,
+  tripMeters,
+  extras,
+  totalLabel = 'To pay',
+}: {
+  bill: Bill;
+  tripMeters?: number | null;
+  extras?: BillExtras;
+  totalLabel?: string;
+}) {
   const s = DRAFT_SETTINGS;
   const km =
     tripMeters != null ? ` This order travels about ${(tripMeters / 1000).toFixed(1)} km.` : '';
@@ -213,7 +233,22 @@ export function BillCard({ bill, tripMeters }: { bill: Bill; tripMeters?: number
       paise: bill.platformGst,
       why: `Government tax: ${s.serviceGstPercent}% of the platform fee.`,
     },
+    {
+      label: 'Previous dues',
+      paise: extras?.dues ?? 0,
+      why: extras?.duesLines?.length
+        ? `${extras.duesLines.map((d) => `${d.reason}: ${formatINR(d.amountPaise)}`).join('. ')}. Added to this order; you get it back if this order doesn’t go through.`
+        : 'Fees from an earlier order, paid with this one.',
+      hide: !extras?.dues,
+    },
+    {
+      label: 'Momu credit',
+      paise: -(extras?.creditUsed ?? 0),
+      why: 'From refunds and late deliveries. If this order doesn’t go through, it comes back.',
+      hide: !extras?.creditUsed,
+    },
   ];
+  const credit = extras?.credit;
   return (
     <div className="card bill">
       <h3 className="card-title">Bill details</h3>
@@ -223,13 +258,29 @@ export function BillCard({ bill, tripMeters }: { bill: Bill; tripMeters?: number
           <details key={l.label} className="bill-line">
             <summary>
               <span>{l.label}</span>
-              <span>{formatINR(l.paise)}</span>
+              <span className={l.paise < 0 ? 'bill-minus' : undefined}>
+                {l.paise < 0 ? `−${formatINR(-l.paise)}` : formatINR(l.paise)}
+              </span>
             </summary>
             <p className="small muted">{l.why}</p>
           </details>
         ))}
+      {credit && credit.balance > 0 && (
+        <label className="credit-switch">
+          <span className="grow">
+            <strong>Use Momu credit</strong>
+            <span className="small muted"> · {formatINR(credit.balance)} available</span>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            checked={credit.on}
+            onChange={(e) => credit.onChange(e.target.checked)}
+          />
+        </label>
+      )}
       <div className="bill-total">
-        <span>To pay</span>
+        <span>{totalLabel}</span>
         <span>{formatINR(bill.total)}</span>
       </div>
     </div>

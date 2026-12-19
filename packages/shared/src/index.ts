@@ -12,3 +12,4 @@ export * from './rider-track';
 export * from './menu-options';
 export * from './shop-hours';
 export * from './india-time';
+export * from './complaints';

@@ -26,6 +26,8 @@ export function ReceiptPage() {
     [`GST on delivery (${s.serviceGstPercent}%)`, o.deliveryGstPaise],
     ['Platform fee', o.platformFeePaise],
     [`GST on platform fee (${s.serviceGstPercent}%)`, o.platformGstPaise],
+    ...(o.duesPaise ? ([['Previous dues', o.duesPaise]] as [string, number][]) : []),
+    ...(o.creditUsedPaise ? ([['Momu credit', -o.creditUsedPaise]] as [string, number][]) : []),
   ];
 
   return (
@@ -104,7 +106,7 @@ export function ReceiptPage() {
           {lines.map(([label, paise]) => (
             <div key={label} className="row between">
               <span>{label}</span>
-              <span>{formatINR(paise)}</span>
+              <span>{paise < 0 ? `−${formatINR(-paise)}` : formatINR(paise)}</span>
             </div>
           ))}
           <div className="row between receipt-total">

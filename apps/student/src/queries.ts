@@ -3,13 +3,14 @@ import {
   isFinished,
   SEARCH_MIN_LETTERS,
   type AddressInput,
+  type ComplaintInput,
   type LatLng,
   type PlaceOrderRequest,
   type ProfileInput,
   type QuoteRequest,
   type StudentCancelReason,
 } from '@momu/shared';
-import { api } from './api';
+import { api, API_URL, getToken } from './api';
 import type {
   Address,
   Order,
@@ -18,6 +19,7 @@ import type {
   SearchResult,
   ShopListItem,
   ShopMenu,
+  Wallet,
   Zone,
 } from './types';
 
@@ -152,7 +154,7 @@ export const usePlaceOrder = () => {
     onSuccess: (order) => {
       qc.setQueryData(['order', order.id], order);
       return Promise.all(
-        ['orders', 'addresses', 'shops'].map((k) => qc.invalidateQueries({ queryKey: [k] })),
+        ['orders', 'addresses', 'shops', 'profile', 'wallet'].map((k) => qc.invalidateQueries({ queryKey: [k] })),
       );
     },
   });
@@ -182,7 +184,7 @@ function useOrderWrite<TVars>(fn: (v: TVars) => Promise<Order>) {
     onSuccess: (order) => {
       qc.setQueryData(['order', order.id], order);
       return Promise.all(
-        ['orders', 'addresses', 'profile'].map((k) => qc.invalidateQueries({ queryKey: [k] })),
+        ['orders', 'addresses', 'profile', 'wallet'].map((k) => qc.invalidateQueries({ queryKey: [k] })),
       );
     },
   });
@@ -199,6 +201,30 @@ export const useAnswerChange = () =>
   useOrderWrite(({ id, approve }: { id: string; approve: boolean }) =>
     api<Order>(`/orders/${id}/item-change`, { method: 'POST', body: { approve } }),
   );
+
+/** Raise a complaint, up to 30 minutes after delivery (S-HELP-01). */
+export const useRaiseComplaint = () =>
+  useOrderWrite(({ id, body }: { id: string; body: ComplaintInput }) =>
+    api<Order>(`/orders/${id}/complaint`, { method: 'POST', body }),
+  );
+
+/** The photo sent with a complaint, as a page-local URL (the request needs the login). */
+export const useComplaintPhoto = (complaintId: string | null) =>
+  useQuery({
+    queryKey: ['complaint-photo', complaintId],
+    enabled: !!complaintId,
+    staleTime: Infinity,
+    queryFn: async () => {
+      const res = await fetch(`${API_URL}/v1/orders/complaints/${complaintId}/photo`, {
+        headers: { Authorization: `Bearer ${getToken()}` },
+      });
+      if (!res.ok) throw new Error('Photo not found');
+      return URL.createObjectURL(await res.blob());
+    },
+  });
+
+/** Momu credit and dues (S-WAL-01, S-WAL-02). */
+export const useWallet = () => useQuery({ queryKey: ['wallet'], queryFn: () => api<Wallet>('/wallet') });
 
 /** Logs "called the rider" on the order (the call itself is the phone's dialer). */
 export const logRiderCall = (id: string) =>

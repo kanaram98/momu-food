@@ -169,6 +169,10 @@ model User {
   pushSubs     PushSubscription[]
   dues         StudentDue[]
   problems     ProblemReport[]
+  credits      StudentCredit[]
+  files        StoredFile[]
+  complaints   Complaint[]        @relation("complaintRaisedBy")
+  decided      Complaint[]        @relation("complaintDecidedBy")
 
   @@map("users")
 }
@@ -418,12 +422,19 @@ model Order {
   changeAskedAt    DateTime?          @map("change_asked_at") // shop removed items: waiting for the student (S-ORD-05)
   cancelledBy      ActorType?         @map("cancelled_by")
   cancelReason     String?            @map("cancel_reason")
+  // Old fees collected with this order, and Momu credit used on it (doc 05; S-CART-05).
+  // grandTotalPaise = items + packaging + GST + fees + dues − credit.
+  duesPaise        Int                @default(0) @map("dues_paise")
+  creditUsedPaise  Int                @default(0) @map("credit_used_paise")
   createdAt        DateTime           @default(now()) @map("created_at")
   updatedAt        DateTime           @updatedAt @map("updated_at")
   items            OrderItem[]
   events           OrderEvent[]
   offers           DispatchOffer[]
   deliveryCheck    DeliveryCheck?
+  credits          StudentCredit[]
+  duesPaid         StudentDue[]       @relation("duePaidWith")
+  complaints       Complaint[]
 
   @@unique([studentId, idempotencyKey])
   @@index([shopId, status])
@@ -588,9 +599,142 @@ model StudentDue {
   reason      String
   createdAt   DateTime  @default(now()) @map("created_at")
   settledAt   DateTime? @map("settled_at")
+  // The order that collected this fee (added to its bill). Cleared again if that order
+  // doesn't go through, so the fee comes back on the next order.
+  paidOrderId String?   @map("paid_order_id") @db.Uuid
+  paidOrder   Order?    @relation("duePaidWith", fields: [paidOrderId], references: [id])
 
   @@index([userId, settledAt])
+  @@index([paidOrderId])
   @@map("student_dues")
+}
+
+enum CreditKind {
+  refund // complaint refund
+  late_credit // delivered 30+ minutes late (S-ORD-06)
+  goodwill_credit // given by Momu support
+  promo_credit // offers (later)
+  used // spent on an order (amount below zero)
+  given_back // the order it was spent on didn't go through
+
+  @@map("credit_kind")
+}
+
+/// Momu credit (doc 01 S-WAL-01). Every addition and use is a row; the balance is their sum.
+/// Stands in for the student's credit_wallet ledger account until the ledger (doc 05 section
+/// 4.7) is built with online payments in Phase 5. Rows are never changed or deleted.
+model StudentCredit {
+  id          String     @id @default(uuid()) @db.Uuid
+  userId      String     @map("user_id") @db.Uuid
+  user        User       @relation(fields: [userId], references: [id])
+  kind        CreditKind
+  amountPaise Int        @map("amount_paise") // + added, − used
+  orderId     String?    @map("order_id") @db.Uuid
+  order       Order?     @relation(fields: [orderId], references: [id])
+  complaintId String?    @map("complaint_id") @db.Uuid
+  note        String
+  createdAt   DateTime   @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@index([orderId])
+  @@map("student_credits")
+}
+
+enum FileKind {
+  packing_photo
+  gate_photo
+  complaint_photo
+  menu_photo
+  shop_photo
+  profile_photo
+  document
+
+  @@map("file_kind")
+}
+
+/// Every uploaded file (doc 05 files). The pilot keeps small proof photos in the database
+/// (data); storageKey says where it is ("db:" + id). Moving to file storage later changes
+/// storageKey and empties data, nothing else.
+model StoredFile {
+  id          String      @id @default(uuid()) @db.Uuid
+  kind        FileKind
+  storageKey  String      @unique @map("storage_key")
+  mime        String
+  sizeBytes   Int         @map("size_bytes")
+  data        Bytes?
+  uploadedBy  String      @map("uploaded_by") @db.Uuid
+  uploader    User        @relation(fields: [uploadedBy], references: [id])
+  private     Boolean     @default(true)
+  deleteAfter DateTime?   @map("delete_after") // proof photos: about 60 days
+  deletedAt   DateTime?   @map("deleted_at")
+  createdAt   DateTime    @default(now()) @map("created_at")
+  complaints  Complaint[]
+
+  @@map("files")
+}
+
+enum ComplaintType {
+  missing_item
+  wrong_item
+  spilled
+  late
+  not_received
+  quality
+  other
+
+  @@map("complaint_type")
+}
+
+enum ComplaintStatus {
+  open
+  auto_approved
+  auto_rejected
+  approved
+  rejected
+  withdrawn
+
+  @@map("complaint_status")
+}
+
+enum FaultParty {
+  shop
+  rider
+  student
+  momu
+  unclear
+  none
+
+  @@map("fault_party")
+}
+
+/// A student's complaint about an order (doc 01 S-HELP-01, doc 05). One open complaint per
+/// order and only within 30 minutes of delivery: both checked by the server. The refund is
+/// kept here until the refunds table comes with online payments (Phase 5).
+model Complaint {
+  id           String          @id @default(uuid()) @db.Uuid
+  orderId      String          @map("order_id") @db.Uuid
+  order        Order           @relation(fields: [orderId], references: [id])
+  raisedBy     String          @map("raised_by") @db.Uuid
+  raiser       User            @relation("complaintRaisedBy", fields: [raisedBy], references: [id])
+  type         ComplaintType
+  text         String?
+  itemIds      Json            @default("[]") @map("item_ids") // order item ids, for missing or wrong items
+  photoFileId  String?         @map("photo_file_id") @db.Uuid
+  photo        StoredFile?     @relation(fields: [photoFileId], references: [id])
+  status       ComplaintStatus @default(open)
+  fault        FaultParty?
+  refundPaise  Int             @default(0) @map("refund_paise")
+  refundTo     String?         @map("refund_to") // credit / bank
+  decidedBy    String?         @map("decided_by") @db.Uuid
+  decider      User?           @relation("complaintDecidedBy", fields: [decidedBy], references: [id])
+  decisionNote String?         @map("decision_note")
+  decidedAt    DateTime?       @map("decided_at")
+  createdAt    DateTime        @default(now()) @map("created_at")
+  updatedAt    DateTime        @updatedAt @map("updated_at")
+
+  @@index([orderId])
+  @@index([status, createdAt])
+  @@map("complaints")
 }
 
 /// "Report a problem" from an app's Help screen. Read by Momu (admin app, later).

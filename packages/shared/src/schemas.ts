@@ -185,6 +185,8 @@ export const quoteSchema = z.object({
   items: cartItemsSchema,
   /** The saved address it goes to (for the zone check and, later, the fee by distance). */
   addressId: z.uuid().optional(),
+  /** Use Momu credit on this order (on unless the student switches it off, S-CART-05). */
+  useCredit: z.boolean().default(true),
 });
 export type QuoteInput = z.infer<typeof quoteSchema>;
 /** What an app sends (options may be left out). */
@@ -213,6 +215,8 @@ export const placeOrderSchema = z
     note: z.string().trim().max(200).optional(),
     /** The total the student saw. If the bill changed since, the order is refused (S-PAY-03). */
     expectedTotalPaise: z.number().int().min(0).optional(),
+    /** Use Momu credit on this order (S-CART-05). */
+    useCredit: z.boolean().default(true),
   })
   .refine((o) => (o.addressId === undefined) !== (o.drop === undefined), {
     message: 'Send one address: a saved one (addressId) or a typed one (drop)',

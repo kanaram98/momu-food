@@ -9,7 +9,8 @@
     "dev": "nest start --watch",
     "start": "node dist/main.js",
     "typecheck": "tsc --noEmit",
-    "test-order": "tsx scripts/test-order.ts"
+    "test-order": "tsx scripts/test-order.ts",
+    "decide-complaint": "tsx scripts/decide-complaint.ts"
   },
   "dependencies": {
     "@momu/shared": "workspace:*",

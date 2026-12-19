@@ -6,8 +6,10 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
+  applyDuesAndCredit,
   calculateBill,
   checkOptions,
+  complaintOpenUntil,
   codAllowed,
   estimateDelivery,
   formatRupees,
@@ -31,6 +33,7 @@ import { OPTION_GROUPS } from '../partner/partner-shop.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ZonesService } from '../places/zones.service';
 import { ProfileService } from '../profile/profile.service';
+import { WalletService } from '../wallet/wallet.service';
 import { deliveryCodeFor, deliveryCodeHash, shownDeliveryCode } from './delivery-code';
 import { nextOrderNo } from './order-number';
 import { OrderStatusService } from './order-status.service';
@@ -55,6 +58,8 @@ const STUDENT_ORDER = {
   deliveryGstPaise: true,
   platformFeePaise: true,
   platformGstPaise: true,
+  duesPaise: true,
+  creditUsedPaise: true,
   grandTotalPaise: true,
   placedAt: true,
   acceptedAt: true,
@@ -90,6 +95,30 @@ const STUDENT_ORDER = {
     },
   },
   deliveryOtpHash: true, // read only to show the code again; never sent to the app
+  /** Credit added because of this order: late delivery, complaint refund, credit given back. */
+  credits: {
+    where: { amountPaise: { gt: 0 } },
+    orderBy: { createdAt: 'asc' },
+    select: { kind: true, amountPaise: true, note: true, createdAt: true },
+  },
+  /** The latest complaint (one open at a time, S-HELP-01). */
+  complaints: {
+    orderBy: { createdAt: 'desc' },
+    take: 1,
+    select: {
+      id: true,
+      type: true,
+      text: true,
+      itemIds: true,
+      status: true,
+      refundPaise: true,
+      refundTo: true,
+      decisionNote: true,
+      decidedAt: true,
+      createdAt: true,
+      photoFileId: true,
+    },
+  },
 } satisfies Prisma.OrderSelect;
 
 type StudentOrderRow = Prisma.OrderGetPayload<{ select: typeof STUDENT_ORDER }>;
@@ -117,6 +146,7 @@ export class OrdersService {
     private readonly status: OrderStatusService,
     private readonly zones: ZonesService,
     private readonly profile: ProfileService,
+    private readonly wallet: WalletService,
   ) {}
 
   /**
@@ -176,14 +206,27 @@ export class OrdersService {
     }
 
     const { shop, bill } = check;
+    const now = new Date();
     // The latest time told to the student; after it the app says "Running late" (S-ORD-03).
     const busyExtraMin = shop.busyUntil && shop.busyUntil > new Date() ? shop.busyExtraMin : 0;
     const promise = estimateDelivery({ prepMin: shop.avgPrepMin, roadMeters: check.tripMeters ?? 0, busyExtraMin });
     const promisedAt = new Date(Date.now() + promise.maxMin * 60_000);
     try {
       const order = await this.prisma.$transaction(async (tx) => {
+        // Dues and credit read again under a lock: two orders at once can't spend the same credit.
+        await this.wallet.lockStudent(tx, studentId);
+        const dues = await this.wallet.openDues(studentId, tx);
+        const pay = applyDuesAndCredit(
+          bill.subtotal,
+          dues.reduce((sum, d) => sum + d.amountPaise, 0),
+          await this.wallet.balance(studentId, tx),
+          input.useCredit,
+        );
+        if (pay.total !== bill.total) {
+          throw new ConflictException('Your Momu credit or dues just changed. Please check the new total');
+        }
         const orderNo = await nextOrderNo(tx);
-        return tx.order.create({
+        const created = await tx.order.create({
           data: {
             orderNo,
             studentId,
@@ -206,7 +249,9 @@ export class OrdersService {
             deliveryGstPaise: bill.deliveryGst,
             platformFeePaise: bill.platformFee,
             platformGstPaise: bill.platformGst,
-            grandTotalPaise: bill.total,
+            duesPaise: pay.dues,
+            creditUsedPaise: pay.creditUsed,
+            grandTotalPaise: pay.total,
             promisedAt,
             items: {
               create: check.lines.map((l) => ({
@@ -225,6 +270,22 @@ export class OrdersService {
           },
           select: STUDENT_ORDER,
         });
+        if (dues.length) {
+          await tx.studentDue.updateMany({
+            where: { id: { in: dues.map((d) => d.id) }, settledAt: null },
+            data: { settledAt: now, paidOrderId: created.id },
+          });
+        }
+        if (pay.creditUsed > 0) {
+          await this.wallet.add(tx, {
+            userId: studentId,
+            kind: 'used',
+            amountPaise: -pay.creditUsed,
+            orderId: created.id,
+            note: `Used on order ${orderNo}`,
+          });
+        }
+        return created;
       });
       return this.forStudent(order);
     } catch (e) {
@@ -307,6 +368,9 @@ export class OrdersService {
       select: {
         status: true,
         changeAskedAt: true,
+        orderNo: true,
+        duesPaise: true,
+        creditUsedPaise: true,
         shop: { select: { packagingPaise: true } },
         items: { select: { id: true, unitPaise: true, qty: true, removeAsked: true, removedAt: true } },
       },
@@ -328,6 +392,9 @@ export class OrdersService {
 
     const keep = o.items.filter((i) => !i.removedAt && !i.removeAsked);
     const bill = calculateBill({ items: keep.map((i) => ({ price: i.unitPaise, qty: i.qty })), packaging: o.shop.packagingPaise });
+    // Dues stay on the order; credit covers at most the new, smaller total (the rest comes back).
+    const pay = applyDuesAndCredit(bill.total, o.duesPaise, o.creditUsedPaise);
+    const creditBack = o.creditUsedPaise - pay.creditUsed;
     const now = new Date();
     await this.prisma.$transaction(async (tx) => {
       const done = await tx.order.updateMany({
@@ -341,10 +408,20 @@ export class OrdersService {
           deliveryGstPaise: bill.deliveryGst,
           platformFeePaise: bill.platformFee,
           platformGstPaise: bill.platformGst,
-          grandTotalPaise: bill.total,
+          creditUsedPaise: pay.creditUsed,
+          grandTotalPaise: pay.total,
         },
       });
       if (done.count !== 1) throw new ConflictException('This order was just changed. Refresh and try again');
+      if (creditBack > 0) {
+        await this.wallet.add(tx, {
+          userId: studentId,
+          kind: 'given_back',
+          amountPaise: creditBack,
+          orderId: id,
+          note: `Order ${o.orderNo} got smaller: credit given back`,
+        });
+      }
       await tx.orderItem.updateMany({ where: { orderId: id, removeAsked: true, removedAt: null }, data: { removedAt: now } });
       await tx.orderEvent.create({
         data: { orderId: id, event: 'item_change_answered', actorType: 'student', actorId: studentId, data: { approve: true } },
@@ -423,11 +500,26 @@ export class OrdersService {
 
     // The bill counts only what can be ordered, so the student sees the real total.
     const ok = lines.filter((l) => !l.unavailable);
-    const bill = calculateBill({
+    const food = calculateBill({
       items: ok.map((l) => ({ price: l.unitPaise, qty: l.qty })),
       packaging: shop.packagingPaise,
     });
-    if (bill.total > ORDER_RULES.maxOrderValue) {
+    // Old fees are added and Momu credit taken off (S-CART-05).
+    const [dues, creditBalance] = await Promise.all([this.wallet.openDues(studentId), this.wallet.balance(studentId)]);
+    const pay = applyDuesAndCredit(food.total, dues.reduce((sum, d) => sum + d.amountPaise, 0), creditBalance, input.useCredit);
+    const bill = {
+      ...food,
+      /** Food, packaging, fees and GST: before dues and credit. */
+      subtotal: food.total,
+      dues: pay.dues,
+      /** Why each fee is owed, shown under the dues line. */
+      duesLines: dues.map((d) => ({ reason: d.reason, amountPaise: d.amountPaise })),
+      creditUsed: pay.creditUsed,
+      creditBalance,
+      /** What the student pays. */
+      total: pay.total,
+    };
+    if (food.total > ORDER_RULES.maxOrderValue) {
       add('too_much', `One order can be up to ${formatRupees(ORDER_RULES.maxOrderValue)}. Remove some items`);
     }
 
@@ -446,14 +538,16 @@ export class OrdersService {
     }
 
     // The student's own limits.
-    const [active, delivered] = await Promise.all([
+    const [active, delivered, refusals] = await Promise.all([
       this.prisma.order.count({ where: { studentId, status: NOT_FINISHED } }),
       this.prisma.order.count({ where: { studentId, status: 'delivered' } }),
+      // Cash orders the student couldn't be reached for (S-ORD-07): cash on delivery goes off.
+      this.prisma.order.count({ where: { studentId, status: 'undelivered', paymentMethod: 'cod' } }),
     ]);
     if (active >= ORDER_RULES.maxActiveOrders) {
       add('too_many_active', `You already have ${active} orders on the way. Wait for one to arrive`);
     }
-    const cod = codAllowed(delivered, bill.total);
+    const cod = codAllowed(delivered, bill.total, refusals);
     if (!cod.allowed) add('cod_limit', cod.reason);
 
     return { shop, lines, bill, cod, tripMeters, problems };
@@ -484,8 +578,10 @@ export class OrdersService {
 
   /** Adds the delivery code while the order is still on its way; hides the stored hash. */
   private forStudent(order: StudentOrderRow) {
-    const { deliveryOtpHash, rider, ...rest } = order;
+    const { deliveryOtpHash, rider, complaints, ...rest } = order;
     const live = !FINAL_STATUSES.includes(order.status);
+    const complaint = complaints[0] ?? null;
+    const complaintUntil = order.status === 'delivered' && order.deliveredAt ? complaintOpenUntil(order.deliveredAt) : null;
     const deliveryCode = live && deliveryOtpHash ? shownDeliveryCode(order.orderNo, deliveryOtpHash) : null;
     const now = Date.now();
     return {
@@ -499,6 +595,12 @@ export class OrdersService {
           : null,
       /** Past the time promised at order time (S-ORD-03 "Running late"). */
       late: live && !!order.promisedAt && order.promisedAt.getTime() < now,
+      complaint: complaint
+        ? { ...complaint, itemIds: (complaint.itemIds ?? []) as string[], hasPhoto: !!complaint.photoFileId, photoFileId: undefined }
+        : null,
+      /** A complaint can be raised until then (30 minutes after delivery, S-HELP-01). */
+      complaintOpenUntil: complaintUntil,
+      canComplain: !!complaintUntil && complaintUntil.getTime() > Date.now() && complaint?.status !== 'open',
       /** The student must answer the shop's item change before this (S-ORD-05). */
       changeAnswerBy: order.changeAskedAt
         ? new Date(order.changeAskedAt.getTime() + ORDER_RULES.itemChangeAnswerMin * 60_000)

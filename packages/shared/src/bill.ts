@@ -34,6 +34,26 @@ export interface Bill {
   total: Paise;
 }
 
+/** What the student pays after old dues and Momu credit (doc 01 S-CART-05). */
+export interface Payable {
+  /** Unpaid fees (late cancel, refusal) added to this order. */
+  dues: Paise;
+  /** Momu credit taken off. */
+  creditUsed: Paise;
+  /** Bill total + dues − credit. */
+  total: Paise;
+}
+
+/**
+ * Adds old dues and takes off Momu credit. Credit is used automatically unless the student
+ * switches it off, and never makes the total go below zero.
+ */
+export function applyDuesAndCredit(billTotal: Paise, dues: Paise, creditBalance: Paise, useCredit = true): Payable {
+  const before = billTotal + Math.max(0, dues);
+  const creditUsed = useCredit ? Math.min(Math.max(0, creditBalance), before) : 0;
+  return { dues: Math.max(0, dues), creditUsed, total: before - creditUsed };
+}
+
 export function calculateBill(input: BillInput, s: BillSettings = DRAFT_SETTINGS): Bill {
   const food = input.items.reduce((sum, i) => sum + i.price * i.qty, 0);
   const foodGst = gstOn(food + input.packaging, s.foodGstPercent);

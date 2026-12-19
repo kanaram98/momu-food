@@ -12,4 +12,10 @@ describe('codAllowed', () => {
   it('has no cash limit after the first delivered order', () => {
     expect(codAllowed(1, 450_000).allowed).toBe(true);
   });
+
+  it('turns cash off after one refusal, whatever the total', () => {
+    const r = codAllowed(5, 10_000, 1);
+    expect(r.allowed).toBe(false);
+    if (!r.allowed) expect(r.reason).toContain('Contact Momu');
+  });
 });

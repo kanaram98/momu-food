@@ -6,6 +6,7 @@ import { ErrorBox, Spinner } from './components/ui';
 import { AccountPage } from './pages/AccountPage';
 import { AddressesPage } from './pages/AddressesPage';
 import { CartPage } from './pages/CartPage';
+import { CreditPage } from './pages/CreditPage';
 import { DeleteAccountPage } from './pages/DeleteAccountPage';
 import { HelpPage } from './pages/HelpPage';
 import { HomePage } from './pages/HomePage';
@@ -63,6 +64,7 @@ const routes: RouteObject[] = [
       { path: 'orders/:id/receipt', element: <ReceiptPage /> },
       { path: 'account', element: <AccountPage /> },
       { path: 'account/delete', element: <DeleteAccountPage /> },
+      { path: 'credit', element: <CreditPage /> },
       { path: 'help', element: <HelpPage /> },
       { path: 'addresses', element: <AddressesPage /> },
       // The map (Leaflet) is downloaded only when this screen opens, so the rest of the app stays small.
