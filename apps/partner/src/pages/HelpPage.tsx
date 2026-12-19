@@ -3,9 +3,10 @@ import { Link } from 'react-router';
 import { SUPPORT_PHONE } from '@momu/shared';
 import { errorText } from '../api';
 import { Icon } from '../components/icons';
+import { t } from '../i18n';
 import { useReportProblem } from '../queries';
 
-/** Common questions from shops (doc 02 P-HELP-01). */
+/** Common questions from shops (doc 02 P-HELP-01). Shown through t(). */
 const FAQ = [
   {
     q: 'An order came but I can’t make it',
@@ -41,21 +42,21 @@ export function HelpPage() {
   return (
     <section className="stack">
       <Link to="/more" className="back">
-        <Icon name="back" size={18} /> More
+        <Icon name="back" size={18} /> {t('More')}
       </Link>
-      <h2>Help</h2>
+      <h2>{t('Help')}</h2>
 
       <div className="settings-grid">
         <div className="card stack">
-          <h3>Common questions</h3>
+          <h3>{t('Common questions')}</h3>
           <div className="faq">
             {FAQ.map((f, i) => (
               <div key={f.q} className={open === i ? 'faq-item open' : 'faq-item'}>
                 <button className="faq-q" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
-                  <span className="grow">{f.q}</span>
+                  <span className="grow">{t(f.q)}</span>
                   <Icon name="right" size={18} />
                 </button>
-                {open === i && <p className="faq-a">{f.a}</p>}
+                {open === i && <p className="faq-a">{t(f.a)}</p>}
               </div>
             ))}
           </div>
@@ -69,34 +70,36 @@ export function HelpPage() {
               report.mutate(text.trim(), { onSuccess: () => setText('') });
             }}
           >
-            <h3>Report a problem</h3>
-            <p className="muted small">Tell Momu what went wrong: an order, a payment, the app. We read every report.</p>
+            <h3>{t('Report a problem')}</h3>
+            <p className="muted small">{t('Tell Momu what went wrong: an order, a payment, the app. We read every report.')}</p>
             <textarea
               className="input"
               rows={5}
               maxLength={500}
-              placeholder="e.g. Order MF-261215-004: the rider did not come for 30 minutes"
+              placeholder={t('e.g. Order MF-261215-004: the rider did not come for 30 minutes')}
               value={text}
               onChange={(e) => setText(e.target.value)}
             />
             <div className="row between">
               <span className="small muted">{text.trim().length}/500</span>
               <button className="btn primary" disabled={text.trim().length < 5 || report.isPending}>
-                {report.isPending ? 'Sending…' : 'Send report'}
+                {t(report.isPending ? 'Sending…' : 'Send report')}
               </button>
             </div>
-            {report.isSuccess && !text && <p className="banner success">Thank you. Momu will look into it.</p>}
+            {report.isSuccess && !text && <p className="banner success">{t('Thank you. Momu will look into it.')}</p>}
             {report.error && <p className="error-box">{errorText(report.error)}</p>}
           </form>
 
           <div className="card stack">
-            <h3>Talk to Momu</h3>
+            <h3>{t('Talk to Momu')}</h3>
             {SUPPORT_PHONE ? (
               <a className="btn" href={`tel:${SUPPORT_PHONE}`}>
-                Call {SUPPORT_PHONE}
+                {t('Call {phone}', { phone: SUPPORT_PHONE })}
               </a>
             ) : (
-              <p className="muted small">The support phone number will be added here before launch. Until then, send a report.</p>
+              <p className="muted small">
+                {t('The support phone number will be added here before launch. Until then, send a report.')}
+              </p>
             )}
           </div>
         </div>

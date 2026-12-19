@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { clockText, formatINR, percentText } from '@momu/shared';
 import { errorText } from '../api';
 import { Icon } from '../components/icons';
+import { t } from '../i18n';
 import { ErrorBox, Spinner, Switch } from '../components/ui';
 import { useMe, useUpdateProfile } from '../queries';
 import type { ShopMe } from '../types';
@@ -39,10 +40,10 @@ function ProfileForm({ s }: { s: ShopMe }) {
   return (
     <section className="stack">
       <Link to="/more" className="back">
-        <Icon name="back" size={18} /> More
+        <Icon name="back" size={18} /> {t('More')}
       </Link>
-      <h2>Shop profile</h2>
-      {!isOwner && <p className="banner amber">Only the owner can change these.</p>}
+      <h2>{t('Shop profile')}</h2>
+      {!isOwner && <p className="banner amber">{t('Only the owner can change these.')}</p>}
 
       <div className="settings-grid">
         <div className="card stack">
@@ -51,32 +52,31 @@ function ProfileForm({ s }: { s: ShopMe }) {
               <Icon name="clock" />
             </span>
             <div className="grow">
-              <strong>Opening hours</strong>
+              <strong>{t('Opening hours')}</strong>
               <p className="muted small">
-                Students see when you open. The shop closes by itself at closing time; you can’t open outside these
-                hours.
+                {t('Students see when you open. The shop closes by itself at closing time; you can’t open outside these hours.')}
               </p>
             </div>
-            <Switch label="Fixed opening hours" on={hasHours} disabled={!isOwner} onChange={setHasHours} />
+            <Switch label={t('Fixed opening hours')} on={hasHours} disabled={!isOwner} onChange={setHasHours} />
           </div>
           {hasHours ? (
             <div className="row gap wrap">
               <label className="field grow">
-                <span>Opens at</span>
+                <span>{t('Opens at')}</span>
                 <input className="input" type="time" value={open} disabled={!isOwner} onChange={(e) => setOpen(e.target.value)} />
               </label>
               <label className="field grow">
-                <span>Closes at</span>
+                <span>{t('Closes at')}</span>
                 <input className="input" type="time" value={close} disabled={!isOwner} onChange={(e) => setClose(e.target.value)} />
               </label>
             </div>
           ) : (
-            <p className="small">No fixed hours: you open and close with the switch.</p>
+            <p className="small">{t('No fixed hours: you open and close with the switch.')}</p>
           )}
           {hasHours && open && close && (
             <p className="small hint">
-              {clockText(open)} to {clockText(close)}
-              {close <= open ? ' (past midnight)' : ''}
+              {t('{open} to {close}', { open: clockText(open), close: clockText(close) })}
+              {close <= open ? t(' (past midnight)') : ''}
             </p>
           )}
         </div>
@@ -87,46 +87,46 @@ function ProfileForm({ s }: { s: ShopMe }) {
               <Icon name="fire" />
             </span>
             <div className="grow">
-              <strong>Usual cooking time</strong>
-              <p className="muted small">Used for the delivery time students see, and chosen first when you accept.</p>
+              <strong>{t('Usual cooking time')}</strong>
+              <p className="muted small">{t('Used for the delivery time students see, and chosen first when you accept.')}</p>
             </div>
           </div>
           <div className="pills">
             {PREP.map((m) => (
               <button key={m} className={prep === m ? 'pill-btn on' : 'pill-btn'} disabled={!isOwner} onClick={() => setPrep(m)}>
-                {m} min
+                {t('{n} min', { n: m })}
               </button>
             ))}
           </div>
         </div>
 
         <div className="card stack">
-          <strong>Set by Momu</strong>
+          <strong>{t('Set by Momu')}</strong>
           <div className="facts">
             <div className="stat">
               <strong>{formatINR(s.packagingPaise)}</strong>
-              <span>Packaging per order</span>
+              <span>{t('Packaging per order')}</span>
             </div>
             <div className="stat">
               <strong>{percentText(s.commissionBp)}</strong>
-              <span>Momu commission on food, + 18% GST</span>
+              <span>{t('Momu commission on food, + 18% GST')}</span>
             </div>
             <div className="stat">
               <strong className="small-stat">{s.phone}</strong>
-              <span>Shop phone</span>
+              <span>{t('Shop phone')}</span>
             </div>
           </div>
           <p className="small muted">{s.addressText}</p>
-          <p className="small muted">To change these, send a report from Help.</p>
+          <p className="small muted">{t('To change these, send a report from Help.')}</p>
         </div>
       </div>
 
       {isOwner && (
         <div className="row gap">
           <button className="btn primary big" disabled={!changed || update.isPending} onClick={save}>
-            {update.isPending ? 'Saving…' : 'Save changes'}
+            {t(update.isPending ? 'Saving…' : 'Save changes')}
           </button>
-          {update.isSuccess && !changed && <span className="small success-text">Saved</span>}
+          {update.isSuccess && !changed && <span className="small success-text">{t('Saved')}</span>}
         </div>
       )}
       {update.error && <p className="error-box">{errorText(update.error)}</p>}

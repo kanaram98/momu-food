@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router';
 import { setKeepAwake, unlockSound, useKeepAwake, wakeLockSupported } from '../alerts';
 import { Icon, type IconName } from '../components/icons';
+import { t } from '../i18n';
 import { Switch } from '../components/ui';
 
 /**
@@ -65,8 +66,8 @@ export function SetupPage() {
     {
       id: 'sound',
       icon: 'bell',
-      title: 'Turn on the order sound',
-      text: 'A new order rings again and again until someone accepts or rejects it. Turn the phone volume up.',
+      title: t('Turn on the order sound'),
+      text: t('A new order rings again and again until someone accepts or rejects it. Turn the phone volume up.'),
       done: s.sound,
       action: (
         <button
@@ -76,52 +77,52 @@ export function SetupPage() {
             tick('sound');
           }}
         >
-          <Icon name="bell" size={16} /> Test sound
+          <Icon name="bell" size={16} /> {t('Test sound')}
         </button>
       ),
     },
     {
       id: 'notify',
       icon: 'info',
-      title: 'Allow notifications',
-      text: 'So you hear about orders while another app is open.',
+      title: t('Allow notifications'),
+      text: t('So you hear about orders while another app is open.'),
       done: notify === 'granted' || notify === 'unsupported',
       action:
         notify === 'default' ? (
           <button className="btn small" onClick={() => void Notification.requestPermission().then(setNotify)}>
-            Allow
+            {t('Allow')}
           </button>
         ) : notify === 'denied' ? (
-          <span className="small urgent">Blocked: allow it in the browser settings</span>
+          <span className="small urgent">{t('Blocked: allow it in the browser settings')}</span>
         ) : notify === 'unsupported' ? (
-          <span className="small muted">Not on this browser</span>
+          <span className="small muted">{t('Not on this browser')}</span>
         ) : null,
     },
     {
       id: 'awake',
       icon: 'eye',
-      title: 'Keep the screen on',
-      text: 'The screen does not go dark while the app is open at the counter.',
+      title: t('Keep the screen on'),
+      text: t('The screen does not go dark while the app is open at the counter.'),
       done: awake || !wakeLockSupported(),
       action: wakeLockSupported() ? (
-        <Switch label="Keep screen on" on={awake} onChange={setKeepAwake} />
+        <Switch label={t('Keep the screen on')} on={awake} onChange={setKeepAwake} />
       ) : (
-        <span className="small muted">Not on this browser</span>
+        <span className="small muted">{t('Not on this browser')}</span>
       ),
     },
     {
       id: 'battery',
       icon: 'power',
-      title: 'Turn off battery saver for the browser',
-      text: 'Android: Settings › Apps › Chrome › Battery › Unrestricted. Keep the phone on the charger during shop hours.',
+      title: t('Turn off battery saver for the browser'),
+      text: t('Android: Settings › Apps › Chrome › Battery › Unrestricted. Keep the phone on the charger during shop hours.'),
       done: s.battery,
       action: <Tick on={s.battery} onChange={(v) => tick('battery', v)} />,
     },
     {
       id: 'home',
       icon: 'shop',
-      title: 'Add Momu Partner to the home screen',
-      text: 'Chrome menu ⋮ › Add to Home screen (iPhone: Share › Add to Home Screen). It opens like an app.',
+      title: t('Add Momu Partner to the home screen'),
+      text: t('Chrome menu ⋮ › Add to Home screen (iPhone: Share › Add to Home Screen). It opens like an app.'),
       done: s.home,
       action: <Tick on={s.home} onChange={(v) => tick('home', v)} />,
     },
@@ -130,15 +131,15 @@ export function SetupPage() {
   return (
     <section className="stack">
       <Link to="/more" className="back">
-        <Icon name="back" size={18} /> More
+        <Icon name="back" size={18} /> {t('More')}
       </Link>
       <div className="page-head">
-        <h2>Set up this device</h2>
+        <h2>{t('Set up this device')}</h2>
         <span className={done === total ? 'pill status-ready' : 'pill'}>
-          {done} of {total} done
+          {t('{done} of {total} done', { done, total })}
         </span>
       </div>
-      <p className="muted">Do this once on every phone or computer that takes orders.</p>
+      <p className="muted">{t('Do this once on every phone or computer that takes orders.')}</p>
       <div className="progress" aria-hidden>
         <span style={{ width: `${(done / total) * 100}%` }} />
       </div>
@@ -165,10 +166,10 @@ function Tick({ on, onChange }: { on: boolean; onChange: (v: boolean) => void })
     <button className={on ? 'btn small done-btn' : 'btn small'} onClick={() => onChange(!on)}>
       {on ? (
         <>
-          <Icon name="check" size={16} /> Done
+          <Icon name="check" size={16} /> {t('Done')}
         </>
       ) : (
-        'Mark done'
+        t('Mark done')
       )}
     </button>
   );

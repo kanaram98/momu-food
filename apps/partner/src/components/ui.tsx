@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { t } from '../i18n';
+import { dateLocale, t } from '../i18n';
 
 /** Small shared pieces used by several screens. */
 
@@ -53,7 +53,7 @@ export const clock = (iso: string) =>
   new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
 
 export const day = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  new Date(iso).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' });
 
 /** "2:05" style minutes:seconds left; 0:00 when passed. */
 export function timeLeft(untilIso: string, now: number) {
