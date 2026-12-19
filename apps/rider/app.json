@@ -2,12 +2,15 @@
   "expo": {
     "name": "Momu Rider",
     "slug": "momu-rider",
-    "version": "0.0.1",
+    "version": "0.1.0",
+    "icon": "./assets/icon.png",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "android": {
       "package": "com.momufoods.rider",
+      "versionCode": 1,
       "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#2A1B6E"
       },
       "permissions": [
@@ -17,6 +20,11 @@
         "FOREGROUND_SERVICE",
         "FOREGROUND_SERVICE_LOCATION",
         "POST_NOTIFICATIONS"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
       ]
     },
     "ios": {
@@ -40,10 +48,16 @@
           "sounds": [
             "./assets/offer.wav"
           ],
-          "color": "#5B3CF5"
+          "color": "#5B3CF5",
+          "icon": "./assets/notification-icon.png"
         }
       ],
-      "expo-audio"
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false
+        }
+      ]
     ],
     "web": {
       "bundler": "metro",
