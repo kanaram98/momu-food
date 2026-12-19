@@ -3,6 +3,7 @@ import { formatINR, rupees } from '@momu/shared';
 import { errorText } from '../api';
 import { Icon } from '../components/icons';
 import { ItemEditor } from '../components/ItemEditor';
+import { t } from '../i18n';
 import { ErrorBox, Spinner, Switch, VegDot } from '../components/ui';
 import {
   useAddCategory,
@@ -44,14 +45,14 @@ export function MenuPage() {
   return (
     <section>
       <div className="page-head">
-        <h2>Menu</h2>
+        <h2>{t('Menu')}</h2>
         <div className="row gap">
           <button className="btn small" disabled={outCount === 0 || allIn.isPending} onClick={() => allIn.mutate()}>
-            <Icon name="check" size={16} /> All in stock
+            <Icon name="check" size={16} /> {t('All in stock')}
           </button>
           {isOwner && (
             <button className="btn small primary" onClick={() => setAdding((v) => !v)}>
-              <Icon name={adding ? 'x' : 'plus'} size={16} /> {adding ? 'Close' : 'Add item'}
+              <Icon name={adding ? 'x' : 'plus'} size={16} /> {t(adding ? 'Close' : 'Add item')}
             </button>
           )}
         </div>
@@ -60,33 +61,33 @@ export function MenuPage() {
       <div className="menu-tools">
         <div className="stat">
           <strong>{items.length}</strong>
-          <span>Items</span>
+          <span>{t('Items')}</span>
         </div>
         <div className="stat">
           <strong>{items.length - outCount}</strong>
-          <span>In stock</span>
+          <span>{t('In stock')}</span>
         </div>
         <div className={outCount ? 'stat warn' : 'stat'}>
           <strong>{outCount}</strong>
-          <span>Out of stock</span>
+          <span>{t('Out of stock')}</span>
         </div>
         <label className="find">
           <Icon name="search" size={18} />
           <input
             type="search"
-            placeholder="Find an item"
-            aria-label="Find an item"
+            placeholder={t('Find an item')}
+            aria-label={t('Find an item')}
             value={find}
             onChange={(e) => setFind(e.target.value)}
           />
         </label>
       </div>
-      {!isOwner && <p className="muted small">Only the owner can add or remove items.</p>}
+      {!isOwner && <p className="muted small">{t('Only the owner can add or remove items.')}</p>}
       {allIn.error && <p className="error-box">{errorText(allIn.error)}</p>}
 
       {adding && isOwner && <AddItemForm categories={menu.data} onDone={() => setAdding(false)} />}
 
-      {words && shown.length === 0 && <p className="empty">No item named “{find.trim()}”.</p>}
+      {words && shown.length === 0 && <p className="empty">{t('No item named “{name}”.', { name: find.trim() })}</p>}
       {order.error && <p className="error-box">{errorText(order.error)}</p>}
       <div className="menu-grid">
         {shown.map((c) => {
@@ -152,49 +153,49 @@ function CategoryBlock({
           >
             <input
               className="input grow"
-              aria-label="Category name"
+              aria-label={t('Category name')}
               value={renaming}
               maxLength={40}
               autoFocus
               onChange={(e) => setRenaming(e.target.value)}
             />
             <button className="btn small primary" disabled={renaming.trim().length < 2 || updateCat.isPending}>
-              Save
+              {t('Save')}
             </button>
             <button type="button" className="btn small" onClick={() => setRenaming(null)}>
-              Cancel
+              {t('Cancel')}
             </button>
           </form>
         ) : (
           <h3>
             {c.name} <span className="muted small">({c.items.length})</span>{' '}
-            {!c.active && <span className="pill">Hidden from students</span>}
+            {!c.active && <span className="pill">{t('Hidden from students')}</span>}
           </h3>
         )}
         {isOwner && renaming === null && (
           <div className="row cat-tools">
             {onMove && (
               <>
-                <button className="icon-btn plain" aria-label={`Move ${c.name} up`} disabled={first} onClick={() => onMove(-1)}>
+                <button className="icon-btn plain" aria-label={t('Move {name} up', { name: c.name })} disabled={first} onClick={() => onMove(-1)}>
                   <Icon name="up" size={18} />
                 </button>
-                <button className="icon-btn plain" aria-label={`Move ${c.name} down`} disabled={last} onClick={() => onMove(1)}>
+                <button className="icon-btn plain" aria-label={t('Move {name} down', { name: c.name })} disabled={last} onClick={() => onMove(1)}>
                   <Icon name="down" size={18} />
                 </button>
               </>
             )}
-            <button className="icon-btn plain" aria-label={`Rename ${c.name}`} onClick={() => setRenaming(c.name)}>
+            <button className="icon-btn plain" aria-label={t('Rename {name}', { name: c.name })} onClick={() => setRenaming(c.name)}>
               <Icon name="edit" size={18} />
             </button>
             <button className="btn link small" onClick={() => updateCat.mutate({ id: c.id, active: !c.active })}>
-              <Icon name={c.active ? 'eyeOff' : 'eye'} size={16} /> {c.active ? 'Hide' : 'Show'}
+              <Icon name={c.active ? 'eyeOff' : 'eye'} size={16} /> {t(c.active ? 'Hide' : 'Show')}
             </button>
           </div>
         )}
       </div>
       {error && <p className="error-box">{errorText(error)}</p>}
       <div className="list">
-        {c.items.length === 0 && <p className="muted small">No items yet.</p>}
+        {c.items.length === 0 && <p className="muted small">{t('No items yet.')}</p>}
         {c.items.map((it) => (
           <div key={it.id} className={it.inStock ? 'item-row' : 'item-row out'}>
             <div className="grow">
@@ -212,26 +213,26 @@ function CategoryBlock({
               )}
             </div>
             <span className={it.inStock ? 'small stock-label' : 'small stock-label out'}>
-              {it.inStock ? 'In stock' : 'Out'}
+              {t(it.inStock ? 'In stock' : 'Out')}
             </span>
             <Switch
-              label={`${it.name} in stock`}
+              label={t('{name} in stock', { name: it.name })}
               on={it.inStock}
               onChange={(inStock) => setStock.mutate({ id: it.id, inStock })}
             />
             {isOwner && (
-              <button className="icon-btn plain" title="Edit item" aria-label={`Edit ${it.name}`} onClick={() => onEdit(it)}>
+              <button className="icon-btn plain" title={t('Edit item')} aria-label={t('Edit {name}', { name: it.name })} onClick={() => onEdit(it)}>
                 <Icon name="edit" size={18} />
               </button>
             )}
             {isOwner && (
               <button
                 className={confirmId === it.id ? 'btn small danger' : 'icon-btn'}
-                title="Remove item"
+                title={t('Remove item')}
                 onBlur={() => setConfirmId(null)}
                 onClick={() => (confirmId === it.id ? remove.mutate(it.id) : setConfirmId(it.id))}
               >
-                {confirmId === it.id ? 'Remove?' : <Icon name="trash" size={18} />}
+                {confirmId === it.id ? t('Remove?') : <Icon name="trash" size={18} />}
               </button>
             )}
           </div>
@@ -265,14 +266,14 @@ function AddItemForm({ categories, onDone }: { categories: MenuCategory[]; onDon
 
   return (
     <form className="card stack add-form" onSubmit={submit}>
-      <h3>Add an item</h3>
+      <h3>{t('Add an item')}</h3>
       <label className="field">
-        <span>Item name</span>
+        <span>{t('Item name')}</span>
         <input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} required />
       </label>
       <div className="row gap wrap">
         <label className="field grow">
-          <span>Category</span>
+          <span>{t('Category')}</span>
           <select className="input" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
@@ -282,7 +283,7 @@ function AddItemForm({ categories, onDone }: { categories: MenuCategory[]; onDon
           </select>
         </label>
         <label className="field">
-          <span>Price for students (₹)</span>
+          <span>{t('Price for students (₹)')}</span>
           <input
             className="input"
             inputMode="decimal"
@@ -294,19 +295,19 @@ function AddItemForm({ categories, onDone }: { categories: MenuCategory[]; onDon
       </div>
       <div className="segmented">
         <button type="button" className={isVeg ? 'on' : ''} onClick={() => setIsVeg(true)}>
-          <VegDot veg /> Veg
+          <VegDot veg /> {t('Veg')}
         </button>
         <button type="button" className={!isVeg ? 'on' : ''} onClick={() => setIsVeg(false)}>
-          <VegDot veg={false} /> Non-veg
+          <VegDot veg={false} /> {t('Non-veg')}
         </button>
       </div>
       <label className="field">
-        <span>Short description (optional)</span>
+        <span>{t('Short description (optional)')}</span>
         <input className="input" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={300} />
       </label>
       {add.error && <p className="error-box">{errorText(add.error)}</p>}
       <button className="btn primary" disabled={add.isPending || !name.trim() || !price || !categoryId}>
-        {add.isPending ? 'Saving…' : 'Save item'}
+        {t(add.isPending ? 'Saving…' : 'Save item')}
       </button>
     </form>
   );
@@ -326,13 +327,13 @@ function AddCategory() {
       <div className="row gap">
         <input
           className="input grow"
-          placeholder="New category, e.g. Winter specials"
+          placeholder={t('New category, e.g. Winter specials')}
           value={name}
           onChange={(e) => setName(e.target.value)}
           maxLength={40}
         />
         <button className="btn" disabled={name.trim().length < 2 || add.isPending}>
-          <Icon name="plus" size={16} /> Add category
+          <Icon name="plus" size={16} /> {t('Add category')}
         </button>
       </div>
       {add.error && <p className="error-box">{errorText(add.error)}</p>}
