@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { t } from '../i18n';
 
 /** Small shared pieces used by several screens. */
 
@@ -59,6 +60,9 @@ export function timeLeft(untilIso: string, now: number) {
   const s = Math.max(0, Math.floor((new Date(untilIso).getTime() - now) / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
+
+/** The order status as the shop reads it, in the chosen language. */
+export const statusText = (status: string) => t(STATUS_TEXT[status] ?? status);
 
 export const STATUS_TEXT: Record<string, string> = {
   placed: 'New',

@@ -4,6 +4,7 @@ import { clockText } from '@momu/shared';
 import { unlockSound, useNewOrderAlert, useSoundReady, useWakeLock } from '../alerts';
 import { errorText, IS_DEMO } from '../api';
 import { DemoBar } from './DemoBar';
+import { t } from '../i18n';
 import { useMe, useOrders, useUpdateStatus } from '../queries';
 import { Icon, type IconName } from './icons';
 import { Switch, clock } from './ui';
@@ -39,11 +40,11 @@ export function AppShell() {
     <label className={shop.isOpen ? 'open-toggle on' : 'open-toggle'}>
       <span className="open-dot" />
       <span className="open-text">
-        <strong>{shop.isOpen ? 'Open' : 'Closed'}</strong>
-        <span>{shop.isOpen ? 'Taking orders' : 'Not taking orders'}</span>
+        <strong>{t(shop.isOpen ? 'Open' : 'Closed')}</strong>
+        <span>{t(shop.isOpen ? 'Taking orders' : 'Not taking orders')}</span>
       </span>
       <Switch
-        label="Shop open"
+        label={t('Shop open')}
         on={shop.isOpen}
         disabled={status.isPending}
         onChange={(isOpen) => status.mutate({ isOpen })}
@@ -69,18 +70,18 @@ export function AppShell() {
             </span>
             <span className="grow">
               <strong className="ellipsis block">{shop.name}</strong>
-              <span className="small">{shop.staffRole === 'owner' ? 'Owner' : 'Staff'}</span>
+              <span className="small">{t(shop.staffRole === 'owner' ? 'Owner' : 'Staff')}</span>
             </span>
           </div>
         )}
         <nav className="nav" aria-label="Main">
-          {TABS.map((t) => (
-            <NavLink key={t.to} to={t.to} className={({ isActive }) => (isActive ? 'nav-item active' : 'nav-item')}>
+          {TABS.map((tab) => (
+            <NavLink key={tab.to} to={tab.to} className={({ isActive }) => (isActive ? 'nav-item active' : 'nav-item')}>
               <span className="nav-icon">
-                <Icon name={t.icon} size={22} />
-                {t.to === '/orders' && openCount > 0 && <span className="badge">{openCount}</span>}
+                <Icon name={tab.icon} size={22} />
+                {tab.to === '/orders' && openCount > 0 && <span className="badge">{openCount}</span>}
               </span>
-              <span>{t.label}</span>
+              <span>{t(tab.label)}</span>
             </NavLink>
           ))}
         </nav>
@@ -104,7 +105,7 @@ export function AppShell() {
           <button className="banner amber row gap sound-off" onClick={() => void unlockSound(true)}>
             <Icon name="bell" />
             <span className="grow">
-              <b>Order sound is off.</b> Tap here to turn it on.
+              <b>{t('Order sound is off.')}</b> {t('Tap here to turn it on.')}
             </span>
           </button>
         )}
@@ -112,10 +113,8 @@ export function AppShell() {
           <p className="banner new-order row gap" role="alert">
             <Icon name="bell" />
             <span>
-              <b>
-                {newOrders.length} new order{newOrders.length === 1 ? '' : 's'}
-              </b>
-              : accept or reject to stop the ring
+              <b>{newOrders.length === 1 ? t('1 new order') : t('{n} new orders', { n: newOrders.length })}</b>
+              {t(': accept or reject to stop the ring')}
             </span>
           </p>
         )}
@@ -124,8 +123,10 @@ export function AppShell() {
           <p className="banner red row gap">
             <Icon name="power" />{' '}
             <span>
-              Closed: students can't order from you right now.
-              {shop.openTime && shop.closeTime && ` Your hours: ${clockText(shop.openTime)} to ${clockText(shop.closeTime)}.`}
+              {t("Closed: students can't order from you right now.")}
+              {shop.openTime &&
+                shop.closeTime &&
+                t(' Your hours: {open} to {close}.', { open: clockText(shop.openTime), close: clockText(shop.closeTime) })}
             </span>
           </p>
         )}
@@ -133,7 +134,7 @@ export function AppShell() {
           <p className="banner amber row gap">
             <Icon name="fire" />
             <span>
-              Busy mode: +{shop.busy.extraMin} min on delivery time until {clock(shop.busy.until)}
+              {t('Busy mode: +{n} min on delivery time until {time}', { n: shop.busy.extraMin, time: clock(shop.busy.until) })}
             </span>
           </p>
         )}
