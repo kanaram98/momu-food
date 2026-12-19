@@ -31,3 +31,9 @@ export function indiaDates(from: Date, to: Date): string[] {
     out.push(indiaDate(new Date(t)));
   return out;
 }
+
+/** Start of the India month (the 1st, 00:00) that `now` falls in. */
+export function startOfIndiaMonth(now: Date = new Date()): Date {
+  const india = new Date(now.getTime() + IST_MS);
+  return new Date(Date.UTC(india.getUTCFullYear(), india.getUTCMonth(), 1) - IST_MS);
+}
