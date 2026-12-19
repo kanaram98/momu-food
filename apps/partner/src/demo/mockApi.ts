@@ -134,7 +134,7 @@ function makeOrder(shopId: string, placedAt: number, status: OrderStatus = 'plac
     packagingPaise: shop.packagingPaise, placedAt: iso(placedAt), acceptedAt: null, readyAt: null,
     riderAssignedAt: null, riderAtShopAt: null, pickedAt: null, closedAt: null, changeAskedAt: null, changeAnswerBy: null,
     cancelledBy: null, cancelReason: null, studentFirstName: pick(STUDENTS), acceptedBy: null, rider: null,
-    answerBy: null, readyBy: null, items,
+    answerBy: null, readyBy: null, items, hasPackingPhoto: false,
   };
   orders.unshift(o);
   return o;
@@ -418,7 +418,9 @@ export async function mockApi(path: string, options: ApiOptions, token: string |
   if ((m = r.match(/^POST \/partner\/orders\/([\w-]+)\/ready$/))) {
     const o = findOrder(m[1]!);
     if (o.changeAskedAt) throw new ApiError(409, 'Wait for the student to answer the item change first');
-    move(o, 'ready', { readyAt: iso(Date.now()) });
+    const photo = (body as { packingPhoto?: { mime: string; base64: string } } | undefined)?.packingPhoto;
+    if (!photo?.base64) throw new ApiError(400, 'Take a photo of the sealed packet first');
+    move(o, 'ready', { readyAt: iso(Date.now()), hasPackingPhoto: true, demoPackingPhotoUrl: `data:${photo.mime};base64,${photo.base64}` });
     return clone(view(o));
   }
   if ((m = r.match(/^POST \/partner\/orders\/([\w-]+)\/more-time$/))) {

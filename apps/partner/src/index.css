@@ -481,3 +481,8 @@ textarea.input { resize: vertical; min-height: 110px; line-height: 1.4; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Packing photo at Ready (P-ORD-08) */
+.packing-check { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
+.packing-check img { width: 88px; height: 88px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line, #e5e5e5); flex: none; }
+.packing-hint { display: flex; align-items: center; gap: 6px; margin: 0; }

@@ -1,22 +1,10 @@
-import type { ReactNode } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
 import { getToken } from './api';
 import { AppShell } from './components/AppShell';
 import { ErrorBox, Spinner } from './components/ui';
-import { AccountPage } from './pages/AccountPage';
-import { AddressesPage } from './pages/AddressesPage';
-import { CartPage } from './pages/CartPage';
-import { CreditPage } from './pages/CreditPage';
-import { DeleteAccountPage } from './pages/DeleteAccountPage';
-import { HelpPage } from './pages/HelpPage';
 import { HomePage } from './pages/HomePage';
-import { LegalPage } from './pages/LegalPage';
 import { LoginPage } from './pages/LoginPage';
-import { OrderPage } from './pages/OrderPage';
-import { OrdersPage } from './pages/OrdersPage';
-import { ReceiptPage } from './pages/ReceiptPage';
-import { ShopPage } from './pages/ShopPage';
-import { WelcomePage } from './pages/WelcomePage';
 import { useProfile } from './queries';
 
 /** Screens that need a login: without a saved token, go to /login. */
@@ -32,44 +20,97 @@ function SetupDone() {
   return profile.data.needsSetup ? <Navigate to="/welcome" replace /> : <AppShell />;
 }
 
-const loadAddressForm = async () => ({
-  Component: (await import('./pages/AddressFormPage')).AddressFormPage,
-});
+/*
+ * Speed on slow mobile data: only Home and Login are in the first download.
+ * Every other screen is its own small file, downloaded the first time it opens
+ * (the map screen also brings Leaflet). While it downloads, the old screen stays.
+ */
+type Loader = () => Promise<{ Component: ComponentType }>;
+const screen =
+  <M,>(load: () => Promise<M>, pick: (m: M) => ComponentType): Loader =>
+  () =>
+    load().then((m) => ({ Component: pick(m) }));
+
+const pages = {
+  shop: screen(() => import('./pages/ShopPage'), (m) => m.ShopPage),
+  cart: screen(() => import('./pages/CartPage'), (m) => m.CartPage),
+  orders: screen(() => import('./pages/OrdersPage'), (m) => m.OrdersPage),
+  order: screen(() => import('./pages/OrderPage'), (m) => m.OrderPage),
+  receipt: screen(() => import('./pages/ReceiptPage'), (m) => m.ReceiptPage),
+  account: screen(() => import('./pages/AccountPage'), (m) => m.AccountPage),
+  credit: screen(() => import('./pages/CreditPage'), (m) => m.CreditPage),
+  deleteAccount: screen(() => import('./pages/DeleteAccountPage'), (m) => m.DeleteAccountPage),
+  help: screen(() => import('./pages/HelpPage'), (m) => m.HelpPage),
+  addresses: screen(() => import('./pages/AddressesPage'), (m) => m.AddressesPage),
+  addressForm: screen(() => import('./pages/AddressFormPage'), (m) => m.AddressFormPage),
+  welcome: screen(
+    () => import('./pages/WelcomePage'),
+    (m) =>
+      function Welcome() {
+        return (
+          <RequireLogin>
+            <m.WelcomePage />
+          </RequireLogin>
+        );
+      },
+  ),
+  terms: screen(
+    () => import('./pages/LegalPage'),
+    (m) =>
+      function Terms() {
+        return <m.LegalPage kind="terms" />;
+      },
+  ),
+  privacy: screen(
+    () => import('./pages/LegalPage'),
+    (m) =>
+      function Privacy() {
+        return <m.LegalPage kind="privacy" />;
+      },
+  ),
+};
+
+/**
+ * After the first screen is up and the phone is idle, quietly download the screens
+ * a student usually opens next, so those taps feel instant. Skipped on Data Saver / 2G.
+ */
+export function preloadLikelyScreens() {
+  const conn = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  if (conn?.saveData || conn?.effectiveType === '2g' || conn?.effectiveType === 'slow-2g') return;
+  const run = () => {
+    for (const load of [pages.shop, pages.cart, pages.order, pages.orders, pages.account]) void load().catch(() => {});
+  };
+  if ('requestIdleCallback' in window) window.requestIdleCallback(run, { timeout: 4000 });
+  else setTimeout(run, 2500);
+}
 
 const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
   // Terms and Privacy Policy: open without a login (linked from the first-time profile).
-  { path: '/terms', element: <LegalPage kind="terms" /> },
-  { path: '/privacy', element: <LegalPage kind="privacy" /> },
-  {
-    path: '/welcome',
-    element: (
-      <RequireLogin>
-        <WelcomePage />
-      </RequireLogin>
-    ),
-  },
+  { path: '/terms', lazy: pages.terms, hydrateFallbackElement: <Spinner /> },
+  { path: '/privacy', lazy: pages.privacy, hydrateFallbackElement: <Spinner /> },
+  { path: '/welcome', lazy: pages.welcome, hydrateFallbackElement: <Spinner /> },
   {
     element: (
       <RequireLogin>
         <SetupDone />
       </RequireLogin>
     ),
+    hydrateFallbackElement: <Spinner />,
     children: [
       { index: true, element: <HomePage /> },
-      { path: 'shops/:id', element: <ShopPage /> },
-      { path: 'cart', element: <CartPage /> },
-      { path: 'orders', element: <OrdersPage /> },
-      { path: 'orders/:id', element: <OrderPage /> },
-      { path: 'orders/:id/receipt', element: <ReceiptPage /> },
-      { path: 'account', element: <AccountPage /> },
-      { path: 'account/delete', element: <DeleteAccountPage /> },
-      { path: 'credit', element: <CreditPage /> },
-      { path: 'help', element: <HelpPage /> },
-      { path: 'addresses', element: <AddressesPage /> },
-      // The map (Leaflet) is downloaded only when this screen opens, so the rest of the app stays small.
-      { path: 'addresses/new', lazy: loadAddressForm },
-      { path: 'addresses/:id', lazy: loadAddressForm },
+      { path: 'shops/:id', lazy: pages.shop },
+      { path: 'cart', lazy: pages.cart },
+      { path: 'orders', lazy: pages.orders },
+      { path: 'orders/:id', lazy: pages.order },
+      { path: 'orders/:id/receipt', lazy: pages.receipt },
+      { path: 'account', lazy: pages.account },
+      { path: 'account/delete', lazy: pages.deleteAccount },
+      { path: 'credit', lazy: pages.credit },
+      { path: 'help', lazy: pages.help },
+      { path: 'addresses', lazy: pages.addresses },
+      { path: 'addresses/new', lazy: pages.addressForm },
+      { path: 'addresses/:id', lazy: pages.addressForm },
     ],
   },
   { path: '*', element: <Navigate to="/" replace /> },

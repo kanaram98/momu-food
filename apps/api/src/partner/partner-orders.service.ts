@@ -7,6 +7,8 @@ import {
   type OrderHistoryQuery,
   type RejectOrderInput,
 } from '@momu/shared';
+import type { PhotoUpload } from '@momu/shared';
+import { checkPhoto, savePhoto } from '../common/photos';
 import type { OrderStatus, Prisma } from '../generated/prisma/client';
 import { OrderStatusService } from '../orders/order-status.service';
 import { PushService } from '../push/push.service';
@@ -62,6 +64,8 @@ const SHOP_ORDER = {
   },
   // Who accepted it, for "Accepted by Ramesh" on the shop's other phones (P-ORD-01).
   events: { where: { toStatus: 'accepted' }, take: 1, select: { actorId: true } },
+  // The packing photo taken at Ready (P-ORD-08).
+  files: { where: { purpose: 'packing_photo' }, orderBy: { createdAt: 'desc' }, take: 1, select: { fileId: true } },
 } satisfies Prisma.OrderSelect;
 
 type ShopOrderRow = Prisma.OrderGetPayload<{ select: typeof SHOP_ORDER }>;
@@ -137,14 +141,41 @@ export class PartnerOrdersService {
   }
 
   /**
-   * Mark Ready. TODO (photo storage step): doc 05 requires a packing photo before Ready
-   * [Approved]. Until photo upload exists this is allowed without one.
+   * Mark Ready with a camera photo of the sealed packet (doc 02 P-ORD-08; doc 05: an order
+   * can't be Ready without a packing photo) [Approved]. The photo is saved first; if the order
+   * can't become Ready after all (e.g. cancelled meanwhile), the photo is removed again.
    */
-  async ready(shopId: string, userId: string, id: string) {
+  async ready(shopId: string, userId: string, id: string, packingPhoto: PhotoUpload) {
     const o = await this.own(shopId, id);
     if (o.changeAskedAt) throw new ConflictException('Wait for the student to answer the item change first');
-    await this.status.change({ orderId: id, shopId, to: 'ready', actor: 'shop', actorId: userId });
+    if (o.status !== 'accepted') throw new ConflictException(`This order is ${o.status.replace('_', ' ')}; it can't be marked ready`);
+    const photo = checkPhoto(packingPhoto);
+    const fileId = await this.prisma.$transaction(async (tx) => {
+      const fid = await savePhoto(tx, 'packing_photo', userId, photo);
+      await tx.orderFile.create({ data: { orderId: id, fileId: fid, purpose: 'packing_photo' } });
+      return fid;
+    });
+    try {
+      await this.status.change({ orderId: id, shopId, to: 'ready', actor: 'shop', actorId: userId, data: { packingPhoto: fileId } });
+    } catch (e) {
+      await this.prisma.$transaction([
+        this.prisma.orderFile.deleteMany({ where: { fileId } }),
+        this.prisma.storedFile.delete({ where: { id: fileId } }),
+      ]);
+      throw e;
+    }
     return this.findOne(shopId, id);
+  }
+
+  /** The packing photo of one of this shop's orders. */
+  async packingPhoto(shopId: string, id: string) {
+    const f = await this.prisma.orderFile.findFirst({
+      where: { orderId: id, purpose: 'packing_photo', order: { shopId } },
+      orderBy: { createdAt: 'desc' },
+      select: { file: { select: { mime: true, data: true, deletedAt: true } } },
+    });
+    if (!f?.file.data || f.file.deletedAt) throw new NotFoundException('No packing photo');
+    return { mime: f.file.mime, data: Buffer.from(f.file.data) };
   }
 
   /** "Need more time" (doc 02 P-ORD-07 [Proposal]): once per order, +10 minutes. */
@@ -240,13 +271,14 @@ function indiaDayStart(day: string, addDays = 0) {
 }
 
 function toShopView(o: ShopOrderRow, acceptedBy: Map<string, string>) {
-  const { student, shop, rider, events, ...rest } = o;
+  const { student, shop, rider, events, files, ...rest } = o;
   const shopPoint = shop.lat != null && shop.lng != null ? { lat: shop.lat, lng: shop.lng } : null;
   const riderPoint = rider?.lastLat != null && rider.lastLng != null ? { lat: rider.lastLat, lng: rider.lastLng } : null;
   const waitingForRider = o.status === 'accepted' || o.status === 'ready';
   return {
     ...rest,
     items: o.items.map((i) => ({ ...i, options: (i.options ?? []) as { name: string; pricePaise: number }[] })),
+    hasPackingPhoto: files.length > 0,
     studentFirstName: student.name?.split(' ')[0] ?? 'Student',
     /** The shop's own map point, for the rider map. */
     shopPoint,

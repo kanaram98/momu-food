@@ -1,22 +1,16 @@
-import { randomUUID } from 'node:crypto';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import {
-  base64Bytes,
   complaintOpenUntil,
   formatRupees,
   ORDER_RULES,
-  PHOTO_MAX_BYTES,
   type ComplaintDecisionInput,
   type ComplaintInput,
-  type PhotoUpload,
 } from '@momu/shared';
+import { checkPhoto, savePhoto } from '../common/photos';
 import type { ComplaintStatus, Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PushService } from '../push/push.service';
 import { WalletService } from '../wallet/wallet.service';
-
-/** Proof photos are kept about 60 days (doc 05 settings: photo_retention_days). */
-const PHOTO_KEEP_DAYS = 60;
 
 /** What the admin panel sees of a complaint. */
 const ADMIN_COMPLAINT = {
@@ -45,6 +39,8 @@ const ADMIN_COMPLAINT = {
       shop: { select: { name: true } },
       rider: { select: { code: true } },
       items: { select: { id: true, name: true, qty: true, linePaise: true, removedAt: true } },
+      // The shop's packing photo at Ready, to compare (GET admin/complaints/orders/:orderId/packing-photo).
+      files: { where: { purpose: 'packing_photo' }, take: 1, select: { fileId: true } },
     },
   },
 } satisfies Prisma.ComplaintSelect;
@@ -88,23 +84,7 @@ export class ComplaintsService {
       const itemIds = [...new Set(input.itemIds ?? [])];
       if (itemIds.some((i) => !known.has(i))) throw new BadRequestException('Tick items from this order');
 
-      let photoFileId: string | null = null;
-      if (photo) {
-        const id = randomUUID();
-        await tx.storedFile.create({
-          data: {
-            id,
-            kind: 'complaint_photo',
-            storageKey: `db:${id}`,
-            mime: photo.mime,
-            sizeBytes: photo.data.length,
-            data: photo.data,
-            uploadedBy: studentId,
-            deleteAfter: new Date(Date.now() + PHOTO_KEEP_DAYS * 86_400_000),
-          },
-        });
-        photoFileId = id;
-      }
+      const photoFileId = photo ? await savePhoto(tx, 'complaint_photo', studentId, photo) : null;
       await tx.complaint.create({
         data: { orderId, raisedBy: studentId, type: input.type, text: input.text || null, itemIds, photoFileId },
       });
@@ -123,6 +103,17 @@ export class ComplaintsService {
     if (!c || (!viewer.staff && c.raisedBy !== viewer.id)) throw new NotFoundException('Photo not found');
     if (!c.photo?.data || c.photo.deletedAt) throw new NotFoundException('Photo not found');
     return { mime: c.photo.mime, data: Buffer.from(c.photo.data) };
+  }
+
+  /** The shop's packing photo of an order, for Momu staff. */
+  async packingPhoto(orderId: string) {
+    const f = await this.prisma.orderFile.findFirst({
+      where: { orderId, purpose: 'packing_photo' },
+      orderBy: { createdAt: 'desc' },
+      select: { file: { select: { mime: true, data: true, deletedAt: true } } },
+    });
+    if (!f?.file.data || f.file.deletedAt) throw new NotFoundException('No packing photo');
+    return { mime: f.file.mime, data: Buffer.from(f.file.data) };
   }
 
   /** Admin panel: complaints, open ones first by age (A-CMP-01). */
@@ -204,14 +195,3 @@ export class ComplaintsService {
   }
 }
 
-/** Decodes the photo and checks it really is a JPEG or WebP of allowed size. */
-function checkPhoto(p: PhotoUpload): { mime: string; data: Uint8Array<ArrayBuffer> } {
-  if (base64Bytes(p.base64) > PHOTO_MAX_BYTES) throw new BadRequestException('Photo is too big (up to 2 MB)');
-  const data = new Uint8Array(Buffer.from(p.base64, 'base64'));
-  const jpeg = data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff;
-  const webp = Buffer.from(data.subarray(0, 4)).toString() === 'RIFF' && Buffer.from(data.subarray(8, 12)).toString() === 'WEBP';
-  if ((p.mime === 'image/jpeg' && !jpeg) || (p.mime === 'image/webp' && !webp)) {
-    throw new BadRequestException('Photo is not a JPEG or WebP picture');
-  }
-  return { mime: p.mime, data };
-}

@@ -4,6 +4,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   HttpCode,
   Param,
   ParseUUIDPipe,
@@ -11,6 +12,7 @@ import {
   Post,
   Put,
   Query,
+  StreamableFile,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -23,6 +25,7 @@ import {
   itemUpdateSchema,
   orderHistoryQuerySchema,
   problemReportSchema,
+  readyOrderSchema,
   rejectOrderSchema,
   removeItemsSchema,
   shopProfileSchema,
@@ -32,6 +35,7 @@ import {
   type ItemOptionsInput,
   type ItemUpdateInput,
   type OrderHistoryQuery,
+  type ReadyOrderInput,
   type RejectOrderInput,
   type ShopProfileInput,
   type ShopStatusInput,
@@ -208,11 +212,23 @@ export class PartnerController {
     return this.orders.reject(a.shopId, user.id, id, body);
   }
 
-  @Post('orders/:id/ready')
+  @Post('orders/:id/ready') // { packingPhoto: { mime, base64 } }: camera photo of the sealed packet
   @HttpCode(200)
-  async ready(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+  async ready(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(readyOrderSchema)) body: ReadyOrderInput,
+  ) {
     const a = await this.access.forUser(user.id);
-    return this.orders.ready(a.shopId, user.id, id);
+    return this.orders.ready(a.shopId, user.id, id, body.packingPhoto);
+  }
+
+  @Get('orders/:id/packing-photo')
+  @Header('Cache-Control', 'private, max-age=3600')
+  async packingPhoto(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    const a = await this.access.forUser(user.id);
+    const p = await this.orders.packingPhoto(a.shopId, id);
+    return new StreamableFile(p.data, { type: p.mime });
   }
 
   @Post('orders/:id/more-time') // "Need 10 more min" (once per order)

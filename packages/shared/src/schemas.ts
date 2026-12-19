@@ -1,6 +1,8 @@
 import { z } from 'zod';
+import { photoUploadSchema } from './complaints';
 import { OPTION_LIMITS } from './menu-options';
 import { STUDENT_CANCEL_REASONS, type StudentCancelReason } from './order-rules';
+import { SEARCH_MIN_LETTERS } from './search';
 import { HOURS_PATTERN } from './shop-hours';
 
 /**
@@ -157,6 +159,10 @@ export const rejectOrderSchema = z
   });
 export type RejectOrderInput = z.infer<typeof rejectOrderSchema>;
 
+/** Mark Ready with a camera photo of the sealed packet (doc 02 P-ORD-08) [Approved]. */
+export const readyOrderSchema = z.object({ packingPhoto: photoUploadSchema });
+export type ReadyOrderInput = z.infer<typeof readyOrderSchema>;
+
 // ---------- Student app: placing an order ----------
 
 /**
@@ -292,9 +298,6 @@ const BOTH_OR_NEITHER = 'Send both lat and lng, or neither';
 
 export const shopListQuerySchema = z.object(pinQueryFields).refine(bothOrNeither, BOTH_OR_NEITHER);
 export type ShopListQuery = z.output<typeof shopListQuerySchema>;
-
-/** Doc 01 S-BRW-02: search shop names and dish names, at least 2 letters. */
-export const SEARCH_MIN_LETTERS = 2;
 
 export const searchQuerySchema = z
   .object({
