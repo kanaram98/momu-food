@@ -476,6 +476,16 @@ textarea.input { resize: vertical; min-height: 110px; line-height: 1.4; }
 .price-in input { width: 56px; border: 0; outline: none; background: none; font: inherit; color: var(--ink); }
 
 /* ---------- Demo build only ---------- */
+/* Shop-Staff */
+.person-mark { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--brand-tint); color: var(--brand-deep); font-family: var(--font-title); font-weight: 700; font-size: 18px; }
+.person-mark.owner { background: var(--accent); }
+.pill.owner-pill { background: var(--brand-deep); color: #fff; }
+.error-text { color: var(--red); }
+.ticks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+.ticks li { display: flex; align-items: center; gap: 8px; }
+.ticks .icon { color: var(--success); flex: none; }
+.ticks.no .icon { color: var(--muted); }
+
 .demo-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 
 @media (prefers-reduced-motion: reduce) {

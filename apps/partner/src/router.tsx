@@ -10,6 +10,7 @@ import { OrderDetailPage } from './pages/OrderDetailPage';
 import { NoOrderChosen, OrdersPage } from './pages/OrdersPage';
 import { SetupPage } from './pages/SetupPage';
 import { ShopProfilePage } from './pages/ShopProfilePage';
+import { StaffPage } from './pages/StaffPage';
 import { StatusPage } from './pages/StatusPage';
 
 /** Screens that need a login: without a saved token, go to /login. */
@@ -37,6 +38,7 @@ const routes: RouteObject[] = [
       { path: 'more', element: <MorePage /> },
       { path: 'status', element: <StatusPage /> },
       { path: 'profile', element: <ShopProfilePage /> },
+      { path: 'staff', element: <StaffPage /> },
       { path: 'setup', element: <SetupPage /> },
       { path: 'help', element: <HelpPage /> },
     ],
