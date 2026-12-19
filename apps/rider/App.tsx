@@ -12,6 +12,7 @@ import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
 import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
 import { colors } from '@momu/tokens';
 import { loadToken, setOnLoggedOut } from './src/api';
+import { setUpOfferChannel } from './src/background';
 import { SignedIn } from './src/navigation';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { Loading } from './src/ui';
@@ -30,6 +31,7 @@ export default function App() {
       setSignedIn(false);
     });
     void loadToken().then((t) => setSignedIn(!!t));
+    void setUpOfferChannel();
   }, []);
 
   return (

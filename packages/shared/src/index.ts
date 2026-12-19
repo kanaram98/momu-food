@@ -1,4 +1,5 @@
 export * from './money';
+export * from './app-version';
 export * from './order-status';
 export * from './bill';
 export * from './schemas';

@@ -27,7 +27,6 @@ export const testLocationOn = () => TEST_MODE && pretend;
 /**
  * The phone's current position. Asks for permission the first time.
  * `near`: in test builds with "pretend" on, the place to report instead (e.g. the shop).
- * Background location ("Allow all the time") comes in Phase R5.
  */
 export async function currentLocation(near?: LatLng | null): Promise<{ fix: Fix } | { error: string }> {
   if (testLocationOn()) return { fix: { ...(near ?? TEST_LOCATION), accuracyM: 10 } };

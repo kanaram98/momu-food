@@ -8,7 +8,8 @@ import { sendLocation } from './queries';
  * While the app is open, send the phone's location (doc 03 R-LOC-01):
  * - every 45 seconds while Available, so Momu can offer nearby orders;
  * - every 7 seconds while carrying a Momu order (also when Busy).
- * Never while Busy or Offline with no Momu order. Sending with the app closed comes in R5.
+ * Never while Busy or Offline with no Momu order. With the app in the background, background.ts
+ * takes over.
  * `near` is only used by test builds that pretend to be in Achrol (see location.ts).
  */
 export function usePresence(state: RiderState | undefined, onOrder: boolean, near?: LatLng | null) {
