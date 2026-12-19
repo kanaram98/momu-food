@@ -30,6 +30,7 @@ import {
   removeItemsSchema,
   shopProfileSchema,
   shopStatusSchema,
+  staffAddSchema,
   stockSchema,
   type ItemCreateInput,
   type ItemOptionsInput,
@@ -39,6 +40,7 @@ import {
   type RejectOrderInput,
   type ShopProfileInput,
   type ShopStatusInput,
+  type StaffAddInput,
 } from '@momu/shared';
 import { AuthGuard } from '../auth/auth.guard';
 import type { AuthUser } from '../auth/auth.types';
@@ -47,6 +49,7 @@ import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { PartnerAccessService } from './partner-access.service';
 import { PartnerOrdersService } from './partner-orders.service';
 import { PartnerShopService } from './partner-shop.service';
+import { PartnerStaffService } from './partner-staff.service';
 
 /**
  * Everything the shop app ("Momu Partner") calls. All routes start with /v1/partner
@@ -61,6 +64,7 @@ export class PartnerController {
     private readonly access: PartnerAccessService,
     private readonly shop: PartnerShopService,
     private readonly orders: PartnerOrdersService,
+    private readonly staff: PartnerStaffService,
   ) {}
 
   // ---------- My shop ----------
@@ -87,6 +91,26 @@ export class PartnerController {
   async reportProblem(@CurrentUser() user: AuthUser, @Body(new ZodValidationPipe(problemReportSchema)) body: { text: string }) {
     const a = await this.access.forUser(user.id);
     return this.shop.reportProblem(a.shopId, user.id, body.text);
+  }
+
+  // ---------- Staff (owner only) ----------
+
+  @Get('staff') // GET /v1/partner/staff: the owner and up to 5 staff phones
+  async listStaff(@CurrentUser() user: AuthUser) {
+    const a = await this.access.ownerOnly(user.id);
+    return this.staff.list(a.shopId, user.id);
+  }
+
+  @Post('staff') // POST /v1/partner/staff  { phone, name }
+  async addStaff(@CurrentUser() user: AuthUser, @Body(new ZodValidationPipe(staffAddSchema)) body: StaffAddInput) {
+    const a = await this.access.ownerOnly(user.id);
+    return this.staff.add(a.shopId, user.id, body);
+  }
+
+  @Delete('staff/:id') // also logs that phone out of the shop app
+  async removeStaff(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    const a = await this.access.ownerOnly(user.id);
+    return this.staff.remove(a.shopId, user.id, id);
   }
 
   // ---------- Menu ----------
