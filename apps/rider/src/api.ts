@@ -1,4 +1,4 @@
-import { API_URL } from './config';
+import { API_URL, APP_VERSION } from './config';
 import { load, remove, save } from './storage';
 
 /**
@@ -48,6 +48,7 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<T>
     res = await fetch(`${API_URL}/v1${path}`, {
       method: options.method ?? 'GET',
       headers: {
+        'x-app-version': APP_VERSION, // Momu says when this app is too old (R-APP-01)
         ...(options.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },

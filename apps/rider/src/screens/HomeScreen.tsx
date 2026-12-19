@@ -14,6 +14,7 @@ import { useRootNav } from '../navigation';
 import { useAreas, useLiveWork, useMe, useSetState } from '../queries';
 import type { ActiveOrder } from '../types';
 import { Banner, Body, Button, Card, font, Icon, IconBadge, Label, Loading, Pill, Screen, shadow, shadowStrong, SosButton, type IconName } from '../ui';
+import { UpdateCard } from '../UpdateCard';
 
 const INFO: Record<RiderState, { chip: string; title: string; note: string; color: string; text: string; icon: IconName }> = {
   available: {
@@ -139,7 +140,9 @@ export function HomeScreen() {
           <Text style={st.sub}>{`Momu Rider · ${r.code}`}</Text>
         </View>
 
-        {!r.canGoAvailable && (
+        <UpdateCard app={r.app} />
+
+        {!r.canGoAvailable && !r.app?.updateRequired && (
           <Banner tone={r.paused ? 'red' : 'amber'} icon={r.paused ? 'account-cancel-outline' : 'file-document-outline'}>
             {r.paused
               ? `Your account is paused${r.pauseReason ? `: ${r.pauseReason}` : ''}. Call Momu.`
