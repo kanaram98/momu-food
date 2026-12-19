@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api } from './api';
+import { api, API_URL, getToken } from './api';
 import type { ItemOptionsInput, ItemUpdateInput, ShopProfileInput } from '@momu/shared';
 import type { HistoryFilter, MenuCategory, ShopMe, ShopOrder } from './types';
 
@@ -108,8 +108,29 @@ export const useReject = () =>
     [...orderLists, ['order']],
   );
 
+/** Mark Ready with a camera photo of the sealed packet (P-ORD-08). */
 export const useReady = () =>
-  useWrite((id: string) => api(`/partner/orders/${id}/ready`, { method: 'POST' }), [...orderLists, ['order']]);
+  useWrite(
+    ({ id, packingPhoto }: { id: string; packingPhoto: { mime: 'image/jpeg'; base64: string } }) =>
+      api(`/partner/orders/${id}/ready`, { method: 'POST', body: { packingPhoto } }),
+    [...orderLists, ['order']],
+  );
+
+/** The packing photo of an order, as a page-local URL (the request needs the login). */
+export const usePackingPhoto = (order: { id: string; hasPackingPhoto: boolean; demoPackingPhotoUrl?: string }) =>
+  useQuery({
+    queryKey: ['packing-photo', order.id],
+    enabled: order.hasPackingPhoto,
+    staleTime: Infinity,
+    queryFn: async () => {
+      if (order.demoPackingPhotoUrl) return order.demoPackingPhotoUrl;
+      const res = await fetch(`${API_URL}/v1/partner/orders/${order.id}/packing-photo`, {
+        headers: { Authorization: `Bearer ${getToken()}` },
+      });
+      if (!res.ok) throw new Error('Photo not found');
+      return URL.createObjectURL(await res.blob());
+    },
+  });
 
 export const useMoreTime = () =>
   useWrite((id: string) => api(`/partner/orders/${id}/more-time`, { method: 'POST' }), [...orderLists, ['order']]);

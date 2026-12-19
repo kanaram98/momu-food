@@ -33,6 +33,13 @@ export class AdminComplaintsController {
     return new StreamableFile(p.data, { type: p.mime });
   }
 
+  @Get('orders/:orderId/packing-photo') // the shop's packing photo, to compare with the complaint
+  @Header('Cache-Control', 'private, max-age=3600')
+  async packingPhoto(@Param('orderId', ParseUUIDPipe) orderId: string) {
+    const p = await this.complaints.packingPhoto(orderId);
+    return new StreamableFile(p.data, { type: p.mime });
+  }
+
   @Post(':id/decide') // { approve, refundPaise, fault, note }
   @HttpCode(200)
   decide(
