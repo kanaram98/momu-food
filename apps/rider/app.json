@@ -13,6 +13,9 @@
       "permissions": [
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_LOCATION",
         "POST_NOTIFICATIONS"
       ]
     },
@@ -25,10 +28,21 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Momu Rider uses your location only while you are Available or on a Momu order, to offer you nearby orders."
+          "locationWhenInUsePermission": "Momu Rider uses your location only while you are Available or on a Momu order, to offer you nearby orders.",
+          "locationAlwaysAndWhenInUsePermission": "Momu Rider uses your location while you are Available or on a Momu order, also when the app is in the background, so order offers can reach you.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
         }
       ],
-      "expo-notifications",
+      [
+        "expo-notifications",
+        {
+          "sounds": [
+            "./assets/offer.wav"
+          ],
+          "color": "#5B3CF5"
+        }
+      ],
       "expo-audio"
     ],
     "web": {

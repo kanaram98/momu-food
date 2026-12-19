@@ -5,6 +5,7 @@ import { useNavigation, type NavigatorScreenParams } from '@react-navigation/nat
 import { createNativeStackNavigator, type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@momu/tokens';
+import { useBackgroundLocation } from './background';
 import { loadTestLocation } from './location';
 import { usePresence } from './presence';
 import { useLiveWork, useMe } from './queries';
@@ -57,6 +58,8 @@ function MainTabs() {
   // (Test builds report the place the rider is heading to: the shop, then the drop point.)
   const target = order ? (order.status === 'picked_up' ? order.drop : order.shop) : null;
   usePresence(me.data?.state, !!order, target?.lat != null && target.lng != null ? { lat: target.lat, lng: target.lng } : null);
+  // With the app in the background or the screen off: location and offer alerts go on (R5).
+  useBackgroundLocation(me.data?.state === 'available' || !!order, !!order);
   const nav = useRootNav();
   const insets = useSafeAreaInsets();
   return (
