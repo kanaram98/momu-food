@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { clockText, formatINR } from '@momu/shared';
+import { clockText, formatINR, percentText } from '@momu/shared';
 import { errorText } from '../api';
 import { Icon } from '../components/icons';
 import { ErrorBox, Spinner, Switch } from '../components/ui';
@@ -106,6 +106,10 @@ function ProfileForm({ s }: { s: ShopMe }) {
             <div className="stat">
               <strong>{formatINR(s.packagingPaise)}</strong>
               <span>Packaging per order</span>
+            </div>
+            <div className="stat">
+              <strong>{percentText(s.commissionBp)}</strong>
+              <span>Momu commission on food, + 18% GST</span>
             </div>
             <div className="stat">
               <strong className="small-stat">{s.phone}</strong>

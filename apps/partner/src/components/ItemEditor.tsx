@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { formatINR, groupRuleText, OPTION_LIMITS, rupees } from '@momu/shared';
+import { formatINR, OPTION_LIMITS, rupees } from '@momu/shared';
 import { errorText } from '../api';
+import { t } from '../i18n';
 import { useSetItemOptions, useUpdateItem } from '../queries';
 import type { MenuCategory, MenuItem } from '../types';
 import { Icon } from './icons';
@@ -27,7 +28,14 @@ const toDraft = (item: MenuItem): GroupDraft[] =>
     choices: g.choices.map((c) => ({ key: nextKey(), name: c.name, price: c.pricePaise ? String(c.pricePaise / 100) : '' })),
   }));
 
-/** Ready-made groups, so most shops only type the prices. */
+/** What the student must do, as the shop reads it (same rule as groupRuleText in @momu/shared). */
+function ruleText(min: number, max: number) {
+  if (min >= 1 && min === max) return min === 1 ? t('Choose 1') : t('Choose {n}', { n: min });
+  if (min >= 1) return t('Choose {min} to {max}', { min, max });
+  return max === 1 ? t('Optional, choose 1') : t('Optional, up to {n}', { n: max });
+}
+
+/** Ready-made groups, so most shops only type the prices. Names stay in English: students see them. */
 const TEMPLATES: { label: string; make: () => GroupDraft }[] = [
   {
     label: 'Half / Full',
@@ -97,21 +105,21 @@ export function ItemEditor({ item, categories, onClose }: { item: MenuItem; cate
 
   return (
     <div className="sheet-back" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-label={`Edit ${item.name}`} onClick={(e) => e.stopPropagation()}>
+      <div className="sheet" role="dialog" aria-label={t('Edit {name}', { name: item.name })} onClick={(e) => e.stopPropagation()}>
         <div className="sheet-head">
-          <h3>Edit item</h3>
-          <button className="icon-btn" aria-label="Close" onClick={onClose}>
+          <h3>{t('Edit item')}</h3>
+          <button className="icon-btn" aria-label={t('Close')} onClick={onClose}>
             <Icon name="x" />
           </button>
         </div>
         <div className="sheet-body stack">
           <label className="field">
-            <span>Item name</span>
+            <span>{t('Item name')}</span>
             <input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
           </label>
           <div className="row gap wrap">
             <label className="field grow">
-              <span>Category</span>
+              <span>{t('Category')}</span>
               <select className="input" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -121,7 +129,7 @@ export function ItemEditor({ item, categories, onClose }: { item: MenuItem; cate
               </select>
             </label>
             <label className="field">
-              <span>Price (₹)</span>
+              <span>{t('Price (₹)')}</span>
               <input
                 className="input"
                 inputMode="decimal"
@@ -132,21 +140,23 @@ export function ItemEditor({ item, categories, onClose }: { item: MenuItem; cate
           </div>
           <div className="segmented">
             <button type="button" className={isVeg ? 'on' : ''} onClick={() => setIsVeg(true)}>
-              <VegDot veg /> Veg
+              <VegDot veg /> {t('Veg')}
             </button>
             <button type="button" className={!isVeg ? 'on' : ''} onClick={() => setIsVeg(false)}>
-              <VegDot veg={false} /> Non-veg
+              <VegDot veg={false} /> {t('Non-veg')}
             </button>
           </div>
           <label className="field">
-            <span>Short description (optional)</span>
+            <span>{t('Short description (optional)')}</span>
             <input className="input" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={300} />
           </label>
 
           <div className="options-head">
             <div>
-              <strong className="block">Options</strong>
-              <span className="small muted">Students choose these when adding the item. Extra price is added to {formatINR(base)}.</span>
+              <strong className="block">{t('Options')}</strong>
+              <span className="small muted">
+                {t('Students choose these when adding the item. Extra price is added to {price}.', { price: formatINR(base) })}
+              </span>
             </div>
           </div>
           {groups.map((g) => (
@@ -154,15 +164,15 @@ export function ItemEditor({ item, categories, onClose }: { item: MenuItem; cate
               <div className="row gap">
                 <input
                   className="input grow"
-                  aria-label="Group name"
-                  placeholder="Group name, e.g. Size"
+                  aria-label={t('Group name')}
+                  placeholder={t('Group name, e.g. Size')}
                   value={g.name}
                   onChange={(e) => changeGroup(g.key, { name: e.target.value })}
                   maxLength={40}
                 />
                 <button
                   className="icon-btn"
-                  aria-label={`Remove ${g.name || 'group'}`}
+                  aria-label={t('Remove {name}', { name: g.name || t('group') })}
                   onClick={() => setGroups((gs) => gs.filter((x) => x.key !== g.key))}
                 >
                   <Icon name="trash" size={18} />
@@ -175,10 +185,10 @@ export function ItemEditor({ item, categories, onClose }: { item: MenuItem; cate
                     checked={g.required}
                     onChange={(e) => changeGroup(g.key, { required: e.target.checked })}
                   />
-                  Must choose
+                  {t('Must choose')}
                 </label>
                 <label className="row gap">
-                  Up to
+                  {t('Up to')}
                   <select
                     className="input mini"
                     value={g.maxSelect}
@@ -192,15 +202,15 @@ export function ItemEditor({ item, categories, onClose }: { item: MenuItem; cate
                   </select>
                 </label>
                 <span className="muted">
-                  {groupRuleText({ minSelect: g.required ? 1 : 0, maxSelect: Math.min(g.maxSelect, g.choices.length) })}
+                  {ruleText(g.required ? 1 : 0, Math.min(g.maxSelect, g.choices.length))}
                 </span>
               </div>
               {g.choices.map((c) => (
                 <div key={c.key} className="row gap choice-row">
                   <input
                     className="input grow"
-                    aria-label="Choice name"
-                    placeholder="Choice, e.g. Half"
+                    aria-label={t('Choice name')}
+                    placeholder={t('Choice, e.g. Half')}
                     value={c.name}
                     maxLength={40}
                     onChange={(e) =>
@@ -213,7 +223,7 @@ export function ItemEditor({ item, categories, onClose }: { item: MenuItem; cate
                     + ₹
                     <input
                       inputMode="decimal"
-                      aria-label="Extra price"
+                      aria-label={t('Extra price')}
                       placeholder="0"
                       value={c.price}
                       onChange={(e) =>
@@ -227,7 +237,7 @@ export function ItemEditor({ item, categories, onClose }: { item: MenuItem; cate
                   </label>
                   <button
                     className="icon-btn"
-                    aria-label="Remove choice"
+                    aria-label={t('Remove choice')}
                     disabled={g.choices.length === 1}
                     onClick={() =>
                       changeGroup(g.key, {
@@ -245,16 +255,16 @@ export function ItemEditor({ item, categories, onClose }: { item: MenuItem; cate
                   className="btn link small"
                   onClick={() => changeGroup(g.key, { choices: [...g.choices, { key: nextKey(), name: '', price: '' }] })}
                 >
-                  <Icon name="plus" size={14} /> Add a choice
+                  <Icon name="plus" size={14} /> {t('Add a choice')}
                 </button>
               )}
             </div>
           ))}
           {groups.length < OPTION_LIMITS.groups && (
             <div className="row gap wrap">
-              {TEMPLATES.map((t) => (
-                <button key={t.label} className="btn small" onClick={() => setGroups((gs) => [...gs, t.make()])}>
-                  <Icon name="plus" size={14} /> {t.label}
+              {TEMPLATES.map((tpl) => (
+                <button key={tpl.label} className="btn small" onClick={() => setGroups((gs) => [...gs, tpl.make()])}>
+                  <Icon name="plus" size={14} /> {t(tpl.label)}
                 </button>
               ))}
             </div>
@@ -263,10 +273,10 @@ export function ItemEditor({ item, categories, onClose }: { item: MenuItem; cate
         </div>
         <div className="sheet-foot row gap">
           <button className="btn ghost" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </button>
           <button className="btn primary grow" disabled={busy || name.trim().length < 2 || !price} onClick={() => void save()}>
-            {busy ? 'Saving…' : 'Save'}
+            {t(busy ? 'Saving…' : 'Save')}
           </button>
         </div>
       </div>

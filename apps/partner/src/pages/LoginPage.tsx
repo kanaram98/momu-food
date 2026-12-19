@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { api, errorText, getToken, IS_DEMO, setToken } from '../api';
 import { Icon } from '../components/icons';
+import { LangSwitch, t } from '../i18n';
 
 /** Shop-Login screen: phone number, then the 6-digit OTP. */
 export function LoginPage() {
@@ -57,54 +58,55 @@ export function LoginPage() {
         <h1 className="brand big">
           Momu <span>Partner</span>
         </h1>
-        <p>Orders from students near you, at a lower commission.</p>
+        <p>{t('Orders from students near you, at a lower commission.')}</p>
         <ul className="login-points">
           <li>
-            <Icon name="bell" /> New orders show up by themselves
+            <Icon name="bell" /> {t('New orders show up by themselves')}
           </li>
           <li>
-            <Icon name="menu" /> Switch items in or out of stock in one tap
+            <Icon name="menu" /> {t('Switch items in or out of stock in one tap')}
           </li>
           <li>
-            <Icon name="bike" /> Momu riders pick up from your counter
+            <Icon name="bike" /> {t('Momu riders pick up from your counter')}
           </li>
         </ul>
       </div>
       <div className="login-card">
-        <h2>{step === 'phone' ? 'Log in to your shop' : 'Enter the OTP'}</h2>
+        <LangSwitch />
+        <h2>{t(step === 'phone' ? 'Log in to your shop' : 'Enter the OTP')}</h2>
 
         {step === 'phone' ? (
           <form onSubmit={sendOtp} className="stack">
             <label className="field">
-              <span>Shop phone number</span>
+              <span>{t('Shop phone number')}</span>
               <div className="phone-input">
                 <span>+91</span>
                 <input
                   inputMode="numeric"
                   autoComplete="tel-national"
                   maxLength={10}
-                  placeholder="10-digit number"
+                  placeholder={t('10-digit number')}
                   value={phone}
                   onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
                   autoFocus
                 />
               </div>
             </label>
-            <p className="hint">Use the number Momu registered for your shop.</p>
+            <p className="hint">{t('Use the number Momu registered for your shop.')}</p>
             {(IS_DEMO || import.meta.env.VITE_TEST_MODE === '1') && (
               <div className="banner amber small">
-                Demo test numbers (fake): <b>9000000011</b> shop owner · <b>9000000012</b> staff ·{' '}
-                <b>9000000021</b> another shop · <b>9000000022</b> momo shop
+                {t('Demo test numbers (fake):')} <b>9000000011</b> {t('shop owner')} · <b>9000000012</b> {t('staff')} ·{' '}
+                <b>9000000021</b> {t('another shop')} · <b>9000000022</b> {t('momo shop')}
               </div>
             )}
             <button className="btn primary" disabled={busy || phone.length !== 10}>
-              {busy ? 'Sending…' : 'Send OTP'}
+              {t(busy ? 'Sending…' : 'Send OTP')}
             </button>
           </form>
         ) : (
           <form onSubmit={verify} className="stack">
             <label className="field">
-              <span>Enter the 6-digit OTP sent to +91 {phone}</span>
+              <span>{t('Enter the 6-digit OTP sent to +91 {phone}', { phone })}</span>
               <input
                 className="input otp-input"
                 inputMode="numeric"
@@ -117,13 +119,13 @@ export function LoginPage() {
             </label>
             {demoCode ? (
               <div className="banner amber">
-                Test mode: your OTP is <b>{demoCode}</b> (a real shop gets it by SMS)
+                {t('Test mode: your OTP is')} <b>{demoCode}</b> {t('(a real shop gets it by SMS)')}
               </div>
             ) : (
-              <p className="hint">The OTP works for 5 minutes. (Test mode: it is printed in the API terminal.)</p>
+              <p className="hint">{t('The OTP works for 5 minutes. (Test mode: it is printed in the API terminal.)')}</p>
             )}
             <button className="btn primary" disabled={busy || code.length !== 6}>
-              {busy ? 'Checking…' : 'Verify and log in'}
+              {t(busy ? 'Checking…' : 'Verify and log in')}
             </button>
             <button
               type="button"
@@ -134,7 +136,7 @@ export function LoginPage() {
                 setError('');
               }}
             >
-              Change number
+              {t('Change number')}
             </button>
           </form>
         )}
