@@ -8,6 +8,8 @@ export interface ShopMe {
   status: 'pending' | 'active' | 'paused' | 'removed';
   isOpen: boolean;
   packagingPaise: number;
+  /** Momu commission on food, basis points (1000 = 10%). */
+  commissionBp: number;
   avgPrepMin: number;
   maxOpenOrders: number | null;
   busy: { extraMin: number; until: string } | null;
@@ -140,18 +142,35 @@ export interface StaffList {
   staffLimit: number;
 }
 
-export interface SalesTotals {
+/** Commission, GST on it and what the shop gets (food + packaging − both). */
+export interface ShareParts {
+  commissionPaise: number;
+  commissionGstPaise: number;
+  sharePaise: number;
+}
+
+export interface SalesTotals extends ShareParts {
   orders: number;
   foodPaise: number;
   packagingPaise: number;
   totalPaise: number;
 }
 
-/** Shop-Earnings, sales only (owner only). Commission and payouts come later. */
+/** Shop-Earnings (owner only). Payouts come later. */
 export interface SalesSummary {
+  commissionBp: number;
   today: SalesTotals & { date: string };
-  week: SalesTotals & { from: string; days: { date: string; orders: number; totalPaise: number }[] };
-  month: SalesTotals & { from: string };
+  week: SalesTotals & { from: string; days: { date: string; orders: number; totalPaise: number; sharePaise: number }[] };
+  /** otherAppsCostPaise and savedPaise are estimates (other apps at about 25% + GST). */
+  month: SalesTotals & { from: string; otherAppsCostPaise: number; savedPaise: number };
   missedThisWeek: { rejected: number; expired: number };
-  todayOrders: { id: string; orderNo: string; status: string; pickedAt: string; foodPaise: number; packagingPaise: number }[];
+  todayOrders: (ShareParts & {
+    id: string;
+    orderNo: string;
+    status: string;
+    pickedAt: string;
+    foodPaise: number;
+    packagingPaise: number;
+    commissionBp: number;
+  })[];
 }

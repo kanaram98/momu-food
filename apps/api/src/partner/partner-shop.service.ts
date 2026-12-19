@@ -201,6 +201,7 @@ export class PartnerShopService {
       status: shop.status,
       isOpen: shop.isOpen,
       packagingPaise: shop.packagingPaise,
+      commissionBp: shop.commissionBp,
       avgPrepMin: shop.avgPrepMin,
       maxOpenOrders: shop.maxOpenOrders,
       openTime: shop.openTime,

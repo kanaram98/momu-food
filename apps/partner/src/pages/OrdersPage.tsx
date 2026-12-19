@@ -2,14 +2,15 @@ import { useState } from 'react';
 import { Link, Outlet, useParams } from 'react-router';
 import { formatINR } from '@momu/shared';
 import { Icon } from '../components/icons';
-import { ErrorBox, STATUS_TEXT, Spinner, clock, day, timeLeft, useNow } from '../components/ui';
+import { ErrorBox, Spinner, clock, day, statusText, timeLeft, useNow } from '../components/ui';
+import { t } from '../i18n';
 import { useOrders } from '../queries';
 import type { HistoryFilter, ShopOrder } from '../types';
 import { useSetupProgress } from './SetupPage';
 
 /** The order of the groups on the "Now" list, with their headings. */
 const GROUPS = [
-  { status: 'placed', title: 'New: answer now', icon: 'bell' },
+  { status: 'placed', title: 'New: answer now', icon: 'bell' }, // titles go through t() when drawn
   { status: 'accepted', title: 'Preparing', icon: 'fire' },
   { status: 'ready', title: 'Ready for the rider', icon: 'bike' },
   { status: 'picked_up', title: 'Picked up (last hour)', icon: 'check' },
@@ -44,13 +45,13 @@ export function OrdersPage() {
     <section className={id ? 'orders-split has-detail' : 'orders-split'}>
       <div className="orders-list">
         <div className="page-head">
-          <h2>Orders</h2>
+          <h2>{t('Orders')}</h2>
           <div className="segmented">
             <button className={view === 'active' ? 'on' : ''} onClick={() => setView('active')}>
-              Now
+              {t('Now')}
             </button>
             <button className={view === 'history' ? 'on' : ''} onClick={() => setView('history')}>
-              History
+              {t('History')}
             </button>
           </div>
         </div>
@@ -59,7 +60,8 @@ export function OrdersPage() {
           <Link to="/setup" className="banner amber row gap setup-nudge">
             <Icon name="bell" />
             <span className="grow">
-              <b>Set up this device</b> so you never miss an order ({setup.done} of {setup.total} done)
+              <b>{t('Set up this device')}</b>{' '}
+              {t('so you never miss an order ({done} of {total} done)', { done: setup.done, total: setup.total })}
             </span>
             <Icon name="right" />
           </Link>
@@ -72,7 +74,7 @@ export function OrdersPage() {
             {GROUPS.slice(0, 3).map((g) => (
               <div key={g.status} className={`tally-box ${g.status}`}>
                 <strong>{count(g.status)}</strong>
-                <span>{STATUS_TEXT[g.status]}</span>
+                <span>{statusText(g.status)}</span>
               </div>
             ))}
           </div>
@@ -86,9 +88,9 @@ export function OrdersPage() {
               <Icon name={view === 'active' ? 'bell' : 'orders'} size={30} />
             </span>
             <strong>
-              {view === 'active' ? 'No orders right now' : filtered ? 'No orders match' : 'No past orders yet'}
+              {t(view === 'active' ? 'No orders right now' : filtered ? 'No orders match' : 'No past orders yet')}
             </strong>
-            {view === 'active' && <span>New orders appear here by themselves.</span>}
+            {view === 'active' && <span>{t('New orders appear here by themselves.')}</span>}
           </div>
         )}
 
@@ -99,7 +101,7 @@ export function OrdersPage() {
             return (
               <div key={g.status} className="order-group">
                 <h3 className={`group-title ${g.status}`}>
-                  <Icon name={g.icon} size={18} /> {g.title} <span className="group-count">{group.length}</span>
+                  <Icon name={g.icon} size={18} /> {t(g.title)} <span className="group-count">{group.length}</span>
                 </h3>
                 {group.map((o) => (
                   <OrderCard key={o.id} o={o} now={now} chosen={o.id === id} />
@@ -129,9 +131,9 @@ function HistorySearch({ filter, onChange }: { filter: HistoryFilter; onChange: 
   const today = todayIndia();
   const daysAgo = (n: number) => new Date(Date.now() + 330 * 60_000 - n * 86_400_000).toISOString().slice(0, 10);
   const quick = [
-    { label: 'Today', from: today, to: today },
-    { label: 'Yesterday', from: daysAgo(1), to: daysAgo(1) },
-    { label: 'Last 7 days', from: daysAgo(6), to: today },
+    { label: t('Today'), from: today, to: today },
+    { label: t('Yesterday'), from: daysAgo(1), to: daysAgo(1) },
+    { label: t('Last 7 days'), from: daysAgo(6), to: today },
   ];
   return (
     <div className="history-search card">
@@ -145,8 +147,8 @@ function HistorySearch({ filter, onChange }: { filter: HistoryFilter; onChange: 
         <Icon name="search" size={18} />
         <input
           type="search"
-          placeholder="Order number, e.g. 004"
-          aria-label="Search by order number"
+          placeholder={t('Order number, e.g. 004')}
+          aria-label={t('Search by order number')}
           value={q}
           onChange={(e) => {
             setQ(e.target.value);
@@ -165,10 +167,10 @@ function HistorySearch({ filter, onChange }: { filter: HistoryFilter; onChange: 
           </button>
         ))}
         <label className="chip date-chip">
-          From <input type="date" max={today} value={filter.from ?? ''} onChange={(e) => onChange({ ...filter, from: e.target.value || undefined })} />
+          {t('From')} <input type="date" max={today} value={filter.from ?? ''} onChange={(e) => onChange({ ...filter, from: e.target.value || undefined })} />
         </label>
         <label className="chip date-chip">
-          To <input type="date" max={today} value={filter.to ?? ''} onChange={(e) => onChange({ ...filter, to: e.target.value || undefined })} />
+          {t('To')} <input type="date" max={today} value={filter.to ?? ''} onChange={(e) => onChange({ ...filter, to: e.target.value || undefined })} />
         </label>
         {(filter.q || filter.from || filter.to) && (
           <button
@@ -178,7 +180,7 @@ function HistorySearch({ filter, onChange }: { filter: HistoryFilter; onChange: 
               onChange({});
             }}
           >
-            <Icon name="x" size={14} /> Clear
+            <Icon name="x" size={14} /> {t('Clear')}
           </button>
         )}
       </div>
@@ -193,8 +195,8 @@ export function NoOrderChosen() {
       <span className="empty-icon">
         <Icon name="orders" size={34} />
       </span>
-      <strong>Choose an order</strong>
-      <span>Its items, cooking note and buttons open here.</span>
+      <strong>{t('Choose an order')}</strong>
+      <span>{t('Its items, cooking note and buttons open here.')}</span>
     </div>
   );
 }
@@ -202,9 +204,9 @@ export function NoOrderChosen() {
 /** "Just now", "5 min ago", "1 h 20 min ago" */
 function ago(iso: string, now: number) {
   const m = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60_000));
-  if (m < 1) return 'Just now';
-  if (m < 60) return `${m} min ago`;
-  return `${Math.floor(m / 60)} h ${m % 60} min ago`;
+  if (m < 1) return t('Just now');
+  if (m < 60) return t('{m} min ago', { m });
+  return t('{h} h {m} min ago', { h: Math.floor(m / 60), m: m % 60 });
 }
 
 function OrderCard({ o, now, chosen }: { o: ShopOrder; now: number; chosen: boolean }) {
@@ -225,7 +227,7 @@ function OrderCard({ o, now, chosen }: { o: ShopOrder; now: number; chosen: bool
             <Icon name="clock" size={14} /> {timeLeft(o.answerBy, now)}
           </span>
         ) : (
-          <span className={`pill status-${o.status}`}>{STATUS_TEXT[o.status]}</span>
+          <span className={`pill status-${o.status}`}>{statusText(o.status)}</span>
         )}
       </div>
       <div className="order-items">
@@ -238,38 +240,42 @@ function OrderCard({ o, now, chosen }: { o: ShopOrder; now: number; chosen: bool
       </div>
       <div className="row between small muted">
         <span>
-          {o.studentFirstName} · {count} item{count === 1 ? '' : 's'} · {formatINR(o.itemsPaise + o.packagingPaise)}
+          {o.studentFirstName} · {t(count === 1 ? '1 item' : '{n} items', { n: count })} · {formatINR(o.itemsPaise + o.packagingPaise)}
         </span>
         <span>{live ? ago(o.placedAt, now) : `${day(o.placedAt)} ${clock(o.placedAt)}`}</span>
       </div>
       {late && (
         <span className="small late-flag">
-          <Icon name="clock" size={14} /> {o.status === 'accepted' ? 'Late: past the ready time' : 'Waiting for a rider for 10+ min'}
+          <Icon name="clock" size={14} /> {t(o.status === 'accepted' ? 'Late: past the ready time' : 'Waiting for a rider for 10+ min')}
         </span>
       )}
       {o.status === 'accepted' && o.readyBy && !late && (
         <span className="small ready-by">
-          <Icon name="fire" size={14} /> Ready by {clock(o.readyBy)}
-          {o.extraPrepMin > 0 && ' (+' + o.extraPrepMin + ' min)'}
+          <Icon name="fire" size={14} /> {t('Ready by {time}', { time: clock(o.readyBy) })}
+          {o.extraPrepMin > 0 && t(' (+{n} min)', { n: o.extraPrepMin })}
         </span>
       )}
       {o.changeAskedAt && (
         <span className="small note-flag">
-          <Icon name="clock" size={14} /> Waiting for the student to OK the change
+          <Icon name="clock" size={14} /> {t('Waiting for the student to OK the change')}
         </span>
       )}
       {o.rider && live && (
         <span className="small rider-flag">
           <Icon name="bike" size={14} /> {o.rider.name} ({o.rider.code}) ·{' '}
-          {o.rider.atShop ? 'at the shop' : o.rider.etaMin ? `${o.rider.etaMin} min away` : 'on the way'}
+          {o.rider.atShop
+            ? t('at the shop')
+            : o.rider.etaMin
+              ? t('{n} min away', { n: o.rider.etaMin })
+              : t('on the way')}
         </span>
       )}
       {o.studentNote && live && (
         <span className="small note-flag">
-          <Icon name="note" size={14} /> Has a cooking note
+          <Icon name="note" size={14} /> {t('Has a cooking note')}
         </span>
       )}
-      {o.cancelReason && <span className="small muted">{o.cancelReason}</span>}
+      {o.cancelReason && <span className="small muted">{t(o.cancelReason)}</span>}
     </Link>
   );
 }

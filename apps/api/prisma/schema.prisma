@@ -256,6 +256,8 @@ model Shop {
   lat            Float? // the shop's map point; set by the admin (empty = no rider pay or distance yet)
   lng            Float?
   packagingPaise Int            @default(0) @map("packaging_paise")
+  // Momu commission on food, in basis points (1000 = 10%); set by the admin per shop.
+  commissionBp   Int            @default(1000) @map("commission_bp")
   avgPrepMin     Int            @default(20) @map("avg_prep_min")
   status         ShopStatus     @default(pending)
   isOpen         Boolean        @default(false) @map("is_open")
@@ -401,6 +403,8 @@ model Order {
   deliveryGstPaise Int                @default(0) @map("delivery_gst_paise")
   platformFeePaise Int                @default(0) @map("platform_fee_paise")
   platformGstPaise Int                @default(0) @map("platform_gst_paise")
+  // The shop's commission rate when the order was placed, so a later change doesn't alter old orders.
+  commissionBp     Int                @default(1000) @map("commission_bp")
   grandTotalPaise  Int                @map("grand_total_paise")
   placedAt         DateTime           @default(now()) @map("placed_at")
   acceptedAt       DateTime?          @map("accepted_at")

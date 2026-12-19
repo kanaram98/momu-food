@@ -207,6 +207,7 @@ export class OrdersService {
             platformFeePaise: bill.platformFee,
             platformGstPaise: bill.platformGst,
             grandTotalPaise: bill.total,
+            commissionBp: shop.commissionBp, // kept as it was at order time
             promisedAt,
             items: {
               create: check.lines.map((l) => ({
