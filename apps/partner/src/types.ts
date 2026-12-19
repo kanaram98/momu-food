@@ -139,3 +139,19 @@ export interface StaffList {
   staffCount: number;
   staffLimit: number;
 }
+
+export interface SalesTotals {
+  orders: number;
+  foodPaise: number;
+  packagingPaise: number;
+  totalPaise: number;
+}
+
+/** Shop-Earnings, sales only (owner only). Commission and payouts come later. */
+export interface SalesSummary {
+  today: SalesTotals & { date: string };
+  week: SalesTotals & { from: string; days: { date: string; orders: number; totalPaise: number }[] };
+  month: SalesTotals & { from: string };
+  missedThisWeek: { rejected: number; expired: number };
+  todayOrders: { id: string; orderNo: string; status: string; pickedAt: string; foodPaise: number; packagingPaise: number }[];
+}
