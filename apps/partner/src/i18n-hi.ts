@@ -30,6 +30,8 @@ export const HI: Record<string, string> = {
   'Demo with sample data. Nothing is saved; refresh to start again.':
     'नमूना डेटा वाला डेमो। कुछ सेव नहीं होता; दोबारा शुरू करने के लिए पेज रीफ़्रेश करें।',
   '+ New student order': '+ नया छात्र ऑर्डर',
+  'A new version of Momu Partner is ready.': 'Momu Partner का नया वर्ज़न तैयार है।',
+  Reload: 'रीलोड करें',
 
   // ---------- Login ----------
   'Orders from students near you, at a lower commission.': 'आपके पास के छात्रों से ऑर्डर, कम कमीशन पर।',
